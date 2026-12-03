@@ -28,7 +28,7 @@ Commands
 Options
   --data DIR                  folder of the lesson-plan-data clone (default: $LPB_DATA or /home/claude/lesson-plan-data)
 
-Group ids: e-odd2 b-odd e-odd b30-odd (Mon/Wed/Fri)   b-even e-even p-even i-even (Tue/Thu/Sat)
+Group ids: e-odd2 b-odd2 b-odd e-odd b30-odd (Mon/Wed/Fri)   b-even e-even p-even i-even (Tue/Thu/Sat)
 """
 import json, os, random, re, shutil, string, subprocess, sys, time
 from datetime import date, timedelta
@@ -134,7 +134,7 @@ def label(g):
     return f"{LEVEL[g['level']]}{' 30+' if g.get('is30') else ''}, {g['dayType']} days, {g['start']}"
 
 
-ORDER = ['e-odd2', 'b-odd', 'e-odd', 'b30-odd', 'b-even', 'e-even', 'p-even', 'i-even']
+ORDER = ['e-odd2', 'b-odd2', 'b-odd', 'e-odd', 'b30-odd', 'b-even', 'e-even', 'p-even', 'i-even']
 
 
 def build_log(db, days=14):
