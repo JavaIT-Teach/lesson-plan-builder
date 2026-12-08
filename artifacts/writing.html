@@ -24,6 +24,7 @@
 /* 1 · model */
 .v1{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
 .model{margin:0;white-space:pre-wrap;font:600 31px/1.6 var(--body);overflow:auto}
+.model.long{font-size:25px;line-height:1.5}.model.xlong{font-size:22px;line-height:1.45}
 .model mark{background:transparent;color:inherit;border-radius:8px;transition:background .25s,box-shadow .25s}
 .model.on mark{background:var(--sun);box-shadow:0 0 0 4px var(--sun)}
 .qs{display:flex;flex-direction:column;gap:18px}
@@ -49,6 +50,10 @@
 .bank .wchip.sel small{color:var(--cobalt)}
 .bank .wchip.used{box-shadow:0 0 0 4px #fff inset}
 
+.bank.t1{gap:8px;padding:20px 24px}.bank.t1 .wchip{height:44px;font-size:22px;padding:0 13px}.bank.t1 .wchip small{font-size:18px}.bank.t1 .bh b{font-size:32px}
+.bank.t2 .wchip{height:40px;font-size:20px;padding:0 11px}.bank.t2 .wchip small{font-size:16px}.bank.t2 .sub{display:none}
+.fr.t1{gap:8px}.fr.t1 .ln{font-size:26px;min-height:48px}.fr.t1 .gap{height:46px;min-width:120px;font-size:24px}
+.fr.t2 .ln{font-size:23px;min-height:44px}.fr.t2 .gap{height:42px;min-width:100px;font-size:22px}
 /* 3 · check a partner's work */
 .v3{grid-template-rows:minmax(0,1fr) auto}
 .checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start;overflow:auto}
@@ -99,7 +104,7 @@ F.stage.appendChild(W);Kit.extras(F,c);
 const views=[];
 
 if(M.text){
-  const v=el(`<div class="view v1"><div class="panel"><p class="model">${marked(M.text,M.mark)}</p></div>
+  const v=el(`<div class="view v1"><div class="panel"><p class="model${M.text.length>780?" xlong":M.text.length>480?" long":""}">${marked(M.text,M.mark)}</p></div>
     <div class="panel qs">${(M.questions||[]).length?`<h3>Questions</h3><ol class="rows">${M.questions.map(q=>`<li>${esc(q)}</li>`).join("")}</ol>`:""}
       ${(M.mark||[]).length?`<div class="acts"><button class="chipbtn dark" data-x="mark">Show the words</button></div>`:""}</div></div>`);
   v.addEventListener("click",e=>{const b=e.target.closest('[data-x="mark"]');if(!b)return;const on=$(".model",v).classList.toggle("on");b.textContent=on?"Hide the words":"Show the words";});
@@ -130,7 +135,9 @@ v3.addEventListener("click",e=>{const b=e.target.closest(".ck");if(b)b.setAttrib
 views.push(v3);
 
 const area=$(".area",W),tabs=$(".steps",W);
-const show=i=>{area.replaceChildren(views[i]);tabs.querySelectorAll("button[data-i]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===i));};
+// long word lists or frames: shrink step by step until they fit the board
+const fit=()=>area.querySelectorAll(".bank,.fr").forEach(e=>{e.classList.remove("t1","t2");for(const t of ["t1","t2"])if(e.scrollHeight>e.clientHeight+2)e.classList.add(t);});
+const show=i=>{area.replaceChildren(views[i]);fit();tabs.querySelectorAll("button[data-i]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===i));};
 tabs.addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b)show(+b.dataset.i);});
 show(0);
 </script>
