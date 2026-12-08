@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reported Speech: Tense Backshift</title>
-<meta name="claude:search" content="A classroom board page for intermediate English learners showing how tenses shift back one step in reported speech. A staircase diagram drops each tense one level toward the past, followed by example sentences with a hide-answers quiz mode, modal verb changes, time and place word changes, and when not to backshift. Similar to a grammar reference chart or backshift table.">
+<meta name="claude:search" content="A classroom board page for intermediate English learners showing how tenses shift back one step in reported speech. A staircase diagram drops each tense one level toward the past, followed by example sentences with a hide-answers quiz mode, modal verb changes, reported questions, commands with to, say versus tell, time and place word changes, conditionals and future forms, and when not to backshift. Similar to a grammar reference chart or backshift table.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600;7..72,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -64,6 +64,10 @@ td:first-child{font-weight:700;color:var(--blue);white-space:nowrap}
 .pair .ex{grid-column:1/-1;color:var(--muted);font-size:15px}
 .note{border-inline-start:4px solid var(--red);padding:4px 0 4px 16px;margin:0 0 16px;max-width:70ch}
 .note p{margin:.2em 0}
+h3{font-family:Literata,Georgia,serif;font-size:21px;line-height:1.2;color:var(--ink);margin:1.2em 0 .4em}
+.two>div>h3:first-child{margin-top:.4em}
+.muted{color:var(--muted)}
+.warn{color:var(--red);font-weight:700;margin:12px 0 0}
 .alt{background:var(--band)}
 @media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-weight:400;font-size:13px}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.ans{transition:color .25s,background .25s}}
@@ -152,23 +156,68 @@ td:first-child{font-weight:700;color:var(--blue);white-space:nowrap}
 <p class="hint">Quiz mode: hide the answers, ask the class, then tap each line to check.</p>
 </div></section>
 
-<section class="band"><div class="wrap two">
+<section class="band"><div class="wrap">
+<h2>Questions and commands</h2>
+<p class="lead">The tenses step back in the same way. But the <b>sentence shape</b> changes too.</p>
+<div class="two">
+<div>
+<h3>Questions become statements</h3>
+<p>The word order goes back to <b>subject + verb</b>. Do not use <i>do / does / did</i>, and do not use a question mark.</p>
+<div class="pair"><span class="a">Yes / no question</span><span class="to">→</span><span class="b">asked + if / whether</span><span class="ex">"Are you ready?" → He asked <span class="red">if I was</span> ready.</span><span class="ex">"Do you like jazz?" → She asked <span class="red">whether I liked</span> jazz.</span></div>
+<div class="pair"><span class="a">Wh- question</span><span class="to">→</span><span class="b">asked + wh- word</span><span class="ex">"Where do you live?" → She asked <span class="red">where I lived</span>.</span><span class="ex">"What are you doing?" → He asked <span class="red">what I was doing</span>.</span></div>
+<p class="warn">✗ She asked where <s>did I live</s>. &nbsp;✗ He asked what <s>was I doing</s>?</p>
+</div>
+<div>
+<h3>Commands and requests use <i>to</i></h3>
+<p>No tense change: use <b>told / asked + person + (not) to + verb</b>.</p>
+<div class="pair"><span class="a">Command</span><span class="to">→</span><span class="b">told + person + to</span><span class="ex">"Sit down." → She <span class="red">told me to sit</span> down.</span></div>
+<div class="pair"><span class="a">Negative command</span><span class="to">→</span><span class="b">told + person + not to</span><span class="ex">"Don't be late." → He <span class="red">told us not to be</span> late.</span></div>
+<div class="pair"><span class="a">Polite request</span><span class="to">→</span><span class="b">asked + person + to</span><span class="ex">"Can you open the window, please?" → She <span class="red">asked me to open</span> the window.</span></div>
+</div>
+</div>
+<h3>Say or tell?</h3>
+<div class="two">
+<div class="note"><p><b>tell + person</b></p><p>She <span class="red">told me</span> (that) she was tired.</p><p class="muted">✗ She told that she was tired.</p></div>
+<div class="note"><p><b>say + no person</b> (or <b>say to</b> + person)</p><p>She <span class="red">said</span> (that) she was tired. She <span class="red">said to me</span> that…</p><p class="muted">✗ She said me that she was tired.</p></div>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap two">
 <div>
 <h2>Modal verbs step back too</h2>
 <div id="modals"></div>
-<p class="hint"><b>would, could, should, might, ought to</b> do not change.</p>
+<p class="hint"><b>would, could, should, might, ought to, used to, had better, needn't</b> do not change. <b>must</b> for a guess also stays: "He must be tired." → She said he <span class="red">must</span> be tired.</p>
 </div>
 <div>
 <h2>Time and place words change</h2>
 <div id="words"></div>
+<p class="hint"><b>Only if the time or place is different now.</b> Reported the same day: "I'll come tomorrow." → She said she'd come <span class="red">tomorrow</span>. Reported a week later: → She said she'd come <span class="red">the next day</span>.</p>
 </div>
 </div></section>
 
-<section class="band alt"><div class="wrap">
+<section class="band"><div class="wrap">
 <h2>When there is no step back</h2>
 <div class="note"><p><b>The reporting verb is in the present.</b></p><p>"I'm tired." → She <span class="red">says</span> she <span class="red">is</span> tired.</p></div>
 <div class="note"><p><b>It is still true now</b> (backshift is optional).</p><p>"Paris is the capital of France." → He said Paris <span class="red">is / was</span> the capital of France.</p></div>
+<div class="note"><p><b>The order of events is already clear</b> (backshift is optional).</p><p>"I was born in 1990." → She said she <span class="red">was / had been</span> born in 1990.</p><p>"I was watching TV when you called." → He said he <span class="red">was watching</span> TV when I called.</p></div>
 <div class="note"><p><b>Don't forget pronouns.</b></p><p>"<span class="red">I</span> love <span class="red">my</span> job." → Tom said <span class="red">he</span> loved <span class="red">his</span> job.</p></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Also</h2>
+<div class="two">
+<div>
+<h3>Future forms</h3>
+<div class="pair"><span class="a">will be + -ing</span><span class="to">→</span><span class="b">would be + -ing</span><span class="ex">"I'll be working late." → He said he would be working late.</span></div>
+<div class="pair"><span class="a">will have + V3</span><span class="to">→</span><span class="b">would have + V3</span><span class="ex">"I'll have finished by six." → She said she would have finished by six.</span></div>
+</div>
+<div>
+<h3>Conditionals</h3>
+<div class="pair"><span class="a">First conditional</span><span class="to">→</span><span class="b">steps back</span><span class="ex">"If it rains, I'll stay home." → He said if it rained, he would stay home.</span></div>
+<div class="pair"><span class="a">Second conditional</span><span class="to">→</span><span class="b">no change</span><span class="ex">"If I had money, I'd travel." → She said if she had money, she'd travel.</span></div>
+<div class="pair"><span class="a">Third conditional</span><span class="to">→</span><span class="b">no change</span><span class="ex">"If I'd known, I'd have come." → He said if he'd known, he'd have come.</span></div>
+</div>
+</div>
 </div></section>
 
 <script>
@@ -186,7 +235,8 @@ const modals=[
 ['will','would','"I\'ll call you." → He said he would call me.'],
 ['can','could','"I can swim." → She said she could swim.'],
 ['may','might','"It may rain." → He said it might rain.'],
-['must','had to','"I must go." → She said she had to go.'],
+['must (obligation)','had to','"I must go." → She said she had to go.'],
+['have to / has to','had to','"I have to work." → He said he had to work.'],
 ['shall','should','"Shall I help?" → He asked if he should help.'],
 ['am / is / are going to','was / were going to','"I\'m going to move." → She said she was going to move.']
 ];
