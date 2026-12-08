@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Writing task</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Writing: a short real-world writing task for spare time at the end of a lesson.
+   Three steps as tabs: read the model, write with the frame and today's words, check a partner's work. */
+.wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px}
+.steps{display:flex;gap:10px;align-items:center}
+.steps button{border:0;border-radius:14px;padding:12px 20px;background:var(--card);box-shadow:0 0 0 2px var(--line) inset;font:700 22px/1 var(--body);display:flex;gap:10px;align-items:center}
+.steps button i{font-style:normal;width:32px;height:32px;border-radius:9px;background:var(--paper);display:grid;place-items:center;font:800 18px/1 var(--display)}
+.steps button[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:none}
+.steps button[aria-pressed="true"] i{background:var(--sun);color:var(--ink)}
+.steps .sp{flex:1}
+.len{background:var(--ink);color:#fff;border-radius:999px;padding:10px 20px;font:800 22px/1 var(--display)}
+.area{flex:1;min-height:0;display:flex}
+.view{flex:1;min-height:0;display:grid;gap:22px}
+
+/* 1 · model */
+.v1{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.model{margin:0;white-space:pre-wrap;font:600 31px/1.6 var(--body);overflow:auto}
+.model mark{background:transparent;color:inherit;border-radius:8px;transition:background .25s,box-shadow .25s}
+.model.on mark{background:var(--sun);box-shadow:0 0 0 4px var(--sun)}
+.qs{display:flex;flex-direction:column;gap:18px}
+.qs h3,.fr h3{margin:0;font:800 26px/1 var(--display);color:var(--ink2)}
+.qs .rows>li{font-size:28px}
+
+/* 2 · write: the frame + today's words, the words panel is the loudest thing on the board */
+.v2{grid-template-columns:minmax(0,1fr) 640px}
+.fr{display:flex;flex-direction:column;gap:12px;overflow:auto;justify-content:center}
+.ln{font:600 30px/1 var(--body);display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-height:56px}
+.gap{min-width:150px;height:54px;padding:0 16px;border-radius:12px;border:3px dashed var(--line);background:var(--paper);display:inline-flex;align-items:center;justify-content:center;font:800 28px/1 var(--body);color:var(--cobalt)}
+.gap.full{border-style:solid;border-color:var(--cobalt);background:var(--sky)}
+.bank{background:var(--sun);border-radius:28px;padding:22px 26px;display:flex;flex-direction:column;gap:11px;overflow:auto;box-shadow:0 18px 40px -22px rgba(20,24,51,.55)}
+.bank .bh{display:flex;align-items:center;gap:14px}
+.bank .bh b{flex:1;font:800 38px/1.05 var(--display);letter-spacing:-.02em}
+.bank .ct{background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;font:800 28px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bank .ct.ok{background:var(--green)}
+.bank .sub{margin:-6px 0 0;font:700 21px/1.3 var(--body)}
+.bank .gl{font:800 17px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 -4px}
+.bank .pool{gap:10px}
+.bank .wchip{height:50px;font-size:26px;padding:0 16px;display:inline-flex;align-items:center;gap:10px}
+.bank .wchip small{font:700 21px/1 var(--body);color:var(--sun)}
+.bank .wchip.sel small{color:var(--cobalt)}
+.bank .wchip.used{box-shadow:0 0 0 4px #fff inset}
+
+/* 3 · check a partner's work */
+.v3{grid-template-rows:minmax(0,1fr) auto}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start;overflow:auto}
+.ck{border:0;border-radius:20px;background:var(--card);box-shadow:0 0 0 3px var(--line) inset;padding:18px 22px;display:flex;gap:18px;align-items:center;text-align:left}
+.ck .bx{flex:none;width:52px;height:52px;border-radius:14px;box-shadow:0 0 0 3px var(--line) inset;display:grid;place-items:center;font:800 34px/1 var(--display);color:transparent}
+.ck b{display:block;font:700 28px/1.2 var(--body)}
+.ck small{display:block;font:600 22px/1.3 var(--body);color:var(--ink2);margin-top:6px}
+.ck[aria-pressed="true"]{box-shadow:0 0 0 3px var(--green) inset}
+.ck[aria-pressed="true"] .bx{background:var(--green);color:#fff;box-shadow:none}
+.fb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fb div{border-radius:20px;padding:18px 24px;display:flex;gap:18px;align-items:center;color:#fff;font:700 27px/1.25 var(--body)}
+.fb div i{flex:none;font:800 40px/1 var(--display);font-style:normal}
+.fb .g{background:var(--cobalt)}.fb .f{background:var(--tomato)}
+</style>
+</head>
+<body>
+<script src="kit.js"></script>
+<script>
+// Settings: {tpl:"writing", num:"Writing", title, task (the situation, one line), length ("50–70 words"), timer (sec),
+//   model:{text, mark:[phrases to highlight], questions:[…]},
+//   frame:["Hi ___,", "Come to ___!", …]          ___ = a gap,
+//   bank:[{name, items:["quiet", ["big","bigger"], …]}]   [word, form] shows the form and puts the form in the gap,
+//   use: how many of today's words to use, checks:[{text, eg}], feedback:[good, fix] (optional)}
+const DEMO={tpl:"writing",num:"Writing",title:"Where should my friend go?",
+  task:"A friend wants to visit you. Write a message: compare two places.",length:"50–70 words",timer:900,use:4,
+  model:{text:"Hi Anna,\nCome to Chimgan, not Tashkent! Tashkent is bigger than Chimgan, but Chimgan is quieter. The mountains are higher and the air is cleaner. In summer, Tashkent is hotter than Chimgan. Chimgan is smaller, but the lake and the forest are very nice. The hotels are cheaper too.\nSee you soon!\nAziz",
+    mark:["bigger than","quieter","higher","cleaner","hotter than","smaller","cheaper"],
+    questions:["Which place is bigger?","Which place is hotter in summer?","Find the -er words. How many?","Where does Aziz say to go? Why?"]},
+  frame:["Hi ___,","Come to ___!","___ is ___ than ___.","The ___ is ___.","In summer, ___ is ___ than ___.","___ is ___, but ___.","See you soon! ___"],
+  bank:[{name:"Adjectives",items:[["big","bigger"],["small","smaller"],["hot","hotter"],["cold","colder"],["quiet","quieter"],["cheap","cheaper"],["clean","cleaner"],["high","higher"],["busy","busier"]]},
+    {name:"Nature",items:["mountains","river","lake","forest","beach","sea","air"]}],
+  checks:[{text:"4 or more -er words + than",eg:"hotter than, bigger than"},{text:"Spelling",eg:"hot → hotter · happy → happier · nice → nicer"},
+    {text:"2 or more nature words",eg:"lake, mountains, forest"},{text:"Hi … and See you soon!",eg:"a greeting and an ending"},
+    {text:"No “more bigger”",eg:"bigger ✓  more bigger ✗"},{text:"Every sentence has a verb",eg:"Tashkent is bigger ✓  Tashkent bigger ✗"}]};
+const {esc,el,$}=Kit;
+const c=Kit.load(DEMO);const F=Kit.frame(c);
+const M=c.model||{},bank=c.bank||[],use=+c.use||0;
+const STEPS=[M.text&&"Read the model","Write","Check your partner"].filter(Boolean);
+
+// model text with the target language marked
+const marked=(t,marks)=>{const m=(marks||[]).filter(Boolean).sort((a,b)=>b.length-a.length);if(!m.length)return esc(t);
+  const re=new RegExp("("+m.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","g");
+  return String(t).split(re).map((p,i)=>i%2?`<mark>${esc(p)}</mark>`:esc(p)).join("");};
+const word=it=>Array.isArray(it)?it:[it,""];
+
+const W=el(`<div class="wrap"><div class="steps">${STEPS.map((s,i)=>`<button aria-pressed="${!i}" data-i="${i}"><i>${i+1}</i>${esc(s)}</button>`).join("")}<span class="sp"></span>${c.length?`<span class="len">${esc(c.length)}</span>`:""}</div><div class="area"></div></div>`);
+F.stage.appendChild(W);Kit.extras(F,c);
+const views=[];
+
+if(M.text){
+  const v=el(`<div class="view v1"><div class="panel"><p class="model">${marked(M.text,M.mark)}</p></div>
+    <div class="panel qs">${(M.questions||[]).length?`<h3>Questions</h3><ol class="rows">${M.questions.map(q=>`<li>${esc(q)}</li>`).join("")}</ol>`:""}
+      ${(M.mark||[]).length?`<div class="acts"><button class="chipbtn dark" data-x="mark">Show the words</button></div>`:""}</div></div>`);
+  v.addEventListener("click",e=>{const b=e.target.closest('[data-x="mark"]');if(!b)return;const on=$(".model",v).classList.toggle("on");b.textContent=on?"Hide the words":"Show the words";});
+  views.push(v);
+}
+
+// write: frame gaps are targets, today's words are chips (tap a word, tap a gap; or drag). Tap a filled gap to empty it.
+const v2=el(`<div class="view v2"><div class="panel fr">${(c.frame||[]).map(l=>`<div class="ln">${String(l).split(/_{3,}/).map(esc).join('<button class="gap" aria-label="Gap"></button>')}</div>`).join("")}</div>
+  <section class="bank"><div class="bh"><b>Use today's words</b>${use?`<span class="ct">0 / ${use}</span>`:""}</div>
+    <p class="sub">Tap a word, then tap a gap.</p>
+    ${bank.map(g=>`${g.name?`<div class="gl">${esc(g.name)}</div>`:""}<div class="pool">${(g.items||[]).map(it=>{const [w,f]=word(it);
+      return `<button class="wchip" data-w="${esc(f||w)}">${esc(w)}${f?`<small>${esc(f)}</small>`:""}</button>`;}).join("")}</div>`).join("")}<div class="acts" style="margin-top:auto"><span class="sp"></span><button class="chipbtn" data-x="clear">Clear the gaps</button></div></section></div>`);
+const count=()=>{const n=v2.querySelectorAll(".gap.full").length,ct=$(".bank .ct",v2);
+  v2.querySelectorAll(".wchip").forEach(ch=>ch.classList.toggle("used",[...v2.querySelectorAll(".gap.full")].some(g=>g.textContent===ch.dataset.w)));
+  if(ct){ct.textContent=`${Math.min(n,use)} / ${use}`;ct.classList.toggle("ok",n>=use);}};
+let just=null;
+Kit.pick(v2,".wchip",".gap",(ch,g)=>{just=g;setTimeout(()=>just=null);g.textContent=ch.dataset.w;g.classList.add("full");count();return true;});
+v2.addEventListener("click",e=>{const g=e.target.closest(".gap.full");
+  if(g&&g!==just&&!v2.querySelector(".wchip.sel")){g.textContent="";g.classList.remove("full");count();}
+  if(e.target.closest('[data-x="clear"]')){v2.querySelectorAll(".gap").forEach(x=>{x.textContent="";x.classList.remove("full");});count();}});
+views.push(v2);
+
+// check: peer-check list (tap to tick) and the two pieces of feedback every partner gives
+const FB=c.feedback||["One good sentence: underline it.","One thing to fix: write it under the message."];
+const v3=el(`<div class="view v3"><div class="checks">${(c.checks||[]).map(k=>`<button class="ck" aria-pressed="false"><span class="bx">✓</span><span><b>${esc(k.text||k)}</b>${k.eg?`<small>${esc(k.eg)}</small>`:""}</span></button>`).join("")}</div>
+  <div class="fb"><div class="g"><i>★</i>${esc(FB[0])}</div><div class="f"><i>→</i>${esc(FB[1])}</div></div></div>`);
+v3.addEventListener("click",e=>{const b=e.target.closest(".ck");if(b)b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");});
+views.push(v3);
+
+const area=$(".area",W),tabs=$(".steps",W);
+const show=i=>{area.replaceChildren(views[i]);tabs.querySelectorAll("button[data-i]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===i));};
+tabs.addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b)show(+b.dataset.i);});
+show(0);
+</script>
+</body>
+</html>
