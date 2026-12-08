@@ -173,5 +173,24 @@ function pick(root,chipSel,targetSel,drop){
   return {clear};
 }
 
-window.Kit={load,frame,where,extras,pick,timer,teams,beep,picture,shuffle,nudge,bounce,esc,el,$};
+// ── phone cards: the content travels inside the link (#z… deflate, #j… plain), so phones need no login and no data ──
+const b64=u8=>{let s="";u8.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");};
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const pipe=(u8,T)=>new Response(new Blob([u8]).stream().pipeThrough(T)).arrayBuffer().then(b=>new Uint8Array(b));
+async function pack(o){const raw=new TextEncoder().encode(JSON.stringify(o));
+  if(window.CompressionStream){try{return "z"+b64(await pipe(raw,new CompressionStream("deflate-raw")));}catch(e){}}
+  return "j"+b64(raw);}
+async function unpack(h){const raw=unb64(h.slice(1));
+  return JSON.parse(new TextDecoder().decode(h[0]==="z"?await pipe(raw,new DecompressionStream("deflate-raw")):raw));}
+const phoneHash=()=>{const h=location.hash.slice(1);return /^[zj]/.test(h)?h:null;};
+// link to this page's phone view, carrying only the given fields of the settings
+async function phoneLink(c,keys){const o={};keys.forEach(k=>{const v=c[k];if(v!=null&&v!==""&&(!Array.isArray(v)||v.length))o[k]=v;});
+  const u=new URL(location.href);u.search="";u.hash=await pack(o);return u.href;}
+// QR code as an SVG (needs qrcode.js); throws when the text is too long for one code
+function qrSvg(text,label){const q=qrcode(0,"L");q.addData(text);q.make();const n=q.getModuleCount(),m=2;let d="";
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))d+=`M${k+m} ${r+m}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges" role="img" aria-label="${esc(label||"QR code")}"><path d="${d}" fill="#141833"/></svg>`;}
+const isFile=()=>location.protocol==="file:";
+
+window.Kit={load,frame,where,extras,pick,timer,teams,beep,picture,shuffle,nudge,bounce,esc,el,$,pack,unpack,phoneHash,phoneLink,qrSvg,isFile};
 })();

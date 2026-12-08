@@ -470,6 +470,12 @@ def check_artifacts(arts):
             for x in m.get('mark') or []:
                 if x not in m.get('text', ''):
                     die(f"{w}: model.mark {x!r} is not in model.text")
+            # the phone version travels inside a QR code: task, model text, frame, bank, checks
+            size = len(json.dumps([a.get('title'), a.get('task'), a.get('length'), m.get('text'), a['frame'], a['bank'], [k.get('text', k) if isinstance(k, dict) else k for k in a.get('checks') or []]], ensure_ascii=False))
+            if size > 3200:
+                die(f"{w}: too long for the phone QR code ({size} characters); shorten the model or the bank")
+            if size > 2400:
+                print(f"warning: {w}: phone version is {size} characters; the QR code gets dense, keep it under 2400", file=sys.stderr)
         if t == 'speaking':
             if not a.get('questions') and not a.get('roles'):
                 die(f"{w}: needs questions (what students ask) or roles (for a role-play)")

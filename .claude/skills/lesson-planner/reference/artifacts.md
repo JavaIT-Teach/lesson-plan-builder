@@ -48,6 +48,12 @@ It uses **this lesson's language**: the target grammar and the words the student
   the level's typical error (`more bigger`, a missing verb). Students tick them on a partner's text, then give one
   good sentence and one thing to fix (`feedback` overrides those two lines).
 - `timer`: 900 (15 min) by default.
+- **Phones:** the board's **Phones** button shows a big QR code. Students scan it and write on their phones: the task,
+  the model, today's words (tap a word to add it at the cursor), one box per frame line plus "Your own sentences",
+  a live word count and the peer-check list. **Copy my message** puts their text in the clipboard for the class
+  Telegram group. Their text stays on their phone (saved there if the page reloads); nothing is collected. The phone
+  version travels inside the QR code, so keep the model and the bank tight: `lpb.py` warns above 2400 characters. When the
+  code would be too dense (usually Pre-Intermediate and up), the phone leaves the model out and says "Read it on the board".
 
 ## The speaking card (every lesson, required)
 
