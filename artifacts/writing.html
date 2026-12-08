@@ -54,6 +54,55 @@
 .bank.t2 .wchip{height:40px;font-size:20px;padding:0 11px}.bank.t2 .wchip small{font-size:16px}.bank.t2 .sub{display:none}
 .fr.t1{gap:8px}.fr.t1 .ln{font-size:26px;min-height:48px}.fr.t1 .gap{height:46px;min-width:120px;font-size:24px}
 .fr.t2 .ln{font-size:23px;min-height:44px}.fr.t2 .gap{height:42px;min-width:100px;font-size:22px}
+/* phones: a big QR code over the board */
+.steps .phn{background:var(--cobalt);color:#fff;box-shadow:none}
+.steps .phn svg{width:24px;height:24px}
+.qro{position:absolute;inset:0;z-index:5;background:var(--ink);color:#fff;display:none;grid-template-columns:760px 1fr;gap:56px;align-items:center;padding:60px 80px}
+.qro.on{display:grid}
+.qro .qr{background:#fff;border-radius:24px;padding:20px;aspect-ratio:1;display:grid;place-items:center}
+.qro .qr svg{width:100%;height:100%;display:block}
+.qro h2{margin:0;font:800 72px/1 var(--display);letter-spacing:-.03em}
+.qro p{margin:18px 0 0;font:600 30px/1.35 var(--body);color:#C9CEE6}
+.qro .acts{margin-top:36px;gap:14px}
+.qro .chipbtn{background:#fff;color:var(--ink);box-shadow:none}
+.qro .note{color:var(--sun);font-size:22px}
+.qro .err{color:var(--tomato);font:700 24px/1.3 var(--body);padding:20px}
+
+/* ── phone: students write here ── */
+body.phone{overflow:auto;background:var(--paper);user-select:text;-webkit-user-select:text;height:auto;min-height:100%;-webkit-text-size-adjust:100%}
+.pw{max-width:600px;margin:0 auto;padding:0 0 calc(40px + env(safe-area-inset-bottom,0px))}
+.pw header{background:var(--ink);color:#fff;padding:calc(22px + env(safe-area-inset-top,0px)) 20px 22px;border-radius:0 0 26px 26px}
+.pw header small{font:800 13px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--sun)}
+.pw h1{margin:8px 0;font:800 30px/1.08 var(--display);letter-spacing:-.02em;text-wrap:balance}
+.pw header p{margin:0;font:600 18px/1.4 var(--body)}
+.pw .len{display:inline-block;margin-top:12px;background:var(--sun);color:var(--ink);font-size:15px;padding:6px 12px}
+.pw section,.pw details{margin:16px 14px 0;background:var(--card);border-radius:20px;padding:16px 18px}
+.pw h2,.pw summary{margin:0 0 10px;font:800 21px/1.2 var(--display);display:flex;align-items:center;gap:10px}
+.pw summary{margin:0;cursor:pointer;min-height:28px;list-style:none}
+.pw summary::after{content:"+";margin-left:auto;font-size:26px}
+.pw details[open] summary::after{content:"−"}
+.pw .mt{white-space:pre-wrap;font:600 17px/1.55 var(--body);margin:12px 0 0}
+.pw .bank{background:var(--sun);box-shadow:none;border-radius:20px;padding:16px 18px;gap:8px}
+.pw .bank .ct{font-size:17px;padding:6px 10px;border-radius:10px;margin-left:auto}
+.pw .bank p{margin:0;font:700 15px/1.3 var(--body)}
+.pw .gl{font:800 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;margin:8px 0 4px}
+.pw .wds{display:flex;flex-wrap:wrap;gap:6px}
+.pw .wd{border:0;min-height:40px;padding:0 12px;border-radius:10px;background:var(--ink);color:#fff;font:700 16px/1 var(--body);display:inline-flex;gap:6px;align-items:center;touch-action:manipulation}
+.pw .wd small{color:var(--sun);font:700 14px/1 var(--body)}
+.pw .wd.used{background:var(--green)}.pw .wd.used small{color:#fff}
+.pw .line{margin:0 0 12px}
+.pw .line label{display:block;font:700 15px/1.3 var(--body);color:var(--ink2);margin-bottom:5px}
+.pw textarea{display:block;width:100%;font:500 17px/1.4 var(--body);color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:10px 12px;resize:none;overflow:hidden;min-height:46px;-webkit-appearance:none;touch-action:manipulation}
+.pw textarea:focus{outline:none;border-color:var(--cobalt);background:#fff}
+.pw .cnt{font:800 17px/1 var(--display);margin-left:auto;color:var(--ink2);font-variant-numeric:tabular-nums}
+.pw .cnt.ok{color:var(--green)}
+.pw .copy{display:flex;gap:10px;align-items:center;margin-top:6px}
+.pw .copy button{white-space:nowrap;flex:none;min-height:48px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:800 17px/1 var(--body);padding:0 18px}
+.pw .copy span{font:600 14px/1.3 var(--body);color:var(--ink2)}
+.pw .ckl label{display:flex;gap:12px;align-items:center;min-height:44px;font:600 17px/1.3 var(--body)}
+.pw .ckl input{width:24px;height:24px;accent-color:var(--green);flex:none}
+.pw .bad{padding:40px 24px;font:600 18px/1.5 var(--body);text-align:center}
+
 /* 3 · check a partner's work */
 .v3{grid-template-rows:minmax(0,1fr) auto}
 .checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start;overflow:auto}
@@ -71,6 +120,7 @@
 </head>
 <body>
 <script src="kit.js"></script>
+<script src="qrcode.js"></script>
 <script>
 // Settings: {tpl:"writing", num:"Writing", title, task (the situation, one line), length ("50–70 words"), timer (sec),
 //   model:{text, mark:[phrases to highlight], questions:[…]},
@@ -89,6 +139,12 @@ const DEMO={tpl:"writing",num:"Writing",title:"Where should my friend go?",
     {text:"2 or more nature words",eg:"lake, mountains, forest"},{text:"Hi … and See you soon!",eg:"a greeting and an ending"},
     {text:"No “more bigger”",eg:"bigger ✓  more bigger ✗"},{text:"Every sentence has a verb",eg:"Tashkent is bigger ✓  Tashkent bigger ✗"}]};
 const {esc,el,$}=Kit;
+const PHONE=["title","task","length","model","frame","bank","use","checks"];
+const word=it=>Array.isArray(it)?it:[it,""];
+const H=Kit.phoneHash();
+if(H)phone(H);else board();
+
+function board(){
 const c=Kit.load(DEMO);const F=Kit.frame(c);
 const M=c.model||{},bank=c.bank||[],use=+c.use||0;
 const STEPS=[M.text&&"Read the model","Write","Check your partner"].filter(Boolean);
@@ -97,9 +153,8 @@ const STEPS=[M.text&&"Read the model","Write","Check your partner"].filter(Boole
 const marked=(t,marks)=>{const m=(marks||[]).filter(Boolean).sort((a,b)=>b.length-a.length);if(!m.length)return esc(t);
   const re=new RegExp("("+m.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","g");
   return String(t).split(re).map((p,i)=>i%2?`<mark>${esc(p)}</mark>`:esc(p)).join("");};
-const word=it=>Array.isArray(it)?it:[it,""];
 
-const W=el(`<div class="wrap"><div class="steps">${STEPS.map((s,i)=>`<button aria-pressed="${!i}" data-i="${i}"><i>${i+1}</i>${esc(s)}</button>`).join("")}<span class="sp"></span>${c.length?`<span class="len">${esc(c.length)}</span>`:""}</div><div class="area"></div></div>`);
+const W=el(`<div class="wrap"><div class="steps">${STEPS.map((s,i)=>`<button aria-pressed="${!i}" data-i="${i}"><i>${i+1}</i>${esc(s)}</button>`).join("")}<span class="sp"></span>${c.length?`<span class="len">${esc(c.length)}</span>`:""}<button class="phn" data-x="qr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>Phones</button></div><div class="area"></div></div>`);
 F.stage.appendChild(W);Kit.extras(F,c);
 const views=[];
 
@@ -140,6 +195,66 @@ const fit=()=>area.querySelectorAll(".bank,.fr").forEach(e=>{e.classList.remove(
 const show=i=>{area.replaceChildren(views[i]);fit();tabs.querySelectorAll("button[data-i]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===i));};
 tabs.addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b)show(+b.dataset.i);});
 show(0);
+
+// phones: a big QR code over the board; students scan it and write on their phones
+const QO=el(`<div class="qro" role="dialog" aria-label="Write on your phone"><div class="qr"></div><div><h2>Write on your phone</h2>
+  <p>Scan the code. You get the task, the model, today's words and boxes to type in. Copy your message and send it to the class group.</p>
+  ${Kit.isFile()?`<p class="note">Open the app from the web for phones to open this.</p>`:""}
+  <div class="acts"><button class="chipbtn" data-x="copy">Copy link</button><button class="chipbtn" data-x="close">Back to the board</button></div></div></div>`);
+F.stage.appendChild(QO);let link="";
+// a long model makes the code too dense to scan from the back: then the phone says "the model is on the board"
+(async()=>{let u=await Kit.phoneLink(Object.assign({},c,{model:M.text||""}),PHONE);
+  if(u.split("#")[1].length>1000)u=await Kit.phoneLink(Object.assign({},c,{model:"",onBoard:!!M.text}),PHONE.concat("onBoard"));
+  return u;})().then(u=>{link=u;
+  try{$(".qr",QO).innerHTML=Kit.qrSvg(link,"QR code for the writing task");}
+  catch(e){$(".qr",QO).innerHTML=`<span class="err">Too much text for one QR code. Shorten the model.</span>`;}});
+F.stage.addEventListener("click",e=>{const b=e.target.closest("[data-x]");if(!b)return;const x=b.dataset.x;
+  if(x==="qr")QO.classList.add("on");else if(x==="close")QO.classList.remove("on");
+  else if(x==="copy"&&link)navigator.clipboard.writeText(link).then(()=>{b.textContent="Copied ✓";setTimeout(()=>b.textContent="Copy link",1600);},()=>{b.textContent="Can't copy here";});});
+}
+
+// ── phone: the task, the model, today's words to tap in, one box per frame line, a word count, Copy ──
+async function phone(h){
+  document.body.className="phone";
+  let c;try{c=await Kit.unpack(h);}catch(e){document.body.innerHTML=`<div class="bad">This task didn't open. Scan the QR code again, or open it in Chrome or Safari.</div>`;return;}
+  document.title=(c.title||"Writing")+" · Writing task";
+  const use=+c.use||0,KEY="lpb-write-"+h.length+"-"+h.slice(-24);
+  let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
+  const lines=(c.frame||[]).concat(["Your own sentences"]);
+  const P=el(`<main class="pw">
+    <header><small>Writing task</small><h1>${esc(c.title||"")}</h1>${c.task?`<p>${esc(c.task)}</p>`:""}${c.length?`<span class="len">${esc(c.length)}</span>`:""}</header>
+    ${c.model?`<details><summary>Read the model</summary><p class="mt">${esc(c.model)}</p></details>`:c.onBoard?`<section><h2>The model</h2><p class="mt" style="margin:0">Read it on the board.</p></section>`:""}
+    ${(c.bank||[]).length?`<section class="bank"><h2>Use today's words${use?`<span class="ct">0 / ${use}</span>`:""}</h2><p>Tap a box, then tap a word to add it.</p>
+      ${c.bank.map(g=>`${g.name?`<div class="gl">${esc(g.name)}</div>`:""}<div class="wds">${(g.items||[]).map(it=>{const [w,f]=word(it);
+        return `<button class="wd" type="button" data-w="${esc(f||w)}">${esc(w)}${f?`<small>${esc(f)}</small>`:""}</button>`;}).join("")}</div>`).join("")}</section>`:""}
+    <section><h2>Write<span class="cnt">0 words</span></h2>
+      ${lines.map((l,i)=>`<div class="line"><label for="l${i}">${esc(l).replace(/_{3,}/g,"____")}</label>
+        <textarea id="l${i}" rows="1" enterkeyhint="${i<lines.length-1?"next":"done"}" autocapitalize="sentences" spellcheck="false" placeholder="${i<lines.length-1?"Type the full sentence":"Add one or two sentences"}">${esc(saved[i]||"")}</textarea></div>`).join("")}
+      <div class="copy"><button type="button" data-x="copy">Copy my message</button><span>Paste it in the class group.</span></div></section>
+    ${(c.checks||[]).length?`<section class="ckl"><h2>Check your partner</h2>${c.checks.map(k=>`<label><input type="checkbox"> ${esc(k.text||k)}</label>`).join("")}</section>`:""}
+  </main>`);
+  document.body.appendChild(P);
+  const T=[...P.querySelectorAll("textarea")];let last=T[0];
+  const grow=t=>{t.style.height="auto";t.style.height=t.scrollHeight+"px";};
+  const text=()=>T.map(t=>t.value.trim()).filter(Boolean).join("\n");
+  const upd=()=>{const all=text(),n=all.split(/\s+/).filter(Boolean).length,low=all.toLowerCase();
+    const min=parseInt(c.length)||0,ct=$(".cnt",P);ct.textContent=`${n} word${n===1?"":"s"}`;ct.classList.toggle("ok",min&&n>=min);
+    let used=0;P.querySelectorAll(".wd").forEach(b=>{const w=b.dataset.w.toLowerCase(),on=!!w&&new RegExp("(^|[^a-z'])"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"($|[^a-z'])").test(low);b.classList.toggle("used",on);if(on)used++;});
+    const u=$(".bank .ct",P);if(u){u.textContent=`${Math.min(used,use)} / ${use}`;u.classList.toggle("ok",used>=use);}
+    try{localStorage.setItem(KEY,JSON.stringify(T.map(t=>t.value)));}catch(e){}};
+  T.forEach((t,i)=>{grow(t);t.addEventListener("focus",()=>last=t);t.addEventListener("input",()=>{grow(t);upd();});
+    t.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.shiftKey)return;e.preventDefault();if(T[i+1])T[i+1].focus();else t.blur();});});
+  // a word tap keeps the keyboard where it is: the box stays focused and the word goes in at the cursor
+  P.addEventListener("pointerdown",e=>{if(e.target.closest(".wd"))e.preventDefault();
+    else if(!e.target.closest("textarea,button,summary,input,label")&&document.activeElement&&document.activeElement.tagName==="TEXTAREA")document.activeElement.blur();});
+  P.addEventListener("click",e=>{const b=e.target.closest(".wd");
+    if(b){const t=last,w=b.dataset.w,s0=t.selectionStart??t.value.length,s1=t.selectionEnd??s0,before=t.value.slice(0,s0);
+      const ins=(before&&!/\s$/.test(before)?" ":"")+w+" ";t.setRangeText(ins,s0,s1,"end");grow(t);upd();return;}
+    const x=e.target.closest('[data-x="copy"]');
+    if(x){const s=text();if(!s){x.textContent="Write something first";setTimeout(()=>x.textContent="Copy my message",1600);return;}
+      navigator.clipboard.writeText(s).then(()=>{x.textContent="Copied ✓";setTimeout(()=>x.textContent="Copy my message",1600);},()=>{x.textContent="Can't copy, select the text";});}});
+  upd();
+}
 </script>
 </body>
 </html>

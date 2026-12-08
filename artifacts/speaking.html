@@ -82,24 +82,14 @@ const DEMO={tpl:"speaking",num:"Speaking",title:"Which place is better?",
   follow:["Really?","Why?","Me too!","And what about ___?"],
   checks:["I used 3 -er words + than","I asked 2 questions","I said why"]};
 const {esc,el,$}=Kit;
-const b64=u8=>{let s="";u8.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");};
-const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
-const pipe=(u8,T)=>new Response(new Blob([u8]).stream().pipeThrough(T)).arrayBuffer().then(b=>new Uint8Array(b));
 const KEYS=["title","task","mode","roles","questions","phrases","words","follow","checks"];
-async function pack(c){const o={};KEYS.forEach(k=>{if(c[k]&&(!Array.isArray(c[k])||c[k].length))o[k]=c[k];});
-  const raw=new TextEncoder().encode(JSON.stringify(o));
-  if(window.CompressionStream){try{return "z"+b64(await pipe(raw,new CompressionStream("deflate-raw")));}catch(e){}}
-  return "j"+b64(raw);}
-async function unpack(h){const raw=unb64(h.slice(1));
-  return JSON.parse(new TextDecoder().decode(h[0]==="z"?await pipe(raw,new DecompressionStream("deflate-raw")):raw));}
-
-const H=location.hash.slice(1);
-if(/^[zj]/.test(H))phone(H);else board();
+const H=Kit.phoneHash();
+if(H)phone(H);else board();
 
 // ── phone: the student's speaking card ──
 async function phone(h){
   document.body.className="phone";
-  let c;try{c=await unpack(h);}catch(e){document.body.innerHTML=`<div class="bad">This card didn't open. Scan the QR code again, or open it in Chrome or Safari.</div>`;return;}
+  let c;try{c=await Kit.unpack(h);}catch(e){document.body.innerHTML=`<div class="bad">This card didn't open. Scan the QR code again, or open it in Chrome or Safari.</div>`;return;}
   document.title=(c.title||"Speaking")+" · Speaking card";
   const R=c.roles||[];
   const box=el(`<main class="pc">
@@ -127,16 +117,13 @@ function board(){
       ${(c.phrases||[]).map(g=>`${g.name?`<div class="gl">${esc(g.name)}</div>`:""}${(g.items||[]).map(p=>`<span class="ph">${esc(p)}</span>`).join("")}`).join("")}
       ${words.length?`<div class="gl">Today's words</div><div class="wd">${words.map(w=>`<span>${esc(w)}</span>`).join("")}</div>`:""}</section>
     <aside class="scan"><b>Scan me</b><p>Your speaking card, on your phone</p><div class="qr"></div>
-      ${location.protocol==="file:"?`<span class="note">Open the app from the web for phones to open this</span>`:""}
+      ${Kit.isFile()?`<span class="note">Open the app from the web for phones to open this</span>`:""}
       <button class="chipbtn" data-x="copy">Copy link</button></aside></div>`);
   F.stage.appendChild(W);Kit.extras(F,c);
   W.querySelectorAll(".say,.qs").forEach(e=>{for(const t of ["t1","t2"])if(e.scrollHeight>e.clientHeight+2)e.classList.add(t);});
   let link="";
-  pack(c).then(h=>{
-    const u=new URL(location.href);u.search="";u.hash=h;link=u.href;
-    try{const q=qrcode(0,"L");q.addData(link);q.make();const n=q.getModuleCount(),m=2;let d="";
-      for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))d+=`M${k+m} ${r+m}h1v1h-1z`;
-      $(".qr",W).innerHTML=`<svg viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges" role="img" aria-label="QR code for the speaking card"><path d="${d}" fill="#141833"/></svg>`;}
+  Kit.phoneLink(c,KEYS).then(u=>{link=u;
+    try{$(".qr",W).innerHTML=Kit.qrSvg(link,"QR code for the speaking card");}
     catch(e){$(".qr",W).innerHTML=`<span class="err">Too much text for one QR code. Shorten the card.</span>`;}
   });
   W.addEventListener("click",e=>{const b=e.target.closest('[data-x="copy"]');if(!b||!link)return;
