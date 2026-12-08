@@ -22,6 +22,53 @@ In the plan it is also a **row**: `num` "Energizer", `page` empty, kind Speaking
 it recycles), `who` "All together, I lead", `min` 4 (3–5), a one-line `note`. Place the row where it happens. The
 3–5 minutes come out of the longest practice row; say which one in the report.
 
+## The writing task (every lesson, required)
+
+Every lesson also gets one `writing` artifact: a short **real-world writing task** for when there is time left at the
+end (10–15 min), or as homework. It is **not a plan row** and does not count toward the 80 minutes or the 1–3: Java
+opens it only if time allows. The button reads **Writing**.
+
+It uses **this lesson's language**: the target grammar and the words the students learned today. Build it like this:
+
+- **A real purpose, one line** (`task`): a message, email, postcard, note, review or short post to a real reader
+  ("A friend wants to visit you. Write a message: compare two places."). Adults (30+ groups) get adult situations
+  (work, family, travel, services); teens get theirs. Never "write sentences using the words".
+- **Length** for the level: Beginner 30–50 / 50–70 words late in the course, Elementary 60–90, Pre-Intermediate
+  90–120, Intermediate 120–150.
+- **Model** (`model.text`): a full answer at the level, only taught language (no grammar from later units).
+  `model.mark`: the target phrases, highlighted on tap. `model.questions`: 3–4 short questions on meaning and form.
+- **Frame** (`frame`): sentence starters with `___` gaps, one line each, 5–8 lines. The frame alone should give about
+  80% of the minimum length, so students add one or two sentences of their own. Higher levels get fewer, looser
+  starters (paragraph openers) instead of gapped sentences.
+- **Today's words** (`bank`): 1–3 groups of the lesson's vocabulary and forms; `[word, form]` shows the base and the
+  form to use (`["big", "bigger"]`). This panel is the loudest thing on the board: Java drags words into the frame's
+  gaps to show students they must use what they learned. `use`: how many of them each student must use (3–5).
+- **Peer check** (`checks`): 4–6 things that matter for **this** task, each with a short example (`eg`): the target
+  form, spelling patterns, the vocabulary count, the text type's conventions (greeting / ending, paragraphing), and
+  the level's typical error (`more bigger`, a missing verb). Students tick them on a partner's text, then give one
+  good sentence and one thing to fix (`feedback` overrides those two lines).
+- `timer`: 900 (15 min) by default.
+
+## The speaking card (every lesson, required)
+
+Every lesson also gets one `speaking` artifact for the lesson's **main speaking activity** (usually the last
+production task: Talking points, the Speaking section, or the freer practice of the grammar). On the board it shows the
+questions, a yellow "Say it like this" panel and a **QR code**. Students scan it and get the same **speaking card on
+their phone**: the task, questions to ask, phrases, today's words, ways to keep talking, and a self-check. Java can
+also tap **Copy link** and send the card to the class Telegram group for home practice.
+
+It is **not a plan row** (the speaking row is already in the plan). Give it the `page`, `sec` and `num` of that row,
+so its button reads e.g. **p.105 · Speaking · Ex 2 · Speaking** and Java knows when to open it.
+
+- `task`: one line, what students do. `mode`: who and how long ("Pairs · 2 minutes each", "Groups of 3").
+- `questions`: 3–5 questions students ask each other, with the lesson's grammar. For a role-play use `roles`
+  (`[{"name": "Student A", "task": "…"}]`); the phone card lets each student pick a role.
+- `phrases`: 1–3 groups of sentence starters with `___` (the target grammar first, then reasons / opinions).
+- `words`: 6–12 of today's words. `follow`: 3–5 ways to keep the conversation going (Really? Why? Me too!).
+- `checks`: 2–3 self-checks ("I used 3 -er words + than").
+- `timer`: the activity's seconds, both turns.
+- Keep the card short: the whole phone card lives inside the QR code. `lpb.py` warns above 1200 characters.
+
 ## Choosing artifacts (the rule that matters)
 
 The book stays the main tool. Make an artifact only where seeing it or doing it at the board teaches **better than
@@ -40,7 +87,7 @@ leave it alone. Good reasons:
 - **A gap-fill or matching that is better done together at the board** (the TB says "check as a class", or the
   practice needs the class to see the pattern): `drag` or `match`. Not for every gap-fill.
 
-**Reuse before you build.** The nine templates below cover most needs: change the content, not the code. If a
+**Reuse before you build.** The eleven templates below cover most needs: change the content, not the code. If a
 lesson needs something none of them can carry, say so in the report and propose a new template (what it shows,
 what students do). Build it only when Java agrees; it then joins this library for every later lesson.
 
@@ -48,7 +95,7 @@ what students do). Build it only when Java agrees; it then joins this library fo
 
 | field | |
 |---|---|
-| `tpl` | the template: warmer, energizer, formula, clock, drag, match, sort, timeline, scene |
+| `tpl` | the template: warmer, energizer, writing, speaking, formula, clock, drag, match, sort, timeline, scene |
 | `page`, `sec`, `num` | where in the book, exactly as the plan's row (`sec` = the section heading, `num` = exercise number or "Warmer"). The button is made from them, so two "Ex 6" on different pages or sections never look the same. |
 | `title` | big heading on the board, student-facing ("Who works where?") |
 | `task` | one line telling students what to do, in simple English for the level |
@@ -90,6 +137,37 @@ words, `odd` = index of the different one, `why` in a few words. `unscramble`: a
 sentence (words shuffled). `mystery`: letters appear one by one; fewer letters = more points; give a `clue`.
 Pick rounds that fit the lesson: grammar lessons → wheel / unscramble sentences / oddone with forms; vocabulary
 lessons → race / mystery / oddone with meanings.
+
+### writing
+Spare-time writing task in three steps (tabs): Read the model · Write · Check your partner.
+```json
+{"tpl": "writing", "num": "Writing", "title": "Where should my friend go?",
+ "task": "A friend wants to visit you. Write a message: compare two places.", "length": "50–70 words", "timer": 900, "use": 4,
+ "model": {"text": "Hi Anna,\nCome to Chimgan, not Tashkent! Tashkent is bigger than Chimgan, but Chimgan is quieter. …\nSee you soon!\nAziz",
+           "mark": ["bigger than", "quieter"], "questions": ["Which place is bigger?", "Find the -er words. How many?"]},
+ "frame": ["Hi ___,", "Come to ___!", "___ is ___ than ___.", "The ___ is ___.", "See you soon! ___"],
+ "bank": [{"name": "Adjectives", "items": [["big", "bigger"], ["hot", "hotter"], ["quiet", "quieter"]]},
+          {"name": "Nature", "items": ["mountains", "lake", "forest"]}],
+ "checks": [{"text": "4 or more -er words + than", "eg": "hotter than, bigger than"},
+            {"text": "Spelling", "eg": "hot → hotter · happy → happier"},
+            {"text": "No “more bigger”", "eg": "bigger ✓  more bigger ✗"}]}
+```
+Every `model.mark` phrase must appear in `model.text`. Up to ~16 bank words fit (fewer with long `[word, form]` pairs);
+8 frame lines at most. Run the artifact check: it reports `CUT` if the bank or frame is too long.
+
+### speaking
+Board: Ask · Say it like this · QR code. Phone (from the QR): the full card.
+```json
+{"tpl": "speaking", "page": "103", "sec": "Grammar · Comparatives: short adjectives", "num": "6",
+ "title": "Which place is better?", "task": "Compare your city with another place. Your partner asks questions.",
+ "mode": "Pairs · 2 minutes each", "timer": 240,
+ "questions": ["Where do you live? What's it like?", "Which place is bigger?"],
+ "phrases": [{"name": "Compare", "items": ["___ is bigger than ___."]}, {"name": "Say why", "items": ["I like ___ because ___."]}],
+ "words": ["bigger", "hotter", "river", "forest"], "follow": ["Really?", "Why?", "Me too!"],
+ "checks": ["I used 3 -er words + than", "I asked 2 questions"]}
+```
+The QR code opens the app's public page (GitHub Pages) with the card packed into the link: no login, no data
+from the lessons repo. Never put answers, teacher notes or students' names in it.
 
 ### formula
 Grammar as colour bricks. Roles keep one colour everywhere: `subj` who (blue), `aux` be / do / have / will (red),

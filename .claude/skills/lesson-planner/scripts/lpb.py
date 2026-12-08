@@ -370,9 +370,9 @@ def check_world(w, n):
 
 # ---------- lesson artifacts (artifacts/*.html in the app): reusable pages, one button each in the builder ----------
 # template: required fields. See reference/artifacts.md for the full formats.
-ARTS = {'warmer': ['rounds'], 'energizer': ['rounds'], 'formula': ['forms'], 'clock': ['items'], 'drag': ['items', 'answers'],
+ARTS = {'warmer': ['rounds'], 'energizer': ['rounds'], 'writing': ['frame', 'bank'], 'speaking': ['phrases'], 'formula': ['forms'], 'clock': ['items'], 'drag': ['items', 'answers'],
         'match': ['left', 'right', 'answers'], 'sort': ['groups'], 'timeline': ['items'], 'scene': ['spots']}
-ART_NAMES = {'warmer': 'Warmer game', 'energizer': 'Energizer', 'formula': 'Formula', 'clock': 'Clock', 'drag': 'Drag into gaps', 'match': 'Match',
+ART_NAMES = {'warmer': 'Warmer game', 'energizer': 'Energizer', 'writing': 'Writing', 'speaking': 'Speaking', 'formula': 'Formula', 'clock': 'Clock', 'drag': 'Drag into gaps', 'match': 'Match',
              'sort': 'Sort', 'timeline': 'Timeline', 'scene': 'Picture'}
 ROLES = {'subj', 'aux', 'verb', 'neg', 'q', 'rest', 'mark'}
 
@@ -382,7 +382,7 @@ def art_label(a):
     n, sec = str(a.get('num', '')).strip(), str(a.get('sec', '')).split('·')[0].strip()
     parts = [f"p.{a['page']}" if a.get('page') else '', sec, ('Ex ' + n if re.match(r'^\d', n) else n) if n else '']
     parts = [x for x in parts if x]
-    if not ((a.get('tpl') == 'warmer' and 'warmer' in n.lower()) or (a.get('tpl') == 'energizer' and re.search(r'energi[sz]er', n.lower()))):
+    if not ((a.get('tpl') == 'warmer' and 'warmer' in n.lower()) or (a.get('tpl') == 'energizer' and re.search(r'energi[sz]er', n.lower())) or (a.get('tpl') == 'writing' and 'writing' in n.lower()) or (a.get('tpl') == 'speaking' and 'speaking' in n.lower())):
         parts.append(ART_NAMES.get(a.get('tpl'), a.get('tpl') or 'Artifact'))
     return ' · '.join(parts)
 
@@ -399,7 +399,7 @@ def check_artifacts(arts):
         miss = [k for k in ['title'] + ARTS[t] if not a.get(k)]
         if miss:
             die(f"{w}: missing {', '.join(miss)}")
-        if t != 'energizer' and (not a.get('page') or not a.get('num')):
+        if t not in ('energizer', 'writing') and (not a.get('page') or not a.get('num')):
             print(f"warning: {w}: give page and num so the button says where it is in the book", file=sys.stderr)
         lab = art_label(a)
         if lab in seen:
@@ -454,6 +454,34 @@ def check_artifacts(arts):
                     die(f"{w}, round {j} (oddone): each item needs words and odd = index of the odd word")
                 if rt == 'mystery' and any(not x.get('word') for x in r['items']):
                     die(f"{w}, round {j} (mystery): each item needs word (and a clue)")
+        if t == 'writing':
+            if not any(re.search(r'_{3,}', str(l)) for l in a['frame']):
+                die(f"{w}: frame needs gaps (___) for students to fill")
+            for j, g in enumerate(a['bank'], 1):
+                if not isinstance(g, dict) or not g.get('items'):
+                    die(f"{w}, bank group {j}: needs items (words from this lesson)")
+                if any(not (isinstance(x, str) and x.strip()) and not (isinstance(x, list) and len(x) == 2 and all(x)) for x in g['items']):
+                    die(f"{w}, bank group {j}: each item is a word or [word, form], e.g. [\"big\", \"bigger\"]")
+            if not a.get('checks'):
+                print(f"warning: {w}: add checks (the peer-check list students use on each other's work)", file=sys.stderr)
+            m = a.get('model') or {}
+            if not m.get('text'):
+                print(f"warning: {w}: add model.text (a model answer students read first)", file=sys.stderr)
+            for x in m.get('mark') or []:
+                if x not in m.get('text', ''):
+                    die(f"{w}: model.mark {x!r} is not in model.text")
+        if t == 'speaking':
+            if not a.get('questions') and not a.get('roles'):
+                die(f"{w}: needs questions (what students ask) or roles (for a role-play)")
+            if any(not isinstance(g, dict) or not g.get('items') for g in a['phrases']):
+                die(f"{w}: phrases is a list of groups: {{\"name\": \"Compare\", \"items\": [\"___ is bigger than ___.\"]}}")
+            if any(not isinstance(r, dict) or not r.get('name') or not r.get('task') for r in a.get('roles') or []):
+                die(f"{w}: each role needs name and task")
+            size = len(json.dumps({k: a.get(k) for k in ('title', 'task', 'mode', 'roles', 'questions', 'phrases', 'words', 'follow', 'checks') if a.get(k)}, ensure_ascii=False))
+            if size > 1600:
+                die(f"{w}: the phone card is too long for a QR code ({size} characters, keep it under 1200)")
+            if size > 1200:
+                print(f"warning: {w}: phone card is {size} characters; the QR code gets dense, shorten it under 1200", file=sys.stderr)
         if t == 'scene':
             if any(not (0 <= float(sp.get('x', -1)) <= 100 and 0 <= float(sp.get('y', -1)) <= 100) or not sp.get('label') for sp in a['spots']):
                 die(f"{w}: each spot needs x and y (0-100, % of the picture) and label")
@@ -633,6 +661,10 @@ def cmd_write(db, gid, plan_path, dry, replace=False, sec=None):
         print('warning: no artifacts; plans from Nov 2026 on get 1-3 artifacts plus the energizer (see reference/artifacts.md)', file=sys.stderr)
     elif not any(a.get('tpl') == 'energizer' for a in new['artifacts']):
         print('warning: no energizer artifact; every lesson gets one mid-lesson (see reference/artifacts.md)', file=sys.stderr)
+    if new.get('artifacts') and not any(a.get('tpl') == 'writing' for a in new['artifacts']):
+        print('warning: no writing artifact; every lesson gets one for spare time at the end (see reference/artifacts.md)', file=sys.stderr)
+    if new.get('artifacts') and not any(a.get('tpl') == 'speaking' for a in new['artifacts']):
+        print('warning: no speaking artifact; every lesson gets one with a QR card for phones (see reference/artifacts.md)', file=sys.stderr)
     if not any(re.search(r'energi[sz]er', str(e.get('num', '')).lower()) for e in exs):
         print('warning: no Energizer row; add one mid-lesson (num "Energizer", 3-5 min) so the minutes count', file=sys.stderr)
     if plan.get('telegram'):
