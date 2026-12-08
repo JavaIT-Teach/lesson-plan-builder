@@ -4,262 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reported Speech: Tense Backshift</title>
-<meta name="claude:search" content="A classroom board page for intermediate English learners showing how tenses shift back one step in reported speech. A staircase diagram drops each tense one level toward the past, followed by example sentences with a hide-answers quiz mode, modal verb changes, reported questions, commands with to, say versus tell, time and place word changes, conditionals and future forms, and when not to backshift. Similar to a grammar reference chart or backshift table.">
+<meta name="claude:search" content="A one-screen classroom diagram for intermediate English learners showing how tenses and modal verbs shift back one step in reported speech. A three-level staircase drops each tense from present to past to past perfect with red arrows, with modal verbs stepping back beside them. Similar to a grammar backshift chart.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600;7..72,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /*
-VOICE: clear, calm teacher's board — big readable type, nothing decorative.
-IDEA: an exercise book page marked in red pen; every tense takes one step down.
-PICTURE: a three-level staircase (present, past, past perfect) with red arrows dropping each tense one level.
-COLOUR and TYPE: paper white, fountain-pen blue ink, teacher's red for every change. Literata titles, Atkinson Hyperlegible body.
-LAYOUT: diagram first, then examples table with quiz toggle, then modals and time words side by side, then exceptions.
+VOICE: a clear board diagram, nothing else.
+IDEA: an exercise book page marked in red pen; every verb takes one step down.
+PICTURE: three-level staircase (present, past, past perfect), red arrows, modals beside the tenses.
+COLOUR and TYPE: white paper, pen blue, teacher red for every change. Literata title, Atkinson Hyperlegible labels.
+LAYOUT: short title, the diagram fills the rest of one screen.
 */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#10141f);--ink:light-dark(#16203a,#e7ebf5);--blue:light-dark(#1f3f9e,#8fa9ff);
 --red:light-dark(#cc2e25,#ff6b5e);--band:light-dark(#f1f4fb,#18203a);--band2:light-dark(#e6ebf7,#1d2747);--band3:light-dark(#d9e0f2,#243056);
---box:light-dark(#ffffff,#0f1528);--rule:light-dark(#d3d9e8,#2c3658);--muted:light-dark(#55607a,#a4adc6)}
+--box:light-dark(#ffffff,#0f1528);--muted:light-dark(#55607a,#a4adc6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-h1,h2{font-family:Literata,Georgia,serif;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
-h1{font-size:clamp(32px,4.4vw,50px);color:var(--blue)}
-h2{font-size:clamp(24px,2.6vw,32px);color:var(--blue)}
-.lead{font-size:clamp(18px,1.8vw,22px);max-width:62ch;margin:0 0 18px}
-.lead b,.red{color:var(--red)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1280px;margin:0 auto;padding:clamp(16px,2.5vw,32px) max(3vw,12px)}
+h1{font:700 clamp(28px,3.6vw,44px)/1.08 Literata,Georgia,serif;color:var(--blue);margin:0 0 6px;text-wrap:balance}
+p{margin:0 0 14px;font-size:clamp(17px,1.6vw,20px)}
+b{color:var(--red)}
 .scroll{overflow-x:auto}
 figure{margin:0}
-.dia{display:block;width:100%;min-width:740px;height:auto;color:var(--ink)}
-.dia .b1{fill:var(--band)}.dia .b2{fill:var(--band2)}.dia .b3{fill:var(--band3)}
-.dia .bx{fill:var(--box);stroke:var(--blue);stroke-width:2}
-.dia .nm{font:700 16px "Atkinson Hyperlegible",sans-serif;fill:var(--ink)}
-.dia .fm{font:400 13px "Atkinson Hyperlegible",sans-serif;fill:var(--muted)}
-.dia .ln{font:700 13px "Atkinson Hyperlegible",sans-serif;fill:var(--blue)}
-.dia .ar{stroke:var(--red);stroke-width:3;fill:none}
-.dia .al{font:700 13px "Atkinson Hyperlegible",sans-serif;fill:var(--red)}
-.dia .fl{stroke:var(--ink);stroke-width:2}
-.dia .ft{font:700 14px "Atkinson Hyperlegible",sans-serif;fill:var(--ink)}
-figcaption{color:var(--muted);font-size:15px;margin-top:10px}
-.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
-.bar h2{margin:0}
-button{font-weight:700;font-size:16px;font-family:inherit;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--red);background:var(--bg);color:var(--red);cursor:pointer}
-button[aria-pressed=true]{background:var(--red);color:var(--bg)}
-button:focus-visible,td.ans:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-table{width:100%;border-collapse:collapse;font-size:17px}
-th{text-align:start;font-size:14px;color:var(--muted);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--ink)}
-td{padding:10px;border-bottom:1px solid var(--rule);vertical-align:top}
-td:first-child{font-weight:700;color:var(--blue);white-space:nowrap}
-.ans .r{color:var(--red);font-weight:700}
-.quiz .ans{cursor:pointer}
-.quiz .ans:not(.show){color:transparent;background:var(--band2);border-radius:6px}
-.quiz .ans:not(.show) .r{color:transparent}
-.quiz .ans:not(.show)::after{content:"tap to reveal";color:var(--muted);font-size:14px;font-weight:400}
-.quiz .ans:not(.show) span.txt{display:none}
-.hint{color:var(--muted);font-size:15px;margin:10px 0 0}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(24px,4vw,56px)}
-.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px 12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--rule)}
-.pair .a{font-weight:700}.pair .to{color:var(--red);font-weight:700}.pair .b{color:var(--red);font-weight:700}
-.pair .ex{grid-column:1/-1;color:var(--muted);font-size:15px}
-.note{border-inline-start:4px solid var(--red);padding:4px 0 4px 16px;margin:0 0 16px;max-width:70ch}
-.note p{margin:.2em 0}
-h3{font-family:Literata,Georgia,serif;font-size:21px;line-height:1.2;color:var(--ink);margin:1.2em 0 .4em}
-.two>div>h3:first-child{margin-top:.4em}
-.muted{color:var(--muted)}
-.warn{color:var(--red);font-weight:700;margin:12px 0 0}
-.alt{background:var(--band)}
-@media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-weight:400;font-size:13px}.stack td:empty{display:none}}
-@media(prefers-reduced-motion:no-preference){.ans{transition:color .25s,background .25s}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+svg{display:block;width:100%;min-width:760px;height:auto;max-height:calc(100vh - 150px)}
+.b1{fill:var(--band)}.b2{fill:var(--band2)}.b3{fill:var(--band3)}
+.bx{fill:var(--box);stroke:var(--blue);stroke-width:2}
+.md{fill:var(--box);stroke:var(--blue);stroke-width:2;stroke-dasharray:6 4}
+.nm{font:700 17px "Atkinson Hyperlegible",sans-serif;fill:var(--ink)}
+.fm{font:400 15px "Atkinson Hyperlegible",sans-serif;fill:var(--muted)}
+.ln{font:700 14px "Atkinson Hyperlegible",sans-serif;fill:var(--blue)}
+.ar{stroke:var(--red);stroke-width:3;fill:none}
+.al{font:700 13px "Atkinson Hyperlegible",sans-serif;fill:var(--red)}
+.fl{stroke:var(--ink);stroke-width:2}
+.ft{font:700 15px "Atkinson Hyperlegible",sans-serif;fill:var(--ink)}
+figcaption{color:var(--muted);font-size:15px;margin-top:8px}
+</style></head>
 <body>
-
-<section class="band"><div class="wrap">
-<h1>Reported speech: every tense takes one step back</h1>
-<p class="lead">When we report what someone said, the verb moves <b>one step into the past</b>. Find the tense on the top level, follow the red arrow down.</p>
-
+<main>
+<h1>Reported speech: every verb takes one step back</h1>
+<p>Find the verb on level 1 or 2. Follow the <b>red arrow</b> down one level.</p>
 <figure>
 <div class="scroll">
-<svg class="dia" viewBox="0 0 1000 486" role="img" aria-label="Backshift staircase: present simple becomes past simple, present continuous becomes past continuous, present perfect and past simple become past perfect, present perfect continuous and past continuous become past perfect continuous. Past perfect does not change.">
-<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
-<rect class="b1" x="0" y="10" width="1000" height="124" rx="10"/>
-<rect class="b2" x="0" y="166" width="1000" height="124" rx="10"/>
-<rect class="b3" x="0" y="322" width="1000" height="124" rx="10"/>
+<svg viewBox="0 0 1240 500" role="img" aria-label="Backshift staircase. Present simple becomes past simple, present continuous becomes past continuous, present perfect and past simple become past perfect, present perfect continuous and past continuous become past perfect continuous. Will, can, may, must, shall and am going to become would, could, might, had to, should and was going to. Past perfect, would, could, should and might do not change.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<rect class="b1" x="0" y="10" width="1240" height="124" rx="10"/>
+<rect class="b2" x="0" y="166" width="1240" height="124" rx="10"/>
+<rect class="b3" x="0" y="322" width="1240" height="124" rx="10"/>
 <text class="ln" x="16" y="32">Level 1 · Present</text>
 <text class="ln" x="16" y="188">Level 2 · Past</text>
-<text class="ln" x="16" y="344">Level 3 · Past perfect (the floor)</text>
+<text class="ln" x="16" y="436">Level 3 · Past perfect</text>
+<text class="ln" x="920" y="32">Modal verbs</text>
 
-<!-- Level 1 -->
-<rect class="bx" x="40" y="44" width="200" height="76" rx="12"/>
-<text class="nm" x="140" y="76" text-anchor="middle">Present perfect</text>
-<text class="fm" x="140" y="98" text-anchor="middle">have / has + V3</text>
-<rect class="bx" x="290" y="44" width="200" height="76" rx="12"/>
-<text class="nm" x="390" y="76" text-anchor="middle">Present simple</text>
-<text class="fm" x="390" y="98" text-anchor="middle">work / works</text>
-<rect class="bx" x="510" y="44" width="200" height="76" rx="12"/>
-<text class="nm" x="610" y="76" text-anchor="middle">Present continuous</text>
-<text class="fm" x="610" y="98" text-anchor="middle">am / is / are + -ing</text>
-<rect class="bx" x="760" y="44" width="200" height="76" rx="12"/>
-<text class="nm" x="860" y="68" text-anchor="middle">Present perfect</text>
-<text class="nm" x="860" y="87" text-anchor="middle">continuous</text>
-<text class="fm" x="860" y="107" text-anchor="middle">have / has been + -ing</text>
+<rect class="bx" x="20" y="44" width="200" height="76" rx="12"/>
+<text class="nm" x="120" y="76" text-anchor="middle">Present perfect</text>
+<text class="fm" x="120" y="100" text-anchor="middle">have worked</text>
+<rect class="bx" x="240" y="44" width="200" height="76" rx="12"/>
+<text class="nm" x="340" y="76" text-anchor="middle">Present simple</text>
+<text class="fm" x="340" y="100" text-anchor="middle">work / works</text>
+<rect class="bx" x="460" y="44" width="200" height="76" rx="12"/>
+<text class="nm" x="560" y="76" text-anchor="middle">Present continuous</text>
+<text class="fm" x="560" y="100" text-anchor="middle">am working</text>
+<rect class="bx" x="680" y="44" width="200" height="76" rx="12"/>
+<text class="nm" x="780" y="68" text-anchor="middle">Present perfect</text>
+<text class="nm" x="780" y="88" text-anchor="middle">continuous</text>
+<text class="fm" x="780" y="110" text-anchor="middle">have been working</text>
 
-<!-- Level 2 -->
-<rect class="bx" x="290" y="200" width="200" height="76" rx="12"/>
-<text class="nm" x="390" y="232" text-anchor="middle">Past simple</text>
-<text class="fm" x="390" y="254" text-anchor="middle">worked / went</text>
-<rect class="bx" x="510" y="200" width="200" height="76" rx="12"/>
-<text class="nm" x="610" y="232" text-anchor="middle">Past continuous</text>
-<text class="fm" x="610" y="254" text-anchor="middle">was / were + -ing</text>
+<rect class="bx" x="240" y="200" width="200" height="76" rx="12"/>
+<text class="nm" x="340" y="232" text-anchor="middle">Past simple</text>
+<text class="fm" x="340" y="256" text-anchor="middle">worked</text>
+<rect class="bx" x="460" y="200" width="200" height="76" rx="12"/>
+<text class="nm" x="560" y="232" text-anchor="middle">Past continuous</text>
+<text class="fm" x="560" y="256" text-anchor="middle">was working</text>
 
-<!-- Level 3 -->
-<rect class="bx" x="290" y="356" width="200" height="76" rx="12"/>
-<text class="nm" x="390" y="388" text-anchor="middle">Past perfect</text>
-<text class="fm" x="390" y="410" text-anchor="middle">had + V3</text>
-<rect class="bx" x="510" y="356" width="200" height="76" rx="12"/>
-<text class="nm" x="610" y="380" text-anchor="middle">Past perfect</text>
-<text class="nm" x="610" y="399" text-anchor="middle">continuous</text>
-<text class="fm" x="610" y="419" text-anchor="middle">had been + -ing</text>
+<rect class="bx" x="240" y="356" width="200" height="76" rx="12"/>
+<text class="nm" x="340" y="388" text-anchor="middle">Past perfect</text>
+<text class="fm" x="340" y="412" text-anchor="middle">had worked</text>
+<rect class="bx" x="460" y="356" width="200" height="76" rx="12"/>
+<text class="nm" x="560" y="380" text-anchor="middle">Past perfect</text>
+<text class="nm" x="560" y="400" text-anchor="middle">continuous</text>
+<text class="fm" x="560" y="422" text-anchor="middle">had been working</text>
 
-<!-- arrows -->
-<line class="ar" x1="390" y1="122" x2="390" y2="194" marker-end="url(#ah)"/>
-<line class="ar" x1="610" y1="122" x2="610" y2="194" marker-end="url(#ah)"/>
-<line class="ar" x1="390" y1="278" x2="390" y2="350" marker-end="url(#ah)"/>
-<line class="ar" x1="610" y1="278" x2="610" y2="350" marker-end="url(#ah)"/>
-<path class="ar" d="M140 122 C140 300 190 394 284 394" marker-end="url(#ah)"/>
-<path class="ar" d="M860 122 C860 300 810 394 716 394" marker-end="url(#ah)"/>
-<text class="al" x="400" y="162">1 step back</text>
-<text class="al" x="620" y="162">1 step back</text>
-<text class="al" x="400" y="318">1 step back</text>
-<text class="al" x="620" y="318">1 step back</text>
-<text class="al" x="160" y="238">1 step back</text>
-<text class="al" x="840" y="238" text-anchor="end">1 step back</text>
+<line x1="900" y1="20" x2="900" y2="436" stroke="currentColor" stroke-opacity=".25" stroke-width="2" stroke-dasharray="4 6"/>
+<rect class="md" x="920" y="44" width="300" height="76" rx="12"/>
+<text class="nm" x="1070" y="76" text-anchor="middle">will · can · may</text>
+<text class="nm" x="1070" y="102" text-anchor="middle">must · shall · am going to</text>
+<rect class="md" x="920" y="200" width="300" height="76" rx="12"/>
+<text class="nm" x="1070" y="232" text-anchor="middle">would · could · might</text>
+<text class="nm" x="1070" y="258" text-anchor="middle">had to · should · was going to</text>
+<text class="fm" x="1070" y="380" text-anchor="middle">would · could · should · might</text>
+<text class="fm" x="1070" y="402" text-anchor="middle">stay the same</text>
 
-<!-- floor -->
-<line class="fl" x1="40" y1="462" x2="960" y2="462"/>
-<text class="ft" x="500" y="482" text-anchor="middle">Floor: past perfect cannot go further back, so it stays the same.</text>
+<line class="ar" x1="340" y1="122" x2="340" y2="194" marker-end="url(#ah)"/>
+<line class="ar" x1="560" y1="122" x2="560" y2="194" marker-end="url(#ah)"/>
+<line class="ar" x1="340" y1="278" x2="340" y2="350" marker-end="url(#ah)"/>
+<line class="ar" x1="560" y1="278" x2="560" y2="350" marker-end="url(#ah)"/>
+<line class="ar" x1="1070" y1="122" x2="1070" y2="194" marker-end="url(#ah)"/>
+<path class="ar" d="M120 122 C120 300 170 394 234 394" marker-end="url(#ah)"/>
+<path class="ar" d="M780 122 C780 300 730 394 666 394" marker-end="url(#ah)"/>
+<text class="al" x="350" y="162">1 step back</text>
+<text class="al" x="570" y="162">1 step back</text>
+<text class="al" x="350" y="318">1 step back</text>
+<text class="al" x="570" y="318">1 step back</text>
+<text class="al" x="1080" y="162">1 step back</text>
+<text class="al" x="140" y="238">1 step back</text>
+<text class="al" x="760" y="238" text-anchor="end">1 step back</text>
+
+<line class="fl" x1="20" y1="462" x2="1220" y2="462"/>
+<text class="ft" x="620" y="488" text-anchor="middle">Floor: nothing goes below level 3. Past perfect stays past perfect.</text>
 </svg>
 </div>
-<figcaption>Simple stays simple, continuous stays continuous. Only the time moves back one level.</figcaption>
+<figcaption>Simple stays simple, continuous stays continuous. Only the time moves back.</figcaption>
 </figure>
-</div></section>
-
-<section class="band alt"><div class="wrap">
-<div class="bar">
-<h2>Examples: direct to reported</h2>
-<button id="quiz" type="button" aria-pressed="false">Hide answers</button>
-</div>
-<table class="stack" id="ex">
-<thead><tr><th>Tense</th><th>Direct speech</th><th>Reported speech</th></tr></thead>
-<tbody></tbody>
-</table>
-<p class="hint">Quiz mode: hide the answers, ask the class, then tap each line to check.</p>
-</div></section>
-
-<section class="band"><div class="wrap">
-<h2>Questions and commands</h2>
-<p class="lead">The tenses step back in the same way. But the <b>sentence shape</b> changes too.</p>
-<div class="two">
-<div>
-<h3>Questions become statements</h3>
-<p>The word order goes back to <b>subject + verb</b>. Do not use <i>do / does / did</i>, and do not use a question mark.</p>
-<div class="pair"><span class="a">Yes / no question</span><span class="to">→</span><span class="b">asked + if / whether</span><span class="ex">"Are you ready?" → He asked <span class="red">if I was</span> ready.</span><span class="ex">"Do you like jazz?" → She asked <span class="red">whether I liked</span> jazz.</span></div>
-<div class="pair"><span class="a">Wh- question</span><span class="to">→</span><span class="b">asked + wh- word</span><span class="ex">"Where do you live?" → She asked <span class="red">where I lived</span>.</span><span class="ex">"What are you doing?" → He asked <span class="red">what I was doing</span>.</span></div>
-<p class="warn">✗ She asked where <s>did I live</s>. &nbsp;✗ He asked what <s>was I doing</s>?</p>
-</div>
-<div>
-<h3>Commands and requests use <i>to</i></h3>
-<p>No tense change: use <b>told / asked + person + (not) to + verb</b>.</p>
-<div class="pair"><span class="a">Command</span><span class="to">→</span><span class="b">told + person + to</span><span class="ex">"Sit down." → She <span class="red">told me to sit</span> down.</span></div>
-<div class="pair"><span class="a">Negative command</span><span class="to">→</span><span class="b">told + person + not to</span><span class="ex">"Don't be late." → He <span class="red">told us not to be</span> late.</span></div>
-<div class="pair"><span class="a">Polite request</span><span class="to">→</span><span class="b">asked + person + to</span><span class="ex">"Can you open the window, please?" → She <span class="red">asked me to open</span> the window.</span></div>
-</div>
-</div>
-<h3>Say or tell?</h3>
-<div class="two">
-<div class="note"><p><b>tell + person</b></p><p>She <span class="red">told me</span> (that) she was tired.</p><p class="muted">✗ She told that she was tired.</p></div>
-<div class="note"><p><b>say + no person</b> (or <b>say to</b> + person)</p><p>She <span class="red">said</span> (that) she was tired. She <span class="red">said to me</span> that…</p><p class="muted">✗ She said me that she was tired.</p></div>
-</div>
-</div></section>
-
-<section class="band alt"><div class="wrap two">
-<div>
-<h2>Modal verbs step back too</h2>
-<div id="modals"></div>
-<p class="hint"><b>would, could, should, might, ought to, used to, had better, needn't</b> do not change. <b>must</b> for a guess also stays: "He must be tired." → She said he <span class="red">must</span> be tired.</p>
-</div>
-<div>
-<h2>Time and place words change</h2>
-<div id="words"></div>
-<p class="hint"><b>Only if the time or place is different now.</b> Reported the same day: "I'll come tomorrow." → She said she'd come <span class="red">tomorrow</span>. Reported a week later: → She said she'd come <span class="red">the next day</span>.</p>
-</div>
-</div></section>
-
-<section class="band"><div class="wrap">
-<h2>When there is no step back</h2>
-<div class="note"><p><b>The reporting verb is in the present.</b></p><p>"I'm tired." → She <span class="red">says</span> she <span class="red">is</span> tired.</p></div>
-<div class="note"><p><b>It is still true now</b> (backshift is optional).</p><p>"Paris is the capital of France." → He said Paris <span class="red">is / was</span> the capital of France.</p></div>
-<div class="note"><p><b>The order of events is already clear</b> (backshift is optional).</p><p>"I was born in 1990." → She said she <span class="red">was / had been</span> born in 1990.</p><p>"I was watching TV when you called." → He said he <span class="red">was watching</span> TV when I called.</p></div>
-<div class="note"><p><b>Don't forget pronouns.</b></p><p>"<span class="red">I</span> love <span class="red">my</span> job." → Tom said <span class="red">he</span> loved <span class="red">his</span> job.</p></div>
-</div></section>
-
-<section class="band alt"><div class="wrap">
-<h2>Also</h2>
-<div class="two">
-<div>
-<h3>Future forms</h3>
-<div class="pair"><span class="a">will be + -ing</span><span class="to">→</span><span class="b">would be + -ing</span><span class="ex">"I'll be working late." → He said he would be working late.</span></div>
-<div class="pair"><span class="a">will have + V3</span><span class="to">→</span><span class="b">would have + V3</span><span class="ex">"I'll have finished by six." → She said she would have finished by six.</span></div>
-</div>
-<div>
-<h3>Conditionals</h3>
-<div class="pair"><span class="a">First conditional</span><span class="to">→</span><span class="b">steps back</span><span class="ex">"If it rains, I'll stay home." → He said if it rained, he would stay home.</span></div>
-<div class="pair"><span class="a">Second conditional</span><span class="to">→</span><span class="b">no change</span><span class="ex">"If I had money, I'd travel." → She said if she had money, she'd travel.</span></div>
-<div class="pair"><span class="a">Third conditional</span><span class="to">→</span><span class="b">no change</span><span class="ex">"If I'd known, I'd have come." → He said if he'd known, he'd have come.</span></div>
-</div>
-</div>
-</div></section>
-
-<script>
-{
-const ex=[
-['Present simple','"I work in a bank."','She said she <span class="r">worked</span> in a bank.'],
-['Present continuous','"I\'m learning Spanish."','He said he <span class="r">was learning</span> Spanish.'],
-['Present perfect','"I\'ve finished my homework."','She said she <span class="r">had finished</span> her homework.'],
-['Present perfect continuous','"I\'ve been waiting for an hour."','He said he <span class="r">had been waiting</span> for an hour.'],
-['Past simple','"I saw the film."','She said she <span class="r">had seen</span> the film.'],
-['Past continuous','"I was sleeping."','He said he <span class="r">had been sleeping</span>.'],
-['Past perfect','"I had already left."','She said she <span class="r">had already left</span>. (no change)']
-];
-const modals=[
-['will','would','"I\'ll call you." → He said he would call me.'],
-['can','could','"I can swim." → She said she could swim.'],
-['may','might','"It may rain." → He said it might rain.'],
-['must (obligation)','had to','"I must go." → She said she had to go.'],
-['have to / has to','had to','"I have to work." → He said he had to work.'],
-['shall','should','"Shall I help?" → He asked if he should help.'],
-['am / is / are going to','was / were going to','"I\'m going to move." → She said she was going to move.']
-];
-const words=[
-['now','then'],['today','that day'],['tonight','that night'],
-['yesterday','the day before'],['tomorrow','the next day'],
-['last week','the week before'],['next week','the following week'],
-['two days ago','two days before'],['here','there'],['this / these','that / those']
-];
-document.querySelector('#ex tbody').innerHTML=ex.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="ans" tabindex="0"><span class="txt">${r[2]}</span></td></tr>`).join('');
-document.getElementById('modals').innerHTML=modals.map(m=>`<div class="pair"><span class="a">${m[0]}</span><span class="to">→</span><span class="b">${m[1]}</span><span class="ex">${m[2]}</span></div>`).join('');
-document.getElementById('words').innerHTML=words.map(w=>`<div class="pair"><span class="a">${w[0]}</span><span class="to">→</span><span class="b">${w[1]}</span></div>`).join('');
-const tbl=document.getElementById('ex'),btn=document.getElementById('quiz');
-btn.addEventListener('click',()=>{
-  const on=btn.getAttribute('aria-pressed')!=='true';
-  btn.setAttribute('aria-pressed',on);btn.textContent=on?'Show all answers':'Hide answers';
-  tbl.classList.toggle('quiz',on);
-  tbl.querySelectorAll('.ans').forEach(c=>c.classList.remove('show'));
-});
-const reveal=c=>{if(tbl.classList.contains('quiz'))c.classList.toggle('show')};
-tbl.addEventListener('click',e=>{const c=e.target.closest('.ans');if(c)reveal(c)});
-tbl.addEventListener('keydown',e=>{const c=e.target.closest('.ans');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();reveal(c)}});
-}
-</script>
+</main>
 </body>
 </html>
