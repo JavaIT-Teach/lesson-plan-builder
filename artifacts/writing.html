@@ -33,9 +33,11 @@
 
 /* 2 · write: the frame + today's words, the words panel is the loudest thing on the board */
 .v2{grid-template-columns:minmax(0,1fr) 640px}
-.fr{display:flex;flex-direction:column;gap:12px;overflow:auto;justify-content:center}
-.ln{font:600 30px/1 var(--body);display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-height:56px}
-.gap{min-width:150px;height:54px;padding:0 16px;border-radius:12px;border:3px dashed var(--line);background:var(--paper);display:inline-flex;align-items:center;justify-content:center;font:800 28px/1 var(--body);color:var(--cobalt)}
+/* lines flow as plain text so a sentence wraps word by word; lines never shrink, so a long frame overflows (and gets shrunk by fit) instead of overlapping */
+.fr{display:flex;flex-direction:column;gap:12px;overflow:auto;justify-content:safe center}
+.ln{flex:none;font:600 30px/66px var(--body)}
+.gap{min-width:150px;height:54px;padding:0 16px;margin:0 4px;vertical-align:middle;border-radius:12px;border:3px dashed var(--line);background:var(--paper);display:inline-flex;align-items:center;justify-content:center;font:800 28px/1 var(--body);color:var(--cobalt)}
+.gw{white-space:nowrap}
 .gap.full{border-style:solid;border-color:var(--cobalt);background:var(--sky)}
 .bank{background:var(--sun);border-radius:28px;padding:22px 26px;display:flex;flex-direction:column;gap:11px;overflow:auto;box-shadow:0 18px 40px -22px rgba(20,24,51,.55)}
 .bank .bh{display:flex;align-items:center;gap:14px}
@@ -52,8 +54,9 @@
 
 .bank.t1{gap:8px;padding:20px 24px}.bank.t1 .wchip{height:44px;font-size:22px;padding:0 13px}.bank.t1 .wchip small{font-size:18px}.bank.t1 .bh b{font-size:32px}
 .bank.t2 .wchip{height:40px;font-size:20px;padding:0 11px}.bank.t2 .wchip small{font-size:16px}.bank.t2 .sub{display:none}
-.fr.t1{gap:8px}.fr.t1 .ln{font-size:26px;min-height:48px}.fr.t1 .gap{height:46px;min-width:120px;font-size:24px}
-.fr.t2 .ln{font-size:23px;min-height:44px}.fr.t2 .gap{height:42px;min-width:100px;font-size:22px}
+.fr.t1{gap:8px}.fr.t1 .ln{font-size:26px;line-height:56px}.fr.t1 .gap{height:46px;min-width:120px;font-size:24px}
+.fr.t2{gap:6px}.fr.t2 .ln{font-size:23px;line-height:50px}.fr.t2 .gap{height:42px;min-width:100px;font-size:22px}
+.fr.t3{gap:2px}.fr.t3 .ln{font-size:21px;line-height:44px}.fr.t3 .gap{height:38px;min-width:90px;padding:0 12px;font-size:20px}
 /* phones: a big QR code over the board */
 .steps .phn{background:var(--cobalt);color:#fff;box-shadow:none}
 .steps .phn svg{width:24px;height:24px}
@@ -167,7 +170,9 @@ if(M.text){
 }
 
 // write: frame gaps are targets, today's words are chips (tap a word, tap a gap; or drag). Tap a filled gap to empty it.
-const v2=el(`<div class="view v2"><div class="panel fr">${(c.frame||[]).map(l=>`<div class="ln">${String(l).split(/_{3,}/).map(esc).join('<button class="gap" aria-label="Gap"></button>')}</div>`).join("")}</div>
+const v2=el(`<div class="view v2"><div class="panel fr">${(c.frame||[]).map(l=>`<div class="ln">${String(l).split(/_{3,}/).map((t,i)=>{
+    if(!i)return esc(t);const m=/^[.,!?;:)'"…]+/.exec(t),p=m?m[0]:"";  // keep "." "!" etc. on the gap's line
+    return `<span class="gw"><button class="gap" aria-label="Gap"></button>${esc(p)}</span>${esc(t.slice(p.length))}`;}).join("")}</div>`).join("")}</div>
   <section class="bank"><div class="bh"><b>Use today's words</b>${use?`<span class="ct">0 / ${use}</span>`:""}</div>
     <p class="sub">Tap a word, then tap a gap.</p>
     ${bank.map(g=>`${g.name?`<div class="gl">${esc(g.name)}</div>`:""}<div class="pool">${(g.items||[]).map(it=>{const [w,f]=word(it);
@@ -191,10 +196,12 @@ views.push(v3);
 
 const area=$(".area",W),tabs=$(".steps",W);
 // long word lists or frames: shrink step by step until they fit the board
-const fit=()=>area.querySelectorAll(".bank,.fr").forEach(e=>{e.classList.remove("t1","t2");for(const t of ["t1","t2"])if(e.scrollHeight>e.clientHeight+2)e.classList.add(t);});
+const fit=()=>area.querySelectorAll(".bank,.fr").forEach(e=>{e.classList.remove("t1","t2","t3");for(const t of e.matches(".fr")?["t1","t2","t3"]:["t1","t2"])if(e.scrollHeight>e.clientHeight+2)e.classList.add(t);});
 const show=i=>{area.replaceChildren(views[i]);fit();tabs.querySelectorAll("button[data-i]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===i));};
 tabs.addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b)show(+b.dataset.i);});
 show(0);
+// web fonts arrive after the first fit: measure again with the real font
+document.fonts&&document.fonts.ready.then(fit);addEventListener("resize",fit);
 
 // phones: a big QR code over the board; students scan it and write on their phones
 const QO=el(`<div class="qro" role="dialog" aria-label="Write on your phone"><div class="qr"></div><div><h2>Write on your phone</h2>
