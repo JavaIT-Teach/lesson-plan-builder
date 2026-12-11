@@ -72,7 +72,7 @@ Setup (once): open **GitHub sync** in the left bar and follow the 3 steps. You c
 
 - `index.html`: the page
 - `styles.css`: global styles and print layout (A4 landscape)
-- `artifacts/`: the artifact library. `kit.js` and `kit.css` are shared by all artifacts (the stage, pen, board, timer, teams, design). Each template is one page (`warmer.html`, `energizer.html`, `formula.html`, `clock.html`, `drag.html`, `match.html`, `sort.html`, `timeline.html`, `scene.html`). It reads its settings from the lesson (`?g=GROUP&l=LESSON&a=INDEX`, same browser), or shows a demo when opened on its own. When you change anything here, bump `ART_V` at the top of `app.js`.
+- `artifacts/`: the artifact library. `kit.js` and `kit.css` are shared by all artifacts (the stage, pen, board, timer, teams, design). Each template is one page (`warmer.html`, `energizer.html`, `formula.html`, `clock.html`, `drag.html`, `match.html`, `sort.html`, `timeline.html`, `scene.html`). It reads its settings from the lesson (`?g=GROUP&l=LESSON&a=INDEX`, same browser), or shows a demo when opened on its own. When you change anything here, bump `ART_V` at the top of `app.js` and the `?v=` on `kit.css`, `kit.js` and `qrcode.js` in every artifact page (same number), so no browser mixes a new page with an old cached kit.
 - `world.html`: the lesson world (3D presentation and whiteboard). It reads the same saved lessons and needs no setup. When you change it, bump `WORLD_V` at the top of `app.js` (and `?v=` in `index.html`), or browsers may keep showing the old copy for a while.
 - `app.js`: all data, roadmap rules and screens. The data is one object (`db`) saved under the key `lesson-plan-builder-v1`.
 
