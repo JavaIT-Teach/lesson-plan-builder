@@ -668,12 +668,18 @@ class App {
     let text;
     if (meta.encoding === 'base64' && meta.content) text = this.b64dec(meta.content);
     else {
-      const r2 = await this.gh(c, 'GET', this.filePath(c), null, 'application/vnd.github.raw+json');
+      // over 1 MB GitHub leaves content out: fetch the file by its sha (git blob), so no cached reply of the
+      // same URL can be mistaken for the file
+      const r2 = await this.gh(c, 'GET', `/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/git/blobs/${meta.sha}`);
       if (!r2.ok) throw this.httpErr(r2.status);
-      text = await r2.text();
+      const blob = await r2.json();
+      if (blob.encoding !== 'base64' || typeof blob.content !== 'string') throw this.httpErr(502);
+      text = this.b64dec(blob.content);
     }
     let db = null, why = '';
     try { db = JSON.parse(text); } catch (e) { why = /<<<<<<<|>>>>>>>/.test(text) ? 'it has unfinished git merge marks (<<<<<<< / >>>>>>>) in it' : 'it is not valid JSON (' + e.message + ')'; }
+    // a GitHub reply about the file instead of the file itself is a hiccup, not a damaged file
+    if (!why && db && !db.groups && db.sha && db.path) throw this.httpErr(502);
     why = why || this.whyBad(db);
     if (why) { const e = new Error('bad file'); e.badSha = meta.sha; e.plain = `The lessons file on GitHub is damaged: ${why}. Nothing was changed. Your lessons in this browser are safe.`; throw e; }
     return { sha: meta.sha, db };
