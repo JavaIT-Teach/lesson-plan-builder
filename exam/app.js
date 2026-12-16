@@ -12,7 +12,29 @@
   function uid() { return 'i' + (++uidN); }
   function norm(t) { return String(t || '').toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z0-9' :]/g, ' ').replace(/\s+/g, ' ').trim(); }
   function pct(r, t) { return t ? Math.round(r * 100 / t) : 0; }
-  function tagName(t) { return (L.tags && L.tags[t]) || t; }
+  function tagName(t) {
+    var m = /^u(\d+)([gv])$/.exec(t);
+    if (m) { var u = unitById(+m[1]); return 'Unit ' + m[1] + (m[2] === 'g' ? ' grammar: ' : ' words: ') + (u ? (m[2] === 'g' ? u.g : u.v) : ''); }
+    m = /^w(\d+)-(\d+)$/.exec(t); if (m) return 'Words from Units ' + m[1] + '–' + m[2];
+    return (L.tags && L.tags[t]) || t;
+  }
+  function unitById(n) { return (L.units || []).filter(function (u) { return u.u === n; })[0]; }
+  var UI = {};
+  function unitItems(n) {
+    if (UI[n]) return UI[n];
+    var u = unitById(n); if (!u) return [];
+    return (UI[n] = u.q.trim().split('\n').map(function (l) { var x = l.split('|'); return { q: x[1], opts: x.slice(2), a: 0, tag: 'u' + n + x[0] }; }));
+  }
+  function allUnitItems() { return (L.units || []).reduce(function (a, u) { return a.concat(unitItems(u.u)); }, []); }
+  // what kind of weak point a tag is: g = grammar, v = words, s = exam skill, p = writing/speaking marks
+  var SKILL = ['detail', 'gist', 'numbers', 'signs', 'not given', 'story'], VOCT = ['vocab', 'places', 'food', 'time', 'spelling', 'replies'];
+  function tagKind(t) {
+    if (/^(Writing|Speaking): /.test(t)) return 'p';
+    if (/^w\d|^u\d+v$/.test(t) || VOCT.indexOf(t) >= 0) return 'v';
+    if (SKILL.indexOf(t) >= 0) return 's';
+    return 'g';
+  }
+  function tagUnits(t) { var m = /^u(\d+)[gv]$/.exec(t); if (m) return [+m[1]]; m = /^w(\d+)-(\d+)$/.exec(t); return m ? [+m[1], +m[2]] : []; }
   function LET(i) { return 'ABCDEFGH'[i]; }
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -264,7 +286,9 @@
       + '<button class="tile" data-prac="g"><b>Grammar check</b><span>Units 1–20</span></button>'
       + (L.vocab ? '<button class="tile" data-prac="v"><b>Vocabulary</b><span>Words from Units 1–20</span></button>' : '')
       + '</div></div>';
-    h += '<div class="card"><button class="btn big ghost" data-go="weak">My weak points</button></div>';
+    if (L.units) h += '<div class="card"><h2>Unit tests</h2><p class="small mute" style="margin-top:0">Grammar and words from every unit of your book. Green = passed, red = practise again.</p><div class="ugrid">'
+      + L.units.map(function (u) { var r = (S.units || {})[u.u]; return '<button class="ub' + (!r ? '' : r.p >= L.pass ? ' ok' : ' bad') + '" data-unit="' + u.u + '" title="' + esc(u.t) + '"><b>' + u.u + '</b><span>' + (r ? r.p + '%' : '–') + '</span></button>'; }).join('') + '</div></div>';
+    h += '<div class="card"><button class="btn big" data-go="ready">Am I ready for the exam?</button><button class="btn big ghost" data-go="weak" style="margin-top:8px">My weak points</button></div>';
     if (!hasTTS) h += '<div class="note">This browser can\'t read the listening aloud. Open the link in Chrome or Safari.</div>';
     screen(h);
     $('#nm').addEventListener('input', function (e) { S.name = e.target.value.trim(); save(); });
@@ -346,6 +370,7 @@
     var u = unanswered(sec); if (u && !confirm(u + ' question(s) have no answer. Check anyway?')) return;
     stopAudio();
     var r = grade(sec); T.checked = true;
+    if (T.unit) { S.units = S.units || {}; var uo = S.units[T.unit] || { n: 0, best: 0 }, up = pct(r.r, r.t); S.units[T.unit] = { p: up, best: Math.max(uo.best || 0, up), n: (uo.n || 0) + 1, d: new Date().toLocaleDateString('en-GB') }; }
     S.log = (S.log || []).concat([{ k: sec.title, r: r.r, t: r.t, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save();
     showMarks(sec);
     var p = pct(r.r, r.t);
@@ -443,7 +468,7 @@
     var h = topBar(mode === 'mock' ? 'Mock · Mark your writing' : 'Writing check', right);
     h += '<div class="card"><h3>' + esc(w.t) + '</h3><div class="script" style="white-space:pre-wrap">' + (esc(t) || '<i>No text</i>') + '</div>'
       + '<p class="small mute" style="margin:6px 0 0">' + n + ' words (task: ' + (L.writingLabel || L.writingWords) + ') · linking words found: ' + (sug.lk && sug.lk.length ? esc(sug.lk.join(', ')) : 'none') + '</p></div>';
-    if (n) h += aiCard('w', '🤖 Get it marked by AI', ['Choose your AI below. It copies a prompt with the task, the exam marks and your text.', 'Paste it and send.', 'Put the AI\'s marks below. Read its corrections and try again.'], writingPrompt(sec), true);
+    if (n) h += aiCard('w', '🤖 Get it marked by AI', ['Choose your AI below. It copies a prompt with the task, the exam marks and your text.', 'Paste it and send.', 'Copy the AI\'s last line (APP W …) and paste it at the bottom of this card. Your marks and weak points fill in.'], writingPrompt(sec), true, true);
     h += '<div class="card"><h3>Example answer</h3><div class="script" style="white-space:pre-wrap">' + esc(w.m) + '</div><p class="small mute" style="margin-bottom:0">' + words(w.m) + ' words. Compare it with yours: every point, details, linking words.</p></div>';
     h += '<div class="card"><h3>Mark it like the teacher</h3><p class="small mute" style="margin-top:0">The exam gives 0–5 for each of these 5 things. The app suggests some marks. Use the AI\'s marks, or count your grammar mistakes yourself.</p>'
       + '<div id="wcrit">' + critHtml(WCRIT, sec.marks, sug, 'w') + '</div><p id="wtot" style="margin:10px 0 0">' + totHtml(WCRIT, sec.marks) + '</p>'
@@ -640,7 +665,7 @@
     var h = topBar('Mark your speaking', mock ? '' : '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
     h += '<div class="card"><p class="small" style="margin-top:0">On Speaking Day the teacher gives 0–5 for each of these. Listen to your recordings first, then be honest. The exam has the same three marks for every part.</p>'
       + critHtml(SCRIT, SPM.marks, null, 's') + '<p id="stot" style="margin:10px 0 0">' + totHtml(SCRIT, SPM.marks) + '</p></div>';
-    h += '<div class="card small"><b>Practised with an AI examiner?</b> Use the marks it gave you.</div>';
+    h += '<div class="card"><b>Practised with an AI examiner?</b>' + pasteHtml('sp') + '</div>';
     h += '<div class="card small"><b>How to get a 5:</b> answer in full sentences, give a reason (<i>because…</i>) and an example, use words from the units, and keep talking. In pair tasks, ask your partner: <i>What do you think?</i></div>';
     h += '<div class="foot"><div class="in">' + (mock ? '<button class="btn" data-go="smarked">See my final result</button>' : '<button class="btn ghost" data-go="home">Home</button><button class="btn" data-go="ssave">Save my mark</button>') + '</div></div>';
     screen(h);
@@ -693,18 +718,52 @@
     { k: 'deepseek', n: 'DeepSeek', u: 'https://chat.deepseek.com/', d: 'chat.deepseek.com', c: '#4D6BFE', voice: false }
   ];
   function myAi() { return localStorage.getItem('examprep-ai'); }
-  function aiCard(id, title, steps, text, open) {
-    AIP[id] = text;
-    var voice = id === 'sp', list = AIS.filter(function (a) { return !voice || a.voice; }), me = myAi();
+  var FBL = { en: 'English', uz: "O'zbekcha", ru: 'Русский' }, AIG = {};
+  function fbLang() { var v = localStorage.getItem('examprep-fb'); return FBL[v] ? v : (/^(beginner|elementary)$/.test(L.id) ? 'uz' : 'en'); }
+  function aiCard(id, title, steps, gen, open, paste) {
+    AIG[id] = gen; AIP[id] = gen(fbLang());
+    var voice = id === 'sp', list = AIS.filter(function (a) { return !voice || a.voice; }), me = myAi(), fl = fbLang();
     return '<div class="card"><details' + (open ? ' open' : '') + '><summary><b>' + title + '</b></summary>'
       + '<ol class="small" style="padding-left:22px;margin:8px 0">' + steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>'
+      + '<div class="row small" style="gap:6px;margin:0 0 8px"><span>Feedback in:</span>' + Object.keys(FBL).map(function (l) { return '<button class="chip' + (l === fl ? ' sel' : '') + '" data-fbl="' + id + ':' + l + '">' + FBL[l] + '</button>'; }).join('') + '</div>'
       + '<div class="ais">' + list.map(function (a) {
         return '<button class="aib' + (a.k === me ? ' sel' : '') + '" data-aiopen="' + id + ':' + a.k + '"><span class="aiic" style="background:' + a.c + '">' + a.n[0]
           + '<img alt="" src="https://www.google.com/s2/favicons?domain=' + a.d + '&sz=64" onerror="this.remove()"></span>' + a.n + (a.k === me ? '<small>your choice</small>' : '') + '</button>';
       }).join('') + '</div>'
       + '<p class="small mute" id="aimsg-' + id + '" style="margin:6px 0 0">Tap one: it copies the prompt and opens the AI.' + (voice ? ' DeepSeek has no voice mode, so it isn\'t here.' : '') + '</p>'
-      + '<details style="margin-top:8px"><summary class="small">See the prompt</summary><textarea readonly class="aip" id="aip-' + id + '" style="min-height:120px;font-size:13px;margin-top:6px">' + esc(text) + '</textarea>'
-      + '<button class="btn ghost" data-ai="' + id + '" style="margin-top:8px;width:100%">Copy only</button></details></details></div>';
+      + '<details style="margin-top:8px"><summary class="small">See the prompt</summary><textarea readonly class="aip" id="aip-' + id + '" style="min-height:120px;font-size:13px;margin-top:6px">' + esc(AIP[id]) + '</textarea>'
+      + '<button class="btn ghost" data-ai="' + id + '" style="margin-top:8px;width:100%">Copy only</button></details>'
+      + (paste ? pasteHtml(id) : '') + '</details></div>';
+  }
+  function pasteHtml(id) {
+    var ex = id === 'sp' ? 'APP S 4 3 3 U19G U10V' : 'APP W 4 3 2 3 4 U7G U5V';
+    return '<div class="paste"><b class="small">Got the AI\'s answer? Paste its last line (it starts with APP) to fill in your marks and weak points:</b>'
+      + '<div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="apl-' + id + '" placeholder="' + ex + '" autocomplete="off"><button class="btn" data-apl="' + id + '" style="padding:8px 14px">Use it</button></div><div class="small" id="aplmsg-' + id + '" style="margin-top:4px"></div></div>';
+  }
+  function setLang(v) {
+    var l = v.split(':')[1];
+    try { localStorage.setItem('examprep-fb', l); } catch (e) { }
+    Object.keys(AIG).forEach(function (k) { if ($('#aip-' + k)) { AIP[k] = AIG[k](l); $('#aip-' + k).value = AIP[k]; } });
+    $$('[data-fbl]').forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-fbl').split(':')[1] === l); });
+  }
+  // the AI's last line, e.g. "APP W 4 3 2 3 4 U7G U5V": marks in criteria order, then weak units
+  function useAppLine(id) {
+    var inp = $('#apl-' + id), msg = $('#aplmsg-' + id), v = (inp && inp.value || '').toUpperCase().replace(/[`*_]/g, ' ');
+    var kind = id === 'sp' ? 'S' : 'W', list = kind === 'W' ? WCRIT : SCRIT;
+    var m = new RegExp('APP\\s*' + kind + '\\s*[:\\-]?\\s*([0-5](?:[\\s,;/]+[0-5]){' + (list.length - 1) + '})(.*)').exec(v);
+    if (!m) { if (msg) msg.innerHTML = '<span style="color:var(--bad)">I can\'t read this. Copy the AI\'s last line. It starts with <b>APP ' + kind + '</b> and has ' + list.length + ' marks.</span>'; return; }
+    var nums = m[1].split(/[\s,;/]+/).map(Number);
+    var tags = (m[2].match(/U\s*\d{1,2}\s*[GV]/g) || []).map(function (c) { c = c.replace(/\s/g, ''); return 'u' + parseInt(c.slice(1), 10) + c.slice(-1).toLowerCase(); })
+      .filter(function (t, i, a) { return a.indexOf(t) === i && unitById(+t.slice(1, -1)); }).slice(0, 5);
+    var marks = kind === 'W' ? T.wsec.marks : SPM.marks;
+    list.forEach(function (c, i) { marks[c[0]] = nums[i]; });
+    if (tags.length) { S.ai = (S.ai || []).concat([{ k: kind === 'W' ? 'Writing' : 'Speaking', d: new Date().toLocaleDateString('en-GB'), tags: tags }]).slice(-10); save(); }
+    var done = '<span style="color:var(--ok)"><b>Done ✓</b> Marks filled in' + (tags.length ? '. Weak points saved: ' + esc(tags.map(tagName).join('; ')) : '') + '.</span>';
+    if (kind === 'W') {
+      var c = $('#wcrit'); if (c) c.innerHTML = critHtml(WCRIT, marks, wSuggest(T.wsec), 'w');
+      var te = $('#wtot'); if (te) te.innerHTML = totHtml(WCRIT, marks);
+      if (msg) msg.innerHTML = done + ' <span class="mute">Check them below, then save.</span>';
+    } else { spMark(); var m2 = $('#aplmsg-sp'); if (m2) m2.innerHTML = done; }
   }
   // copy synchronously (still inside the tap) so opening a new tab afterwards doesn't break it
   function copyNow(id) {
@@ -723,30 +782,60 @@
     window.open(a.u, '_blank', 'noopener');
   }
   function critLines(list) { return list.map(function (c, i) { return (i + 1) + '. ' + c[1] + ': ' + c[2]; }).join('\n'); }
+  function langRule(l, voice) {
+    if (l === 'en') return 'Write your feedback in simple English for ' + aName() + ' student: short sentences and easy words.';
+    var nm = l === 'uz' ? 'Uzbek (Latin script)' : 'Russian';
+    return (voice ? 'Do the whole test in English. After the test, give ALL your feedback in ' : 'Write ALL your feedback in ') + nm + ', headings too. '
+      + 'I am ' + aName() + ' student, so use short, simple sentences. Keep my English words, my mistakes and your corrections in English, and explain each one in ' + nm + ' with one easy English example.';
+  }
+  function aName() { return (/^[AEIOU]/.test(L.name) ? 'an ' : 'a ') + L.name; }
+  function courseList() {
+    return (L.units || []).map(function (u) { return 'Unit ' + u.u + ' (' + u.t + '): grammar: ' + u.g + '; words: ' + u.v; }).join('\n');
+  }
+  function weakRule() {
+    return 'My weak points: a short list of the grammar topics and word topics I must revise, the most important first. Use the topic names and unit numbers from my course list below.';
+  }
+  function appRule(kind, names) {
+    var ex = kind === 'W' ? 'APP W 4 3 2 3 4 U7G U19G U5V' : 'APP S 4 3 3 U19G U10V';
+    return 'At the very end, write ONE line for my practice app, exactly like this example, in English letters:\n' + ex + '\n'
+      + 'After "APP ' + kind + '", write my ' + names.length + ' marks (0–5) in this order: ' + names.join(', ') + '. Then write up to 5 codes for my weak points from the course list: U + unit number + G for grammar or V for words. Nothing else on that line.';
+  }
   function writingPrompt(sec) {
-    var w = sec.w, t = (sec.text || '').trim();
-    return 'You are an English examiner. Mark my writing for the ' + lvlName() + ' level final exam. Be fair and strict, like a real examiner.\n\n'
-      + 'The task: ' + w.t + ' Write ' + (L.writingLabel || L.writingWords) + ' words. Say:\n' + w.b.map(function (x) { return '- ' + x; }).join('\n') + '\n\n'
-      + 'Give a mark from 0 to 5 for each of these 5 things:\n' + critLines(WCRIT) + '\n\n'
-      + 'Answer like this, in simple English for a ' + L.name + ' student:\n'
-      + '1. A table: each of the 5 things, the mark, and one short reason.\n'
-      + '2. The total out of 25 and the percentage. The pass mark is ' + L.pass + '%.\n'
-      + '3. All my mistakes: my words → the correct words → a short, simple rule.\n'
-      + '4. Three things to do better next time.\n'
-      + '5. My text with the mistakes corrected. Keep my ideas and my level. Do not make it much harder.\n\n'
-      + 'My text (' + words(t) + ' words):\n"""\n' + (t || '(empty)') + '\n"""';
+    var w = sec.w;
+    return function (l) {
+      var t = (sec.text || '').trim();
+      return 'You are an English examiner. Mark my writing for the ' + lvlName() + ' level final exam. Be fair and strict, like a real examiner.\n\n'
+        + 'The task: ' + w.t + ' Write ' + (L.writingLabel || L.writingWords) + ' words. Say:\n' + w.b.map(function (x) { return '- ' + x; }).join('\n') + '\n\n'
+        + 'Give a mark from 0 to 5 for each of these 5 things:\n' + critLines(WCRIT) + '\n\n'
+        + 'Language: ' + langRule(l) + '\n\n'
+        + 'Answer in this order:\n'
+        + '1. A table: each of the 5 things, the mark, and one short reason.\n'
+        + '2. The total out of 25 and the percentage. The pass mark is ' + L.pass + '%.\n'
+        + '3. All my mistakes: my words → the correct words → a short, simple rule.\n'
+        + '4. ' + weakRule() + '\n'
+        + '5. Three things to do better next time.\n'
+        + '6. My text with the mistakes corrected. Keep my ideas and my level. Do not make it much harder.\n\n'
+        + appRule('W', WCRIT.map(function (c) { return c[1]; })) + '\n\n'
+        + 'My course list (Units 1–20):\n' + courseList() + '\n\n'
+        + 'My text (' + words(t) + ' words):\n"""\n' + (t || '(empty)') + '\n"""';
+    };
   }
-  function speakPrompt(n, body) {
-    return 'You are my English speaking examiner for the ' + lvlName() + ' level final exam. We are using voice mode. Speak slowly and clearly, in simple English for my level.\n\n'
-      + 'This is Speaking Part ' + n + '. ' + body + '\n\n'
-      + 'Rules:\n- Ask one question at a time, then wait for my answer.\n- Do not correct me or give marks during the test.\n'
-      + '- If I don\'t understand, say it again once, then say it in easier words.\n- If my answer is very short, ask "Why?" or "Can you tell me more?" one time.\n\n'
-      + 'When the test is finished, mark me from 0 to 5 for each of these:\n' + critLines(SCRIT) + '\n'
-      + 'Then tell me: the total out of 15 and the percentage (the pass mark is ' + L.pass + '%), my main mistakes (what I said → the correct way, 5 at most), and 3 tips for next time. '
-      + 'You hear me through speech recognition, so do not take off marks for small sounds you are not sure about.\n\n'
-      + 'Start now: say "Hello! Are you ready? Let\'s start." and ask the first question.';
+  function speakPrompt(n, body, start) {
+    return function (l) {
+      return 'You are my English speaking examiner for the ' + lvlName() + ' level final exam. We are using voice mode. Speak slowly and clearly, in simple English for my level.\n\n'
+        + 'This is Speaking Part ' + n + '. ' + body + '\n\n'
+        + 'Rules:\n- Ask one question at a time, then wait for my answer.\n- Do not correct me or give marks during the test.\n'
+        + '- If I don\'t understand, say it again once, then say it in easier words.\n- If my answer is very short, ask "Why?" or "Can you tell me more?" one time.\n\n'
+        + 'When the test is finished, mark me from 0 to 5 for each of these:\n' + critLines(SCRIT) + '\n\n'
+        + 'Language: ' + langRule(l, true) + '\n\n'
+        + 'After the test, tell me: 1) my 3 marks with one short reason each, 2) the total out of 15 and the percentage (the pass mark is ' + L.pass + '%), 3) my main mistakes (what I said → the correct way, 5 at most), 4) ' + weakRule() + ' 5) 3 tips for next time. '
+        + 'You hear me through speech recognition, so do not take off marks for small sounds you are not sure about. Also write the feedback as text so I can read it.\n\n'
+        + appRule('S', SCRIT.map(function (c) { return c[1]; })) + '\n\n'
+        + 'My course list (Units 1–20):\n' + courseList() + '\n\n'
+        + 'Start now: say "Hello! Are you ready? Let\'s start." and ' + (start || 'ask the first question.');
+    };
   }
-  var SP_STEPS = ['Choose your AI below. It copies the examiner prompt.', 'Paste it, send it, then turn on <b>voice mode</b>.', 'Do the test out loud.', 'At the end it gives you marks. Put them in <b>Mark my speaking</b> to save them.'];
+  var SP_STEPS = ['Choose your AI below. It copies the examiner prompt.', 'Paste it, send it, then turn on <b>voice mode</b>.', 'Do the test out loud.', 'At the end it gives you marks and a line that starts with APP. Paste it in <b>Mark my speaking</b>.'];
   function spAiQs(n, qs) { return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, 'Ask me these questions, in this order:\n' + qs.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n'))); }
   function spAiTalk(n, task) {
     var b = 'Read me the task: "' + task.say + '"\nMy pictures show: ' + task.scene.map(function (x) { return x[1]; }).join(', ') + '. (I can see them on my screen.)\n'
@@ -761,27 +850,90 @@
       + 'Step 1: I ask you questions. You know about ' + a.who + ': ' + ka.map(function (k) { return k + ' = ' + a.info[k]; }).join('; ') + '. I will ask about: ' + ka.join(', ') + '. Answer with short answers. If my question has a mistake, still answer, but remember the mistake for the end.\n'
       + 'Step 2: you ask me about ' + b.who + '. I have the information on my screen. Ask these questions one by one:\n' + kb.map(function (k, i) { return (i + 1) + '. ' + set.askB[k]; }).join('\n') + '\n'
       + 'Start with step 1: tell me to ask my first question.';
-    return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(2, body).replace('and ask the first question.', 'and tell me to ask my first question.'));
+    return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(2, body, 'tell me to ask my first question.'));
+  }
+
+  // ---------- unit tests ----------
+  function unitTest(n) {
+    var u = unitById(n); if (!u) return;
+    var pair = 'w' + (n % 2 ? n + '-' + (n + 1) : (n - 1) + '-' + n);
+    var key = function (x) { return norm(x.q).slice(0, 18); }, seen = unitItems(n).map(key);
+    var items = shuffle(unitItems(n)).concat(pick((L.vocab || []).filter(function (x) { return x.tag === pair && seen.indexOf(key(x)) < 0; }), 2));
+    practice('g', { items: items, title: 'Unit ' + n + ' · ' + u.t });
+    T.unit = n; T.again = function () { unitTest(n); };
+    var c = $('.card'); if (c) c.insertAdjacentHTML('beforebegin', '<div class="note small"><b>Grammar:</b> ' + esc(u.g) + '<br><b>Words:</b> ' + esc(u.v) + '</div>');
+  }
+
+  // ---------- am I ready? ----------
+  function frac(s) { var m = /(\d+)\/(\d+)/.exec(s || ''); return m ? pct(+m[1], +m[2]) : null; }
+  function avg(a) { a = a.filter(function (x) { return x != null; }); return a.length ? Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length) : null; }
+  function ready() {
+    var U = L.units || [], R = S.units || {};
+    var done = U.filter(function (u) { return R[u.u]; }), low = done.filter(function (u) { return R[u.u].p < L.pass; }), todo = U.filter(function (u) { return !R[u.u]; });
+    var mocks = (S.log || []).filter(function (x) { return x.k === 'Mock exam'; }), full = mocks.filter(function (x) { return x.fin != null; }), last3 = mocks.slice(-3);
+    var comp = { Listening: avg(last3.map(function (x) { return frac(x.l); })), Reading: avg(last3.map(function (x) { return frac(x.rd); })), Writing: avg(last3.map(function (x) { return x.w; })), Speaking: avg(last3.map(function (x) { return x.s; })) };
+    var fins = full.slice(-2).map(function (x) { return x.fin; }), finAvg = avg(fins), margin = L.pass + 5;
+    var weakT = Object.keys(S.tags || {}).filter(function (t) { return S.tags[t][1] >= 3 && pct(S.tags[t][0], S.tags[t][1]) < L.pass; });
+    var checks = [
+      { ok: U.length && done.length >= U.length - 2 && low.length <= 2, t: 'Unit tests', d: done.length + ' of ' + U.length + ' done' + (low.length ? ' · ' + low.length + ' below ' + L.pass + '%' : ''), need: 'Do every unit test. Pass at least ' + (U.length - 2) + ' of them.' },
+      { ok: full.length >= 2, t: 'Full mock exams', d: full.length + ' done with speaking' + (mocks.length > full.length ? ' (' + (mocks.length - full.length) + ' without speaking)' : ''), need: 'Do at least 2 full mocks, Day 2 speaking too.' },
+      { ok: fins.length >= 2 && finAvg >= margin, t: 'Mock score', d: finAvg == null ? 'no full mock yet' : 'last ' + fins.length + ': ' + finAvg + '% on average', need: 'Get ' + margin + '% or more in your last 2 full mocks. The real exam feels harder, so you need a safety margin.' },
+      { ok: Object.keys(comp).every(function (k) { return comp[k] != null && comp[k] >= L.pass; }), t: 'All 4 parts', d: Object.keys(comp).map(function (k) { return k + ' ' + (comp[k] == null ? '–' : comp[k] + '%'); }).join(' · '), need: 'Every part needs ' + L.pass + '% or more. One weak part can pull you down.' },
+      { ok: weakT.length <= 3, t: 'Weak points', d: weakT.length + ' topic' + (weakT.length === 1 ? '' : 's') + ' below ' + L.pass + '%', need: 'Practise your weak points until 3 or fewer are left.' }
+    ];
+    var nOk = checks.filter(function (c) { return c.ok; }).length;
+    var v = nOk === checks.length ? ['var(--ok)', 'Ready ✓', 'You are ready. Keep doing one mock a week and revise your weak points.']
+      : nOk >= 3 ? ['#C27C0E', 'Almost', 'You are close. Fix the red lines below.'] : ['var(--bad)', 'Not yet', 'Not ready yet. Start with the unit tests, then do a full mock.'];
+    var h = topBar('Am I ready?', '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
+    h += '<div class="card" style="text-align:center"><div class="score" style="color:' + v[0] + '">' + v[1] + '</div><p style="margin:4px 0 0">' + v[2] + '</p><p class="small mute" style="margin:6px 0 0">' + nOk + ' of ' + checks.length + ' checks passed</p></div>';
+    h += '<div class="card">' + checks.map(function (c) {
+      return '<div class="rchk"><span class="ic">' + (c.ok ? '✅' : '❌') + '</span><div><b>' + c.t + '</b> <span class="small mute">· ' + c.d + '</span>' + (c.ok ? '' : '<div class="small">' + c.need + '</div>') + '</div></div>';
+    }).join('') + '</div>';
+    if (last3.length) h += '<div class="card"><h3>Your 4 parts (last ' + last3.length + ' mock' + (last3.length > 1 ? 's' : '') + ')</h3>' + Object.keys(comp).map(function (k) {
+      return '<div class="row" style="justify-content:space-between;margin-top:8px"><b>' + k + '</b><span>' + (comp[k] == null ? '<span class="mute">not done</span>' : comp[k] + '%') + '</span></div>' + bar(comp[k] || 0, L.pass);
+    }).join('') + '</div>';
+    var next = low.concat(todo).slice(0, 8);
+    if (next.length) h += '<div class="card"><h3>Unit tests to do next</h3><div class="ugrid">' + next.map(function (u) { var r = R[u.u]; return '<button class="ub' + (r ? ' bad' : '') + '" data-unit="' + u.u + '" title="' + esc(u.t) + '"><b>' + u.u + '</b><span>' + (r ? r.p + '%' : 'new') + '</span></button>'; }).join('') + '</div></div>';
+    h += '<div class="card"><button class="btn big" data-go="mockintro">Do a mock exam</button><button class="btn big ghost" data-go="weak" style="margin-top:8px">Practise my weak points</button></div>';
+    screen(h);
   }
 
   // ---------- weak points ----------
+  function wpRow(t) {
+    var s = S.tags[t], p = pct(s[0], s[1]);
+    return '<div class="wp"><div><b>' + esc(tagName(t)) + '</b><div class="small mute">' + s[0] + ' / ' + s[1] + (tagKind(t) === 'p' ? ' points' : ' right') + '</div></div><div>' + bar(p, L.pass) + '<div class="small" style="text-align:right">' + p + '%</div></div>'
+      + (drillItems(t).length || PART[t] || tagKind(t) === 'p' ? '<button class="btn' + (p >= 80 ? ' ghost' : '') + '" data-drill="' + esc(t) + '" style="padding:8px">Practise</button>' : '<span></span>') + '</div>';
+  }
   function weak() {
     var tags = Object.keys(S.tags || {}).filter(function (t) { return S.tags[t][1] > 0; });
-    tags.sort(function (a, b) { return pct(S.tags[a][0], S.tags[a][1]) - pct(S.tags[b][0], S.tags[b][1]); });
+    var P = function (t) { return pct(S.tags[t][0], S.tags[t][1]); };
+    tags.sort(function (a, b) { return P(a) - P(b); });
     var h = topBar('My weak points', '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
-    if (!tags.length) h += '<div class="card">No answers yet. Do a mock exam or practise a part first.</div>';
-    else h += '<div class="card"><p class="small mute" style="margin-top:0">From all your answers. Red and yellow first. The line is the pass mark.</p>' + tags.map(function (t) {
-      var s = S.tags[t], p = pct(s[0], s[1]);
-      return '<div class="wp"><div><b>' + esc(tagName(t)) + '</b><div class="small mute">' + s[0] + ' / ' + s[1] + (/^(Writing|Speaking): /.test(t) ? ' points' : ' right') + '</div></div><div>' + bar(p, L.pass) + '<div class="small" style="text-align:right">' + p + '%</div></div>'
-        + (drillItems(t).length || PART[t] || /^(Writing|Speaking): /.test(t) ? '<button class="btn' + (p >= 80 ? ' ghost' : '') + '" data-drill="' + esc(t) + '" style="padding:8px">Practise</button>' : '<span></span>') + '</div>';
+    var ai = (S.ai || []).slice(-3).reverse();
+    if (!tags.length && !ai.length) h += '<div class="card">No answers yet. Do a unit test, a mock exam or practise a part first.</div>';
+    var low = tags.filter(function (t) { return P(t) < L.pass; });
+    if (low.length) {
+      var units = {}; low.forEach(function (t) { tagUnits(t).forEach(function (u) { units[u] = 1; }); });
+      Object.keys(S.units || {}).forEach(function (u) { if (S.units[u].p < L.pass) units[u] = 1; });
+      var grp = function (k) { return low.filter(function (t) { return tagKind(t) === k; }).slice(0, 4).map(tagName); };
+      var sum = [['Grammar', grp('g')], ['Words', grp('v')], ['Exam skills', grp('s')], ['Writing / speaking', grp('p')]].filter(function (x) { return x[1].length; });
+      h += '<div class="card"><h2>Revise first</h2>' + sum.map(function (x) { return '<p style="margin:6px 0"><b>' + x[0] + ':</b> ' + esc(x[1].join(' · ')) + '</p>'; }).join('')
+        + (Object.keys(units).length ? '<p style="margin:6px 0"><b>Units to revise in your book:</b> ' + Object.keys(units).sort(function (a, b) { return a - b; }).join(', ') + '</p><div class="ugrid">' + Object.keys(units).sort(function (a, b) { return a - b; }).map(function (u) { return '<button class="ub bad" data-unit="' + u + '"><b>' + u + '</b><span>test</span></button>'; }).join('') + '</div>' : '') + '</div>';
+    }
+    if (ai.length) h += '<div class="card"><h3>The AI said: revise</h3>' + ai.map(function (x) {
+      return '<p class="small mute" style="margin:8px 0 4px">' + esc(x.k) + ' · ' + esc(x.d) + '</p>' + x.tags.map(function (t) { return '<div class="wp"><div><b>' + esc(tagName(t)) + '</b></div><div></div><button class="btn" data-drill="' + t + '" style="padding:8px">Practise</button></div>'; }).join('');
     }).join('') + '</div>';
+    [['g', 'Grammar'], ['v', 'Vocabulary'], ['s', 'Exam skills (listening and reading)'], ['p', 'Writing and speaking marks']].forEach(function (g) {
+      var list = tags.filter(function (t) { return tagKind(t) === g[0]; });
+      if (list.length) h += '<div class="card"><h3>' + g[1] + '</h3><p class="small mute" style="margin-top:0">Weakest first. The line is the pass mark.</p>' + list.map(wpRow).join('') + '</div>';
+    });
     var log = (S.log || []).slice(-10).reverse();
     if (log.length) h += '<div class="card"><h3>Recent practice</h3>' + log.map(function (x) { return '<div class="small" style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:5px 0"><span>' + esc(x.k) + '</span><span>' + x.r + ' / ' + x.t + ' · ' + esc(x.d) + '</span></div>'; }).join('') + '</div>';
-    if (tags.length) h += '<div class="card"><button class="btn ghost" data-go="reset">Clear my results</button></div>';
+    if (tags.length || ai.length) h += '<div class="card"><button class="btn ghost" data-go="reset">Clear my results</button></div>';
     screen(h);
   }
   function drillItems(tag) {
-    var all = L.grammar.concat(L.vocab || []); Object.keys(L.parts).forEach(function (k) { if (L.parts[k].type === 'replies') all = all.concat(L.parts[k].src); });
+    var all = L.grammar.concat(L.vocab || [], allUnitItems()); Object.keys(L.parts).forEach(function (k) { if (L.parts[k].type === 'replies') all = all.concat(L.parts[k].src); });
     return all.filter(function (x) { return x.tag === tag; });
   }
   var PART = {};
@@ -795,7 +947,7 @@
 
   // ---------- events ----------
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-sp2],[data-tkq],[data-tks],[data-mk],[data-ai],[data-aiopen]');
+    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-sp2],[data-tkq],[data-tks],[data-mk],[data-ai],[data-aiopen],[data-unit],[data-fbl],[data-apl]');
     if (!el || el.disabled) return;
     var go = el.getAttribute('data-go');
     if (el.hasAttribute('data-pick')) {
@@ -818,6 +970,9 @@
     if (el.hasAttribute('data-review')) return review(+el.getAttribute('data-review'));
     if (el.hasAttribute('data-drill')) return drill(el.getAttribute('data-drill'));
     if (el.hasAttribute('data-sp2')) return sp2Pick(el.getAttribute('data-sp2'));
+    if (el.hasAttribute('data-unit')) return unitTest(+el.getAttribute('data-unit'));
+    if (el.hasAttribute('data-fbl')) return setLang(el.getAttribute('data-fbl'));
+    if (el.hasAttribute('data-apl')) return useAppLine(el.getAttribute('data-apl'));
     if (el.hasAttribute('data-aiopen')) return aiOpen(el.getAttribute('data-aiopen'), el);
     if (el.hasAttribute('data-ai')) return aiCopy(el.getAttribute('data-ai'), el);
     if (el.hasAttribute('data-mk')) {
@@ -857,6 +1012,7 @@
       case 'sp2show': var z2 = T.sp2, k2 = Object.keys(z2.set.b.info)[z2.asked]; $('#sp2q').textContent = z2.set.askB[k2]; return;
       case 'sp2next': T.sp2.asked++; return sp2Render();
       case 'weak': return weak();
+      case 'ready': return ready();
       case 'rec': return recToggle();
       case 'spmark': SPM = { marks: {} }; return spMark();
       case 'spnext': return spNext();
@@ -879,7 +1035,7 @@
         if (go === 'smarked') { T = MT; MT = null; SQ = null; T.speak = st.p; T.speakMarks = SPM.marks; return mockResults(); }
         return home();
       case 'level': try { localStorage.removeItem('examprep-level'); } catch (e) {} location.href = location.pathname; return;
-      case 'reset': if (confirm('Clear all your results on this phone?')) { S.tags = {}; S.log = []; save(); weak(); } return;
+      case 'reset': if (confirm('Clear all your results on this phone?')) { S.tags = {}; S.log = []; S.units = {}; S.ai = []; save(); weak(); } return;
     }
   });
   app.addEventListener('input', function (e) {
