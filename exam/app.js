@@ -105,6 +105,13 @@
       src = one(P.src); b.title = src.title; b.pics = src.pics; b.box = shuffle(src.box); b.story = src.text;
       b.items = src.answers.map(function (a) { return { id: uid(), kind: 'gap', q: '', accept: [norm(a)], show: a, tag: src.tag, inline: true }; });
     }
+    if (t === 'gapped') {
+      src = one(P.src); b.title = src.title; b.gtext = src.text;
+      var order = shuffle(src.sents.map(function (_, i) { return i; }));
+      b.sents = order.map(function (i) { return src.sents[i]; });
+      var letters = order.map(function (_, j) { return LET(j); });
+      b.items = src.ans.map(function (si) { return { id: uid(), kind: 'let', q: '', a: LET(order.indexOf(si)), tag: src.tag || 'gist', choices: letters, inline: true }; });
+    }
     if (t === 'cloze-mcq') {
       src = one(P.src); b.title = src.title; b.cloze = src.text;
       b.items = src.qs.map(function (q) { return mcq('', q.opts, q.a, q.tag, null, true); });
@@ -123,7 +130,7 @@
       if (it.sign) h += '<div class="sign">' + esc(it.sign).replace(/\n/g, '<br>') + '</div>';
       if (it.who) h += '<div class="mute small" style="margin-top:4px">' + it.who + ':</div>';
       if (it.kind === 'mcq') h += '<div class="opts">' + it.opts.map(function (o, i) { return '<button class="opt" data-pick="' + it.id + '" data-v="' + i + '"><span class="l">' + LET(i) + '</span>' + esc(o) + '</button>'; }).join('') + '</div>';
-      else h += '<div class="pics">' + it.opts.map(function (o, i) { return '<button class="pic" data-pick="' + it.id + '" data-v="' + i + '">' + esc(o) + '<small>' + LET(i) + '</small></button>'; }).join('') + '</div>';
+      else h += '<div class="pics' + (it.opts.length === 4 ? ' four' : '') + '">' + it.opts.map(function (o, i) { return '<button class="pic" data-pick="' + it.id + '" data-v="' + i + '">' + esc(o) + '<small>' + LET(i) + '</small></button>'; }).join('') + '</div>';
       if (it.dlg) h += scriptHtml(it.id);
     } else if (it.kind === 'tf') {
       h += '<div><span class="qn">' + n + '</span>' + esc(it.q) + '</div><div class="tf"><button class="opt" data-pick="' + it.id + '" data-v="1">True</button><button class="opt" data-pick="' + it.id + '" data-v="0">False</button>' + (it.ng ? '<button class="opt" data-pick="' + it.id + '" data-v="2">Not given</button>' : '') + '</div>';
@@ -150,6 +157,15 @@
       var cz = esc(b.cloze);
       b.items.forEach(function (it, i) { cz = cz.replace('(' + (i + 1) + ')', '<b>(' + (start + i) + ') ……</b>'); });
       h += '<div class="text"><p>' + cz + '</p></div><hr style="border:0;border-top:1px solid var(--line)">';
+    }
+    if (b.type === 'gapped') {
+      var gt = b.gtext.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+      b.items.forEach(function (it, i) {
+        gt = gt.replace('(' + (i + 1) + ')', '<b>(' + (start + i) + ')</b> <select class="let" data-let="' + it.id + '"><option value="">?</option>' + it.choices.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select><span class="fix" data-fix="' + it.id + '"></span>');
+      });
+      h += '<div class="text">' + gt + '</div><hr style="border:0;border-top:1px solid var(--line)"><div class="text">' + b.sents.map(function (x, i) { return '<p><b>' + LET(i) + '</b> ' + esc(x) + '</p>'; }).join('') + '</div>';
+      if (b.audio) h += scriptHtml(b.audio);
+      return h + '</div>';
     }
     if (b.type === 'story-box') {
       h += '<div class="big-emoji" style="font-size:30px;letter-spacing:6px">' + esc(b.pics) + '</div><div class="box">' + b.box.map(esc).join(', ') + '</div>';
@@ -306,7 +322,7 @@
   }
 
   function count(sec) {
-    return L.mock[sec].reduce(function (n, k) { var P = L.parts[k]; if (P.n) return n + P.n; var s0 = P.src[0]; return n + (s0.qs || s0.fields || s0.items || s0.answers).length; }, 0);
+    return L.mock[sec].reduce(function (n, k) { var P = L.parts[k]; if (P.n) return n + P.n; var s0 = P.src[0]; return n + (s0.qs || s0.fields || s0.items || s0.answers || s0.ans).length; }, 0);
   }
   function practice(type, opt) {
     newTest('practice');
@@ -422,15 +438,16 @@
   function writingPractice() { newTest('practice'); T.sections = [{ sec: 'writing', title: 'Writing', w: one(L.writing) }]; T.si = 0; writingScreen(T.sections[0]); }
 
   // ---------- speaking ----------
-  function sp1() {
+  function sp1(n) {
     newTest('practice');
-    var p = L.speaking.p1, first = p.slice(0, 2), rest = pick(p.slice(2), 6);
-    T.sp = { qs: first.concat(rest), i: 0, show: false };
+    n = n || 1;
+    var p = L.speaking['p' + n], first = n === 1 ? p.slice(0, 2) : [], rest = pick(n === 1 ? p.slice(2) : p, 6);
+    T.sp = { n: n, qs: first.concat(rest), i: 0, show: false };
     sp1Render(false);
   }
   function sp1Render(auto) {
     var s = T.sp, q = s.qs[s.i];
-    var h = topBar('Speaking 1 · ' + (s.i + 1) + ' of ' + s.qs.length, '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
+    var h = topBar('Speaking ' + s.n + ' · ' + (s.i + 1) + ' of ' + s.qs.length, '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
     h += '<div class="card" style="text-align:center"><div class="big-emoji">🧑‍🏫</div><p class="mute small">The examiner asks you. Listen and answer out loud.</p>'
       + '<button class="play" data-go="sp1say">▶ Ask me</button>'
       + '<p id="sp1q" style="font-size:20px;font-weight:700;min-height:30px;margin:14px 0 6px">' + (s.show ? esc(q) : '') + '</p>'
@@ -608,12 +625,12 @@
       case 'writing': return writingPractice();
       case 'wdone': return wDone(false);
       case 'wagain': var w = T.sections[0]; w.text = ''; w.ticks = []; return writingScreen(w);
-      case 'sp1': return sp1();
+      case 'sp1': return sp1(1);
       case 'sp1say': return sp1Say();
       case 'sp1show': T.sp.show = true; var qe = $('#sp1q'); if (qe) qe.textContent = T.sp.qs[T.sp.i]; el.remove(); return;
       case 'sp1next': if (T.sp.i < T.sp.qs.length - 1) { T.sp.i++; T.sp.show = false; return sp1Render(true); } return home();
       case 'sp2': return sp2();
-      case 'sp3': return talk(3);
+      case 'sp3': return L.speaking.p3type === 'qs' ? sp1(3) : talk(3);
       case 'tksay': stopTimer(); return say(T.tk.task.say);
       case 'tkgo': return tkGo();
       case 'sp2step2': T.sp2.step = 2; T.sp2.asked = 0; return sp2Render();
