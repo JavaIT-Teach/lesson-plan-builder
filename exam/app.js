@@ -125,6 +125,7 @@
   function part(key) {
     if (key === 'g') return { sec: 'reading', type: 'grammar', name: 'Grammar check', short: 'Units 1–20', instr: 'Choose the correct answer.' };
     if (key === 'real') return { sec: 'listening', type: 'real', name: 'Real exam audio', short: (L.real && L.real[0].name) + ' · recorded', instr: 'Real recorded audio, like the exam. It plays straight through and every recording is said twice.' };
+    if (/^pack:/.test(key)) { var pk = PACKT[+key.slice(5)]; return { sec: pk.sec || 'listening', type: 'real', name: '📦 ' + pk.name, short: pk.sub || 'test pack', instr: '' }; }
     if (key === 'v') return { sec: 'reading', type: 'vocab', name: 'Vocabulary', short: 'Words from Units 1–20', instr: 'Choose the correct answer.' };
     return L.parts[key];
   }
@@ -171,7 +172,7 @@
       b.items = src.qs.map(function (q) { return mcq('', q.opts, q.a, q.tag, null, true); });
     }
     if (t === 'real') {
-      src = L.real[0]; b.real = src; b.heads = {};
+      src = key === 'real' ? L.real[0] : PACKT[+key.slice(5)]; b.real = src; b.heads = {};
       src.sections.forEach(function (sc) {
         b.heads[b.items.length] = sc;
         sc.items.forEach(function (x) {
@@ -238,13 +239,17 @@
     }
     if (b.type === 'real') {
       var R = b.real, mock = T.kind === 'mock';
-      h += '<audio id="realau" controls preload="metadata" src="' + R.file + '" style="width:100%"' + (mock ? ' controlslist="nodownload noplaybackrate"' : '') + '></audio>'
+      if (R.file) h += '<audio id="realau" controls preload="metadata" src="' + R.file + '" style="width:100%"' + (mock ? ' controlslist="nodownload noplaybackrate"' : '') + '></audio>'
         + (mock ? '<p class="small mute" style="margin:4px 0 10px">Press play once and don\'t stop it, like in the exam.</p>'
           : !(R.marks && R.marks.length) ? '<p class="small mute" style="margin:4px 0 10px">Use the bar to go back and listen again.</p>' : '<div class="row small" style="gap:6px;margin:6px 0 10px"><span>Go to:</span>' + R.marks.map(function (m) { return '<button class="chip" data-seek="' + m[1] + '">' + esc(m[0]) + '</button>'; }).join('') + '</div>');
-      b.items.forEach(function (it, i) {
-        var sc = b.heads[i];
-        if (sc) h += '<p style="margin:14px 0 6px"><b>' + esc(sc.instr) + '</b></p>' + (sc.title ? '<p style="margin:0 0 6px"><b>' + esc(sc.title) + '</b></p>' : '') + (sc.img ? '<img class="strip" src="' + sc.img + '" alt="">' : '') + (sc.example ? '<p class="small mute" style="margin:0 0 4px">' + esc(sc.example) + '</p>' : '');
-        h += itemHtml(it, start + i);
+      var k = 0;
+      R.sections.forEach(function (sc) {
+        h += '<p style="margin:14px 0 6px"><b>' + esc(sc.instr) + '</b></p>' + (sc.title ? '<p style="margin:0 0 6px"><b>' + esc(sc.title) + '</b></p>' : '')
+          + (sc.audio ? '<audio controls preload="metadata" src="' + sc.audio + '" style="width:100%;margin:4px 0 8px"></audio>' : '')
+          + (sc.img ? '<img class="strip" src="' + sc.img + '" alt="">' : '') + (sc.imgs ? sc.imgs.map(function (x) { return '<img class="strip" style="max-width:100%" src="' + x + '" alt="">'; }).join('') : '')
+          + (sc.example ? '<p class="small mute" style="margin:0 0 4px">' + esc(sc.example) + '</p>' : '');
+        sc.items.forEach(function () { h += itemHtml(b.items[k], start + k); k++; });
+        if (sc.key || sc.keyImg) h += '<details class="card" style="margin:8px 0"><summary><b>Answers (check yourself)</b></summary>' + (sc.key ? '<p class="small">' + esc(sc.key) + '</p>' : '') + (sc.keyImg ? '<img class="strip" style="max-width:100%" src="' + sc.keyImg + '" alt="">' : '') + '</details>';
       });
       return h + '</div>';
     }
@@ -318,7 +323,7 @@
   }
 
   // ---------- screens ----------
-  function screen(html) { var ra = $('#realau'); if (ra) ra.pause(); stopAudio(); stopTimer(); app.innerHTML = html; window.scrollTo(0, 0); }
+  function screen(html) { $$('audio').forEach(function (a) { a.pause(); }); stopAudio(); stopTimer(); app.innerHTML = html; window.scrollTo(0, 0); }
   function topBar(title, right) { return '<div class="top"><span class="t">' + esc(title) + '</span>' + (right || '') + '</div>'; }
 
   function home() {
@@ -334,6 +339,7 @@
       + (last ? '<p class="small mute" style="margin:8px 0 0">Last mock (' + last.d + '): Listening ' + last.l + ', Reading ' + last.rd + (last.w != null ? ', Writing ' + last.w + '%' : '') + (last.fin != null ? ', Speaking ' + last.s + '% · <b>Final ' + last.fin + '%</b>' : '') + '</p>' : '') + '</div>';
     h += '<div class="card"><h2>Practise one part</h2><div class="grid">'
       + Object.keys(L.parts).map(function (k) { var p = partName(k).split(' · '); return '<button class="tile" data-prac="' + k + '"><b>' + p[0] + '</b><span>' + p[1] + '</span></button>'; }).join('')
+      + PACKT.map(function (pk, i) { return '<button class="tile" data-prac="pack:' + i + '"><b>📦 ' + esc(pk.name) + '</b><span>' + esc(pk.sub || '') + ', ' + pk.sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>'; }).join('')
       + (L.real ? '<button class="tile" data-prac="real"><b>🎧 Real exam audio</b><span>' + esc(L.real[0].name) + ', ' + L.real[0].sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>' : '')
       + '<button class="tile" data-go="writing"><b>Writing</b><span>' + (L.writingLabel || L.writingWords) + ' words, ' + L.writing[0].b.length + ' points</span></button>'
       + '<button class="tile" data-go="sp1"><b>Speaking 1</b><span>' + esc(L.speaking.p1name || 'Questions about you') + '</span></button>'
@@ -344,12 +350,18 @@
       + '</div></div>';
     if (L.units) h += '<div class="card"><h2>Unit tests</h2><p class="small mute" style="margin-top:0">Grammar and words from every unit of your book. Green = passed, red = practise again.</p><div class="ugrid">'
       + L.units.map(function (u) { var r = (S.units || {})[u.u]; return '<button class="ub' + (!r ? '' : r.p >= L.pass ? ' ok' : ' bad') + '" data-unit="' + u.u + '" title="' + esc(u.t) + '"><b>' + u.u + '</b><span>' + (r ? r.p + '%' : '–') + '</span></button>'; }).join('') + '</div></div>';
+    h += '<div class="card noi18n"><h2>📦 ' + tx({ en: 'Test packs from your teacher', uz: "O'qituvchingizdan test to'plamlari", ru: 'Тесты от вашего учителя' }) + '</h2><p class="small mute" style="margin-top:0">'
+      + tx({ en: 'Your teacher sends test pack files (.json) in your group. Download one, then import it here. It stays on this phone.', uz: "O'qituvchingiz guruhda test fayllarini (.json) yuboradi. Faylni yuklab oling va shu yerga import qiling. U shu telefonda saqlanadi.", ru: 'Учитель присылает файлы тестов (.json) в группе. Скачайте файл и импортируйте его здесь. Он хранится на этом телефоне.' }) + '</p>'
+      + '<label class="btn ghost" style="display:block;text-align:center;cursor:pointer">' + tx({ en: '+ Import a test pack', uz: "+ Test to'plamini import qilish", ru: '+ Импортировать тест' }) + '<input type="file" id="packin" accept=".json,application/json" multiple hidden></label>'
+      + '<p class="small" id="packmsg" style="margin:6px 0 0"></p>'
+      + (PACKS.length ? '<div class="small" style="margin-top:8px">' + PACKS.map(function (pk) { return '<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>' + esc(pk.name) + (pk.level !== L.id ? ' <span class="mute">(' + esc(pk.level) + ')</span>' : '') + '</span><a class="link" data-go="packdel" data-id="' + esc(pk.id) + '">' + tx({ en: 'Delete', uz: "O'chirish", ru: 'Удалить' }) + '</a></div>'; }).join('') + '</div>' : '') + '</div>';
     if (window.MORE_PRACTICE && MORE_PRACTICE[L.id]) h += '<div class="card noi18n"><h2>📚 ' + tx({ en: 'More practice (free, official)', uz: "Qo'shimcha mashq (bepul, rasmiy)", ru: 'Ещё практика (бесплатно, официально)' }) + '</h2>'
       + MORE_PRACTICE[L.id].map(function (x) { return '<a class="tile" style="display:block;margin:8px 0;text-decoration:none;color:inherit" href="' + x.url + '" target="_blank" rel="noopener"><b>' + esc(x.name) + ' ↗</b><span>' + esc(tx(x.d)) + '</span></a>'; }).join('') + '</div>';
     h += '<div class="card"><button class="btn big" data-go="ready">Am I ready for the exam?</button><button class="btn big ghost" data-go="weak" style="margin-top:8px">My weak points</button></div>';
     if (!hasTTS) h += '<div class="note">This browser can\'t read the listening aloud. Open the link in Chrome or Safari.</div>';
     screen(h);
     $('#nm').addEventListener('input', function (e) { S.name = e.target.value.trim(); save(); });
+    var pin = $('#packin'); if (pin) pin.addEventListener('change', function () { packImport(pin.files); });
     $$('[data-grp]').forEach(function (sel) { sel.addEventListener('change', function () {
       var g = myGroup(); g[sel.getAttribute('data-grp')] = sel.value;
       try { localStorage.setItem('examprep-group', JSON.stringify(g)); } catch (e) {}
@@ -1037,6 +1049,7 @@
       case 'sp2': return sp2();
       case 'sp3': return L.speaking.p3type === 'qs' ? sp1(3) : talk(3);
       case 'weak': return weak();
+      case 'packdel': if (!confirm('Delete this test pack from this phone?')) return; return packDel(el.getAttribute('data-id'));
       case 'info': return examInfo();
       case 'ready': return ready();
       case 'spmark': SPM = { marks: {} }; return spMark();
@@ -1080,6 +1093,59 @@
     else prompt('Copy this:', txt);
   }
 
+  // ---------- test packs: files the teacher shares with the group; kept only on this device (IndexedDB) ----------
+  var PACKS = [], PACKT = [], URLS = [];
+  function idb(fn) {
+    if (!window.indexedDB) return Promise.reject(new Error('no storage'));
+    return new Promise(function (ok, bad) {
+      var r = indexedDB.open('examprep', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('packs', { keyPath: 'id' }); };
+      r.onerror = function () { bad(r.error); };
+      r.onsuccess = function () { var db = r.result, tr = db.transaction('packs', fn.length > 1 ? 'readwrite' : 'readonly'), st = tr.objectStore('packs'), out = fn(st, true);
+        tr.oncomplete = function () { ok(out && out.result !== undefined ? out.result : out); db.close(); }; tr.onerror = function () { bad(tr.error); }; };
+    });
+  }
+  function dataBlob(d) { var m = /^data:([^;]+);base64,(.*)$/.exec(d); if (!m) return d; var b = atob(m[2]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); var u = URL.createObjectURL(new Blob([a], { type: m[1] })); URLS.push(u); return u; }
+  function packLoad() {
+    return idb(function (st) { return st.getAll(); }).then(function (all) {
+      URLS.forEach(function (u) { URL.revokeObjectURL(u); }); URLS = [];
+      PACKS = (all || []).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+      PACKT = [];
+      PACKS.filter(function (pk) { return pk.level === L.id; }).forEach(function (pk) {
+        (pk.tests || []).forEach(function (t) {
+          PACKT.push({ name: t.name, sub: pk.source || '', sec: t.sec, sections: t.sections.map(function (sc) {
+            var o = {}; for (var k in sc) o[k] = sc[k];
+            if (sc.audio) o.audio = dataBlob(sc.audio); if (sc.img) o.img = dataBlob(sc.img); if (sc.keyImg) o.keyImg = dataBlob(sc.keyImg);
+            if (sc.imgs) o.imgs = sc.imgs.map(dataBlob);
+            o.items = (sc.items || []).map(function (x) { var y = {}; for (var k2 in x) y[k2] = x[k2]; if (x.img) y.img = dataBlob(x.img); return y; });
+            return o; }) });
+        });
+      });
+    }).catch(function () { PACKS = []; PACKT = []; });
+  }
+  function packMsg(t) { var m = $('#packmsg'); if (m) m.textContent = t; }
+  function packImport(files) {
+    var list = Array.prototype.slice.call(files || []); if (!list.length) return;
+    packMsg('…');
+    var done = 0, bad = 0, other = 0;
+    list.forEach(function (f) {
+      var r = new FileReader();
+      r.onload = function () {
+        var pk = null; try { pk = JSON.parse(r.result); } catch (e) {}
+        if (!pk || pk.format !== 'examprep-pack' || !pk.id || !pk.tests) { bad++; return next(); }
+        if (pk.level !== L.id) other++;
+        idb(function (st, w) { return st.put(pk); }).then(next, function () { bad++; next(); });
+      };
+      r.onerror = function () { bad++; next(); };
+      r.readAsText(f);
+    });
+    function next() {
+      if (++done < list.length) return;
+      packLoad().then(function () { home(); packMsg((list.length - bad) + ' imported' + (bad ? ', ' + bad + ' not a test pack' : '') + (other ? '. ' + other + ' are for another level: change level to see them.' : '.')); });
+    }
+  }
+  function packDel(id) { return idb(function (st, w) { return st.delete(id); }).then(packLoad).then(home); }
+
   window.startApp = function () {
     if (L) return;
     L = window.LEVEL;
@@ -1088,6 +1154,7 @@
     KEY = 'examprep-' + L.id;
     S = load(); S.tags = S.tags || {}; S.log = S.log || [];
     home();
+    packLoad().then(function () { if (!T && PACKS.length) home(); });
   };
   if (window.__lvReady) window.startApp();
 })();
