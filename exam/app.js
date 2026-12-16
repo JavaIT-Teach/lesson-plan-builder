@@ -422,7 +422,7 @@
     ta.addEventListener('input', upd); upd();
     sec.ticks = sec.ticks || [];
     $$('[data-bul]').forEach(function (c) { c.addEventListener('change', function () { sec.ticks[+c.getAttribute('data-bul')] = c.checked; }); });
-    var tp = $('#wtopic'); if (tp) tp.addEventListener('change', function () { sec.w = L.writing[+tp.value]; sec.text = ''; sec.ticks = []; sec.marks = null; sec.lt = null; sec.gramSug = null; sec.gramSet = false; sec.saved = false; writingScreen(sec); });
+    var tp = $('#wtopic'); if (tp) tp.addEventListener('change', function () { sec.w = L.writing[+tp.value]; sec.text = ''; sec.ticks = []; sec.marks = null; sec.saved = false; writingScreen(sec); });
     if (T.kind === 'mock') startTimer(sec.min, function () { wDone(true); });
   }
   function wDone(timeUp) {
@@ -436,22 +436,21 @@
   }
   function writingCheck(sec, mode) {
     // mode: undefined = practice, 'results' = from mock results, 'mock' = right after the mock
-    var t = (sec.text || '').trim(), n = words(t), w = sec.w, sug = critSug(sec);
+    var t = (sec.text || '').trim(), n = words(t), w = sec.w, sug = wSuggest(sec);
     T.wsec = sec;
     if (!sec.marks) { sec.marks = {}; ['task', 'org', 'voc', 'link'].forEach(function (k) { sec.marks[k] = sug[k]; }); if (!n) sec.marks.gram = 0; }
     var right = mode === 'results' ? '<button class="btn ghost" data-go="results" style="padding:6px 12px">Back</button>' : mode === 'mock' ? '' : '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>';
     var h = topBar(mode === 'mock' ? 'Mock · Mark your writing' : 'Writing check', right);
     h += '<div class="card"><h3>' + esc(w.t) + '</h3><div class="script" style="white-space:pre-wrap">' + (esc(t) || '<i>No text</i>') + '</div>'
       + '<p class="small mute" style="margin:6px 0 0">' + n + ' words (task: ' + (L.writingLabel || L.writingWords) + ') · linking words found: ' + (sug.lk && sug.lk.length ? esc(sug.lk.join(', ')) : 'none') + '</p></div>';
-    h += '<div class="card"><h3>Grammar check</h3><div id="ltres"></div></div>';
+    if (n) h += aiCard('w', '🤖 Get it marked by AI', ['Copy the prompt. It has the task, the exam marks and your text.', 'Open ChatGPT, Gemini, Claude or another AI app.', 'Paste it and send.', 'Put the AI\'s marks below. Read its corrections and try again.'], writingPrompt(sec), true);
     h += '<div class="card"><h3>Example answer</h3><div class="script" style="white-space:pre-wrap">' + esc(w.m) + '</div><p class="small mute" style="margin-bottom:0">' + words(w.m) + ' words. Compare it with yours: every point, details, linking words.</p></div>';
-    h += '<div class="card"><h3>Mark it like the teacher</h3><p class="small mute" style="margin-top:0">The exam gives 0–5 for each of these 5 things. The app suggests the marks (grammar comes from the grammar check). Change them if you disagree.</p>'
+    h += '<div class="card"><h3>Mark it like the teacher</h3><p class="small mute" style="margin-top:0">The exam gives 0–5 for each of these 5 things. The app suggests some marks. Use the AI\'s marks, or count your grammar mistakes yourself.</p>'
       + '<div id="wcrit">' + critHtml(WCRIT, sec.marks, sug, 'w') + '</div><p id="wtot" style="margin:10px 0 0">' + totHtml(WCRIT, sec.marks) + '</p>'
       + (mode ? '' : '<button class="btn ghost" data-go="wsave" style="margin-top:10px;width:100%">Save my mark</button>') + '</div>';
     if (mode === 'mock') h += '<div class="foot"><div class="in"><button class="btn" data-go="wmarked">See my results</button></div></div>';
     else if (!mode) h += '<div class="foot"><div class="in"><button class="btn ghost" data-go="writing">New topic</button><button class="btn" data-go="wagain">Try again</button></div></div>';
     screen(h);
-    ltCheck(sec);
   }
   function writingPractice() { newTest('practice'); T.sections = [{ sec: 'writing', title: 'Writing', w: one(L.writing) }]; T.si = 0; writingScreen(T.sections[0]); }
 
@@ -472,6 +471,7 @@
       + (s.show ? '' : '<a class="link small" data-go="sp1show">Show the question</a>')
       + '<div style="margin-top:14px">' + bar(0) + '<div class="small mute" id="sp1t">Answer in 20 seconds</div></div>' + recHtml() + '</div>'
       + '<div class="card small"><b>Tips:</b> ' + (L.speaking.p1tip || 'Answer in a full sentence. Add one more thing: <i>"I get up at nine. Then I have breakfast with my family."</i>') + ' If you don\'t understand, say <i>"Sorry, can you say that again?"</i></div>'
+      + spAiQs(s.n, s.qs)
       + '<div class="foot"><div class="in"><button class="btn" data-go="sp1next">' + (s.i < s.qs.length - 1 ? 'Next question' : SQ ? (SQi < SQ.length - 1 ? 'Next part' : 'Finish speaking') : 'Finish') + '</button></div></div>';
     screen(h);
     if (auto) sp1Say();
@@ -508,6 +508,7 @@
       return '<div class="q"><button class="play" data-tkq="' + i + '" style="padding:6px 12px">▶ Question ' + (i + 1) + '</button> <a class="link small" data-tks="' + i + '">show</a><div id="tkq' + i + '" hidden style="margin-top:4px;font-weight:600">' + esc(q) + '</div></div>';
     }).join('') + '<p class="small mute" style="margin-bottom:0">Answer each one in 2–3 sentences. Give a reason: <i>because…</i></p></div>';
     if (task.model) h += '<div class="card"><details><summary><b>Example answer</b></summary><div class="script" style="white-space:pre-wrap;margin-top:8px">' + esc(task.model) + '</div></details></div>';
+    h += spAiTalk(n, task);
     h += spFoot('<button class="btn ghost" data-go="sp' + n + '">New task</button>');
     screen(h);
   }
@@ -543,6 +544,7 @@
       var k = rows.filter(function (r) { return !z.got[r]; })[0];
       if (k) {
         z.cur = k; z.opts = z.opts && z.opts.k === k ? z.opts : { k: k, list: shuffle(set.ask[k]) };
+        if (!Object.keys(z.got).length) h += spAiInfo(set);
         h += '<div class="card"><b>' + esc(k) + ' — what do you ask?</b><div class="opts">' + z.opts.list.map(function (o) { return '<button class="opt" data-sp2="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div><div class="fb small" id="sp2fb"></div></div>';
       } else {
         h += '<div class="card"><b>Good! You asked all the questions.</b> First try right: ' + rows.filter(function (r) { return !z.tries[r]; }).length + ' / ' + rows.length + '</div>';
@@ -638,6 +640,7 @@
     var h = topBar('Mark your speaking', mock ? '' : '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
     h += '<div class="card"><p class="small" style="margin-top:0">On Speaking Day the teacher gives 0–5 for each of these. Listen to your recordings first, then be honest. The exam has the same three marks for every part.</p>'
       + critHtml(SCRIT, SPM.marks, null, 's') + '<p id="stot" style="margin:10px 0 0">' + totHtml(SCRIT, SPM.marks) + '</p></div>';
+    h += '<div class="card small"><b>Practised with an AI examiner?</b> Use the marks it gave you.</div>';
     h += '<div class="card small"><b>How to get a 5:</b> answer in full sentences, give a reason (<i>because…</i>) and an example, use words from the units, and keep talking. In pair tasks, ask your partner: <i>What do you think?</i></div>';
     h += '<div class="foot"><div class="in">' + (mock ? '<button class="btn" data-go="smarked">See my final result</button>' : '<button class="btn ghost" data-go="home">Home</button><button class="btn" data-go="ssave">Save my mark</button>') + '</div></div>';
     screen(h);
@@ -678,45 +681,63 @@
     navigator.mediaDevices.getUserMedia({ audio: true }).then(go, function () { if (lab) lab.textContent = 'The microphone is blocked. You can still practise out loud.'; });
   }
 
-  // ---------- grammar check with LanguageTool (free public service, called from the student's phone) ----------
-  var LT_SKIP = ['TYPOGRAPHY', 'STYLE', 'REDUNDANCY', 'PUNCTUATION', 'CASING'];
-  function gramMark(n) { return n <= 2 ? 5 : n === 3 ? 4 : n <= 5 ? 3 : n <= 7 ? 2 : 1; }
-  function critSug(sec) { var g = wSuggest(sec); if (sec.gramSug != null) g.gram = sec.gramSug; return g; }
-  function refreshCrit(sec) {
-    var c = $('#wcrit'); if (c) c.innerHTML = critHtml(WCRIT, sec.marks, critSug(sec), 'w');
-    var te = $('#wtot'); if (te) te.innerHTML = totHtml(WCRIT, sec.marks);
+  // ---------- prompts for any AI chat (ChatGPT, Gemini, Claude...) ----------
+  var CEFR = { beginner: 'A1', elementary: 'A2', 'pre-intermediate': 'B1', intermediate: 'B1+' };
+  function lvlName() { return L.name + ' (' + (CEFR[L.id] || '') + ')'; }
+  var AIP = {};
+  function aiCard(id, title, steps, text, open) {
+    AIP[id] = text;
+    return '<div class="card"><details' + (open ? ' open' : '') + '><summary><b>' + title + '</b></summary>'
+      + '<ol class="small" style="padding-left:22px;margin:8px 0">' + steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>'
+      + '<textarea readonly class="aip" id="aip-' + id + '" style="min-height:120px;font-size:13px">' + esc(text) + '</textarea>'
+      + '<button class="btn" data-ai="' + id + '" style="margin-top:8px;width:100%">Copy the prompt</button></details></div>';
   }
-  function ltCheck(sec) {
-    var t = (sec.text || '').trim(), box = $('#ltres');
-    if (!box) return;
-    if (!t) { box.innerHTML = '<p class="small mute" style="margin:0">No text to check.</p>'; return; }
-    if (sec.lt && sec.lt.text === t) return ltShow(sec);
-    box.innerHTML = '<p class="small mute" style="margin:0">Checking your grammar…</p>';
-    fetch('https://api.languagetool.org/v2/check', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'language=en-GB&text=' + encodeURIComponent(t) })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (d) {
-        var ms = (d.matches || []).filter(function (m) { return LT_SKIP.indexOf(m.rule && m.rule.category && m.rule.category.id) < 0; });
-        sec.lt = { text: t, ms: ms.map(function (m) { return { o: m.offset, l: m.length, msg: m.message, fix: (m.replacements || []).slice(0, 2).map(function (x) { return x.value; }) }; }) };
-        if (T && T.wsec === sec) ltShow(sec);
-      })
-      .catch(function () {
-        var b = $('#ltres');
-        if (b && T && T.wsec === sec) b.innerHTML = '<p class="small" style="margin:0">The grammar check isn\'t working right now (no internet, or too many students at once). <a class="link" data-go="ltretry">Try again</a> in a minute, or count your mistakes yourself and choose the grammar mark below.</p>';
-      });
+  function aiCopy(id, el) {
+    var t = AIP[id], ta = $('#aip-' + id);
+    function ok() { el.textContent = 'Copied ✓ Now paste it into the AI'; }
+    function old() { if (ta) { ta.focus(); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { el.textContent = 'Select the text and copy it'; } } }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
   }
-  function ltShow(sec) {
-    var box = $('#ltres'); if (!box) return;
-    var t = sec.lt.text, ms = sec.lt.ms, n = ms.length, g = gramMark(n), out = '', pos = 0;
-    ms.forEach(function (m, i) { if (m.o < pos) return; out += esc(t.slice(pos, m.o)) + '<mark>' + esc(t.slice(m.o, m.o + m.l)) + '<sup>' + (i + 1) + '</sup></mark>'; pos = m.o + m.l; });
-    out += esc(t.slice(pos));
-    box.innerHTML = '<p style="margin:0 0 6px"><b>' + n + ' possible mistake' + (n === 1 ? '' : 's') + '</b> → grammar mark <b>' + g + '</b></p>'
-      + (n ? '<div class="script" style="white-space:pre-wrap;line-height:1.9">' + out + '</div><ol class="small" style="padding-left:22px;margin:8px 0 0">'
-        + ms.map(function (m) { return '<li>' + esc(m.msg) + (m.fix.length ? ' <b>→ ' + esc(m.fix.join(' / ')) + '</b>' : '') + '</li>'; }).join('') + '</ol>'
-        : '<p class="small mute" style="margin:0">No mistakes found. Well done!</p>')
-      + '<p class="small mute" style="margin:8px 0 0">Checked by LanguageTool. It can miss mistakes or mark a correct sentence, so read the list. You can change the mark below.</p>';
-    sec.gramSug = g;
-    if (!sec.gramSet) sec.marks.gram = g;
-    refreshCrit(sec);
+  function critLines(list) { return list.map(function (c, i) { return (i + 1) + '. ' + c[1] + ': ' + c[2]; }).join('\n'); }
+  function writingPrompt(sec) {
+    var w = sec.w, t = (sec.text || '').trim();
+    return 'You are an English examiner. Mark my writing for the ' + lvlName() + ' level final exam. Be fair and strict, like a real examiner.\n\n'
+      + 'The task: ' + w.t + ' Write ' + (L.writingLabel || L.writingWords) + ' words. Say:\n' + w.b.map(function (x) { return '- ' + x; }).join('\n') + '\n\n'
+      + 'Give a mark from 0 to 5 for each of these 5 things:\n' + critLines(WCRIT) + '\n\n'
+      + 'Answer like this, in simple English for a ' + L.name + ' student:\n'
+      + '1. A table: each of the 5 things, the mark, and one short reason.\n'
+      + '2. The total out of 25 and the percentage. The pass mark is ' + L.pass + '%.\n'
+      + '3. All my mistakes: my words → the correct words → a short, simple rule.\n'
+      + '4. Three things to do better next time.\n'
+      + '5. My text with the mistakes corrected. Keep my ideas and my level. Do not make it much harder.\n\n'
+      + 'My text (' + words(t) + ' words):\n"""\n' + (t || '(empty)') + '\n"""';
+  }
+  function speakPrompt(n, body) {
+    return 'You are my English speaking examiner for the ' + lvlName() + ' level final exam. We are using voice mode. Speak slowly and clearly, in simple English for my level.\n\n'
+      + 'This is Speaking Part ' + n + '. ' + body + '\n\n'
+      + 'Rules:\n- Ask one question at a time, then wait for my answer.\n- Do not correct me or give marks during the test.\n'
+      + '- If I don\'t understand, say it again once, then say it in easier words.\n- If my answer is very short, ask "Why?" or "Can you tell me more?" one time.\n\n'
+      + 'When the test is finished, mark me from 0 to 5 for each of these:\n' + critLines(SCRIT) + '\n'
+      + 'Then tell me: the total out of 15 and the percentage (the pass mark is ' + L.pass + '%), my main mistakes (what I said → the correct way, 5 at most), and 3 tips for next time. '
+      + 'You hear me through speech recognition, so do not take off marks for small sounds you are not sure about.\n\n'
+      + 'Start now: say "Hello! Are you ready? Let\'s start." and ask the first question.';
+  }
+  var SP_STEPS = ['Copy the prompt.', 'Open ChatGPT, Gemini, Claude or another AI app and paste it.', 'Turn on <b>voice mode</b> and do the test out loud.', 'At the end it gives you marks. Put them in <b>Mark my speaking</b> to save them.'];
+  function spAiQs(n, qs) { return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, 'Ask me these questions, in this order:\n' + qs.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n'))); }
+  function spAiTalk(n, task) {
+    var b = 'Read me the task: "' + task.say + '"\nMy pictures show: ' + task.scene.map(function (x) { return x[1]; }).join(', ') + '. (I can see them on my screen.)\n'
+      + (/together/i.test(task.say) ? 'This is a pair task, so you are also my partner. Talk with me for about ' + fmtSec(task.time) + ': give your own short ideas, ask what I think, and let me speak more than you. Do not decide everything for me.'
+        : 'Then let me talk for about ' + fmtSec(task.time) + '. Do not interrupt me.')
+      + (task.follow ? '\nAfter that, ask me these questions one by one:\n' + task.follow.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n') : '');
+    return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, b));
+  }
+  function spAiInfo(set) {
+    var a = set.a, b = set.b, ka = Object.keys(a.info), kb = Object.keys(b.info);
+    var body = 'It is a question-and-answer task: ' + set.title + '.\n'
+      + 'Step 1: I ask you questions. You know about ' + a.who + ': ' + ka.map(function (k) { return k + ' = ' + a.info[k]; }).join('; ') + '. I will ask about: ' + ka.join(', ') + '. Answer with short answers. If my question has a mistake, still answer, but remember the mistake for the end.\n'
+      + 'Step 2: you ask me about ' + b.who + '. I have the information on my screen. Ask these questions one by one:\n' + kb.map(function (k, i) { return (i + 1) + '. ' + set.askB[k]; }).join('\n') + '\n'
+      + 'Start with step 1: tell me to ask my first question.';
+    return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(2, body).replace('and ask the first question.', 'and tell me to ask my first question.'));
   }
 
   // ---------- weak points ----------
@@ -750,7 +771,7 @@
 
   // ---------- events ----------
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-sp2],[data-tkq],[data-tks],[data-mk]');
+    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-sp2],[data-tkq],[data-tks],[data-mk],[data-ai]');
     if (!el || el.disabled) return;
     var go = el.getAttribute('data-go');
     if (el.hasAttribute('data-pick')) {
@@ -773,9 +794,10 @@
     if (el.hasAttribute('data-review')) return review(+el.getAttribute('data-review'));
     if (el.hasAttribute('data-drill')) return drill(el.getAttribute('data-drill'));
     if (el.hasAttribute('data-sp2')) return sp2Pick(el.getAttribute('data-sp2'));
+    if (el.hasAttribute('data-ai')) return aiCopy(el.getAttribute('data-ai'), el);
     if (el.hasAttribute('data-mk')) {
       var mp = el.getAttribute('data-mk').split(':'), mm = mp[0] === 'w' ? T.wsec.marks : SPM.marks;
-      mm[mp[1]] = +mp[2]; if (mp[0] === 'w' && mp[1] === 'gram') T.wsec.gramSet = true;
+      mm[mp[1]] = +mp[2];
       $$('[data-mk^="' + mp[0] + ':' + mp[1] + ':"]').forEach(function (b) { b.classList.toggle('sel', b === el); });
       var te = $(mp[0] === 'w' ? '#wtot' : '#stot'); if (te) te.innerHTML = mp[0] === 'w' ? totHtml(WCRIT, mm) : totHtml(SCRIT, mm);
       return;
@@ -796,7 +818,7 @@
       case 'copy': return copyReport();
       case 'writing': return writingPractice();
       case 'wdone': return wDone(false);
-      case 'wagain': var w = T.sections[0]; w.text = ''; w.ticks = []; w.marks = null; w.lt = null; w.gramSug = null; w.gramSet = false; w.saved = false; return writingScreen(w);
+      case 'wagain': var w = T.sections[0]; w.text = ''; w.ticks = []; w.marks = null; w.saved = false; return writingScreen(w);
       case 'sp1': return sp1(1);
       case 'sp1say': return sp1Say();
       case 'sp1show': T.sp.show = true; var qe = $('#sp1q'); if (qe) qe.textContent = T.sp.qs[T.sp.i]; el.remove(); return;
@@ -811,7 +833,6 @@
       case 'sp2next': T.sp2.asked++; return sp2Render();
       case 'weak': return weak();
       case 'rec': return recToggle();
-      case 'ltretry': return ltCheck(T.wsec);
       case 'spmark': SPM = { marks: {} }; return spMark();
       case 'spnext': return spNext();
       case 'spmock': return spMock();
