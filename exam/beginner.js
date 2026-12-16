@@ -340,3 +340,20 @@ window.LEVEL = {
     { q: "Which number is 'thirteen'?", opts: ["30","13","33"], a: 1, tag: "spelling" }
   ]
 };
+
+(function (L) {
+  var l = L.listening, r = L.reading;
+  L.writingWords = 40;
+  L.parts = {
+    l1: { sec: 'listening', type: 'dlgs-mcq', name: 'Listening 1', short: 'Where are they?', instr: 'Listen to the dialogues. Where are these people? Choose the correct answer.', src: l.s1, n: 5, q: 'Where are these people?' },
+    l2: { sec: 'listening', type: 'dlgs-pic', name: 'Listening 2', short: 'Choose the picture', instr: 'Listen and choose the correct picture.', src: l.s2, n: 5 },
+    l3: { sec: 'listening', type: 'form', name: 'Listening 3', short: 'Write words or numbers', instr: 'Listen and write no more than two words or numbers.', src: l.s3 },
+    l4: { sec: 'listening', type: 'match', name: 'Listening 4', short: 'Match the people', instr: "Listen and choose the correct letter. There are some letters you don't need.", src: l.s4 },
+    r1: { sec: 'reading', type: 'text-tf', name: 'Reading 1', short: 'True or False', instr: 'Read the text. Choose True or False.', src: r.p1 },
+    r2: { sec: 'reading', type: 'text-gap', name: 'Reading 2', short: 'One word from the text', instr: 'Read the text again. Complete the sentences with ONE word from the text.', src: r.p2 },
+    r3: { sec: 'reading', type: 'replies', name: 'Reading 3', short: 'Choose the best answer', instr: 'Read the sentences and choose the best answer.', src: r.p3, n: 6, who: 'Peter' },
+    r4: { sec: 'reading', type: 'story-box', name: 'Reading 4', short: 'Words from the box', instr: 'Read the story and choose a word from the box.', src: r.p4 }
+  };
+  L.mock = { listening: ['l1', 'l2', 'l3', 'l4'], reading: ['r1', 'r2', 'r3', 'r4'] };
+  L.drillPart = { detail: 'r1', spelling: 'l3', story: 'r4' };
+})(window.LEVEL);

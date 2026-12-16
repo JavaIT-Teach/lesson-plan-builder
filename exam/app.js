@@ -66,49 +66,50 @@
   }
 
   // ---------- building tasks ----------
-  function mcq(prompt, opts, a, tag, extra) {
-    var order = shuffle(opts.map(function (_, i) { return i; }));
+  function mcq(prompt, opts, a, tag, extra, keep) {
+    var order = opts.map(function (_, i) { return i; }); if (!keep) order = shuffle(order);
     var it = { id: uid(), kind: 'mcq', q: prompt, opts: order.map(function (i) { return opts[i]; }), a: order.indexOf(a), tag: tag };
-    for (var k in extra) it[k] = extra[k];
+    for (var k in extra || {}) it[k] = extra[k];
     return it;
   }
-  var INSTR = {
-    l1: 'Listen to the dialogues. Where are these people? Choose the correct answer.',
-    l2: 'Listen and choose the correct picture.',
-    l3: 'Listen and write no more than two words or numbers.',
-    l4: 'Listen and choose the correct letter. There are some letters you don\'t need.',
-    r1: 'Read the text. Choose True or False.',
-    r2: 'Read the text again. Complete the sentences with ONE word from the text.',
-    r3: 'Read the sentences and choose the best answer.',
-    r4: 'Read the story and choose a word from the box.',
-    g: 'Choose the correct answer.'
-  };
-  var NAMES = {
-    l1: 'Listening 1 · Where are they?', l2: 'Listening 2 · Choose the picture', l3: 'Listening 3 · Write words or numbers', l4: 'Listening 4 · Match the people',
-    r1: 'Reading 1 · True or False', r2: 'Reading 2 · One word from the text', r3: 'Reading 3 · Choose the best answer', r4: 'Reading 4 · Words from the box',
-    g: 'Grammar check'
-  };
-  function block(type, n) {
-    var b = { id: uid(), type: type, instr: INSTR[type], items: [] }, src;
-    var Ls = L.listening, R = L.reading;
-    if (type === 'l1') b.items = pick(Ls.s1, n || 5).map(function (x) { var it = mcq('Where are these people?', x.opts, x.a, x.tag, { dlg: x.dlg }); regAudio(it.id, x.dlg); return it; });
-    if (type === 'l2') b.items = pick(Ls.s2, n || 5).map(function (x) { var it = mcq(x.q, x.opts, x.a, x.tag, { dlg: x.dlg }); it.kind = 'pic'; regAudio(it.id, x.dlg); return it; });
-    if (type === 'l3') {
-      src = one(Ls.s3); b.title = src.title; b.intro = src.intro; regAudio(b.id, src.dlg); b.audio = b.id;
+  // Every level file declares its parts: { key: { sec, type, name, short, instr, src, n, q, keep } }.
+  function part(key) { return key === 'g' ? { sec: 'reading', type: 'grammar', name: 'Grammar check', short: 'Units 1–20', instr: 'Choose the correct answer.' } : L.parts[key]; }
+  function partName(key) { var P = part(key); return P.name + ' · ' + P.short; }
+  function block(key, opt) {
+    var P = part(key), t = P.type, b = { id: uid(), key: key, type: t, instr: P.instr, items: [] }, src;
+    if (t === 'dlgs-mcq' || t === 'dlgs-pic') b.items = pick(P.src, P.n || 5).map(function (x) {
+      var it = mcq(x.q || P.q, x.opts, x.a, x.tag, { dlg: x.dlg }, P.keep); if (t === 'dlgs-pic') it.kind = 'pic'; regAudio(it.id, x.dlg); return it; });
+    if (t === 'form') {
+      src = one(P.src); b.title = src.title; b.intro = src.intro; regAudio(b.id, src.dlg); b.audio = b.id;
       b.items = src.fields.map(function (f) { return { id: uid(), kind: 'gap', q: f[0] + ': ' + f[1], accept: f[2], tag: src.tag }; });
     }
-    if (type === 'l4') {
-      src = one(Ls.s4); b.title = src.title; b.intro = src.instr; b.pics = src.pics; b.example = src.example; regAudio(b.id, src.dlg); b.audio = b.id;
+    if (t === 'match') {
+      src = one(P.src); b.title = src.title; b.intro = src.instr; b.pics = src.pics; b.example = src.example; regAudio(b.id, src.dlg); b.audio = b.id;
       b.items = src.items.map(function (p) { return { id: uid(), kind: 'let', q: p[0], a: p[1], tag: src.tag, choices: Object.keys(src.pics) }; });
     }
-    if (type === 'r1') { src = one(R.p1); b.title = src.title; b.text = src.text; b.items = src.qs.map(function (q) { return { id: uid(), kind: 'tf', q: q[0], a: q[1], tag: q[2] }; }); }
-    if (type === 'r2') { src = one(R.p2); b.title = src.title; b.text = src.text; b.items = src.qs.map(function (q) { return { id: uid(), kind: 'gap', q: q[0], accept: q[1], tag: src.tag }; }); }
-    if (type === 'r3') b.items = pick(R.p3, n || 6).map(function (x) { return mcq(x.q, x.opts, x.a, x.tag, { who: 'Peter' }); });
-    if (type === 'r4') {
-      src = one(R.p4); b.title = src.title; b.pics = src.pics; b.box = shuffle(src.box); b.story = src.text;
+    if (t === 'audio-tf' || t === 'audio-mcq') {
+      src = one(P.src); b.title = src.title; b.intro = src.intro; regAudio(b.id, src.dlg); b.audio = b.id;
+      b.items = src.qs.map(function (q) { return t === 'audio-tf' ? { id: uid(), kind: 'tf', q: q[0], a: q[1], tag: q[2] } : mcq(q.q, q.opts, q.a, q.tag, null, P.keep); });
+    }
+    if (t === 'text-tf' || t === 'text-gap' || t === 'text-mcq') {
+      src = one(P.src); b.title = src.title; b.text = src.text;
+      b.items = src.qs.map(function (q) {
+        if (t === 'text-tf') return { id: uid(), kind: 'tf', q: q[0], a: q[1], tag: q[2], ng: P.ng };
+        if (t === 'text-gap') return { id: uid(), kind: 'gap', q: q[0], accept: q[1], tag: q[2] || src.tag };
+        return mcq(q.q, q.opts, q.a, q.tag, null, P.keep);
+      });
+    }
+    if (t === 'signs') b.items = pick(P.src, P.n || 3).map(function (x) { return mcq(x.q || P.q || 'Choose the correct explanation.', x.opts, x.a, x.tag, { sign: x.sign }); });
+    if (t === 'replies') b.items = pick(P.src, P.n || 6).map(function (x) { return mcq(x.q, x.opts, x.a, x.tag, { who: P.who }); });
+    if (t === 'story-box') {
+      src = one(P.src); b.title = src.title; b.pics = src.pics; b.box = shuffle(src.box); b.story = src.text;
       b.items = src.answers.map(function (a) { return { id: uid(), kind: 'gap', q: '', accept: [norm(a)], show: a, tag: src.tag, inline: true }; });
     }
-    if (type === 'g') b.items = (n && n.items ? n.items : pick(L.grammar, 10)).map(function (x) { return mcq(x.q, x.opts, x.a, x.tag); });
+    if (t === 'cloze-mcq') {
+      src = one(P.src); b.title = src.title; b.cloze = src.text;
+      b.items = src.qs.map(function (q) { return mcq('', q.opts, q.a, q.tag, null, true); });
+    }
+    if (t === 'grammar') b.items = (opt && opt.items ? opt.items : pick(L.grammar, 10)).map(function (x) { return mcq(x.q, x.opts, x.a, x.tag); });
     return b;
   }
   function newTest(kind) { T = { kind: kind, audio: {}, ans: {}, sections: [], si: 0 }; return T; }
@@ -119,12 +120,13 @@
     if (it.kind === 'mcq' || it.kind === 'pic') {
       h += '<div><span class="qn">' + n + '</span>' + esc(it.q) + '</div>';
       if (it.dlg) h += '<div style="margin:6px 0">' + playBtn(it.id) + '</div>';
+      if (it.sign) h += '<div class="sign">' + esc(it.sign).replace(/\n/g, '<br>') + '</div>';
       if (it.who) h += '<div class="mute small" style="margin-top:4px">' + it.who + ':</div>';
       if (it.kind === 'mcq') h += '<div class="opts">' + it.opts.map(function (o, i) { return '<button class="opt" data-pick="' + it.id + '" data-v="' + i + '"><span class="l">' + LET(i) + '</span>' + esc(o) + '</button>'; }).join('') + '</div>';
       else h += '<div class="pics">' + it.opts.map(function (o, i) { return '<button class="pic" data-pick="' + it.id + '" data-v="' + i + '">' + esc(o) + '<small>' + LET(i) + '</small></button>'; }).join('') + '</div>';
       if (it.dlg) h += scriptHtml(it.id);
     } else if (it.kind === 'tf') {
-      h += '<div><span class="qn">' + n + '</span>' + esc(it.q) + '</div><div class="tf"><button class="opt" data-pick="' + it.id + '" data-v="1">True</button><button class="opt" data-pick="' + it.id + '" data-v="0">False</button></div>';
+      h += '<div><span class="qn">' + n + '</span>' + esc(it.q) + '</div><div class="tf"><button class="opt" data-pick="' + it.id + '" data-v="1">True</button><button class="opt" data-pick="' + it.id + '" data-v="0">False</button>' + (it.ng ? '<button class="opt" data-pick="' + it.id + '" data-v="2">Not given</button>' : '') + '</div>';
     } else if (it.kind === 'gap') {
       var parts = esc(it.q).split('___');
       h += '<div><span class="qn">' + n + '</span>' + parts[0] + '<input class="gap" data-gap="' + it.id + '" autocomplete="off" autocapitalize="off" spellcheck="false">' + (parts[1] || '') + '<span class="fix" data-fix="' + it.id + '"></span></div>';
@@ -138,13 +140,18 @@
     var h = '<div class="card"><h3>' + esc(b.instr) + '</h3>';
     if (b.intro) h += '<p class="mute" style="margin:0 0 8px">' + esc(b.intro) + '</p>';
     if (b.audio) h += '<div style="margin:6px 0 10px">' + playBtn(b.audio) + '</div>';
-    if (b.type === 'l4') {
+    if (b.type === 'match') {
       h += '<div class="letters">' + Object.keys(b.pics).map(function (k) { return '<div>' + b.pics[k] + '<b>' + k + '</b></div>'; }).join('') + '</div>';
       h += '<p class="small"><b>Example:</b> ' + esc(b.example[0]) + ' = ' + b.example[1] + '</p>';
     }
-    if (b.title && b.type !== 'r4') h += '<p style="margin:4px 0 8px"><b>' + esc(b.title) + '</b></p>';
+    if (b.title && b.type !== 'story-box') h += '<p style="margin:4px 0 8px"><b>' + esc(b.title) + '</b></p>';
     if (b.text) h += '<div class="text">' + b.text.map(function (p) { return '<p>' + (p[0] ? '<b>' + esc(p[0]) + ':</b> ' : '') + esc(p[1]) + '</p>'; }).join('') + '</div><hr style="border:0;border-top:1px solid var(--line)">';
-    if (b.type === 'r4') {
+    if (b.type === 'cloze-mcq') {
+      var cz = esc(b.cloze);
+      b.items.forEach(function (it, i) { cz = cz.replace('(' + (i + 1) + ')', '<b>(' + (start + i) + ') ……</b>'); });
+      h += '<div class="text"><p>' + cz + '</p></div><hr style="border:0;border-top:1px solid var(--line)">';
+    }
+    if (b.type === 'story-box') {
       h += '<div class="big-emoji" style="font-size:30px;letter-spacing:6px">' + esc(b.pics) + '</div><div class="box">' + b.box.map(esc).join(', ') + '</div>';
       h += '<p><b>' + esc(b.title) + '</b></p><div class="text"><p style="line-height:2.3">';
       var story = esc(b.story);
@@ -164,14 +171,15 @@
     var v = T.ans[it.id];
     if (v == null || v === '') return false;
     if (it.kind === 'mcq' || it.kind === 'pic') return Number(v) === it.a;
-    if (it.kind === 'tf') return v === (it.a ? '1' : '0');
+    if (it.kind === 'tf') return v === tfv(it);
     if (it.kind === 'gap') return it.accept.map(norm).indexOf(norm(v)) >= 0;
     if (it.kind === 'let') return v === it.a;
     return false;
   }
+  function tfv(it) { return it.a === 'ng' ? '2' : it.a ? '1' : '0'; }
   function rightText(it) {
     if (it.kind === 'mcq' || it.kind === 'pic') return LET(it.a) + ' · ' + it.opts[it.a];
-    if (it.kind === 'tf') return it.a ? 'True' : 'False';
+    if (it.kind === 'tf') return { '1': 'True', '0': 'False', '2': 'Not given' }[tfv(it)];
     if (it.kind === 'gap') return it.show || it.accept[0];
     if (it.kind === 'let') return it.a;
   }
@@ -190,7 +198,7 @@
       if (it.kind === 'mcq' || it.kind === 'pic' || it.kind === 'tf') {
         $$('[data-pick="' + it.id + '"]').forEach(function (el) {
           var mine = el.getAttribute('data-v') === String(v);
-          var corr = it.kind === 'tf' ? el.getAttribute('data-v') === (it.a ? '1' : '0') : Number(el.getAttribute('data-v')) === it.a;
+          var corr = it.kind === 'tf' ? el.getAttribute('data-v') === tfv(it) : Number(el.getAttribute('data-v')) === it.a;
           if (corr) el.classList.add('ok'); else if (mine) el.classList.add('bad');
           el.disabled = true;
         });
@@ -222,15 +230,16 @@
     var h = '<h1>Final Exam Practice</h1><div class="mute">' + esc(L.name) + ' · everything you learned in Units 1–20</div>';
     h += '<div class="card"><div class="row"><label for="nm"><b>Your name</b></label><input id="nm" value="' + esc(S.name || '') + '" placeholder="Name Surname" style="flex:1;min-width:160px;border:1px solid var(--line);border-radius:10px;padding:9px 12px"></div></div>';
     h += '<div class="card"><h2>The exam</h2><div class="small">'
-      + '<b>Day 1, in the app (80 min):</b> Listening ' + L.time.listening + ' min (20 questions) · Reading ' + L.time.reading + ' min (22 questions) · Writing ' + L.time.writing + ' min (40 words).<br>'
+      + '<b>Day 1, in the app (80 min):</b> Listening ' + L.time.listening + ' min (' + count('listening') + ' questions) · Reading ' + L.time.reading + ' min (' + count('reading') + ' questions) · Writing ' + L.time.writing + ' min (' + L.writingWords + ' words).<br>'
       + '<b>Day 2:</b> Speaking in pairs, 3–5 minutes each.<br><b>Pass mark:</b> ' + L.pass + '%. Each part is 25%.</div>'
       + '<div style="margin-top:12px"><button class="btn big" data-go="mockintro">Start a mock exam (80 min)</button></div>'
       + (last ? '<p class="small mute" style="margin:8px 0 0">Last mock: Listening ' + last.l + ', Reading ' + last.rd + ' · ' + last.d + '</p>' : '') + '</div>';
     h += '<div class="card"><h2>Practise one part</h2><div class="grid">'
-      + ['l1', 'l2', 'l3', 'l4', 'r1', 'r2', 'r3', 'r4'].map(function (k) { var p = NAMES[k].split(' · '); return '<button class="tile" data-prac="' + k + '"><b>' + p[0] + '</b><span>' + p[1] + '</span></button>'; }).join('')
-      + '<button class="tile" data-go="writing"><b>Writing</b><span>40 words, 3 points</span></button>'
-      + '<button class="tile" data-go="sp1"><b>Speaking 1</b><span>Questions about you</span></button>'
-      + '<button class="tile" data-go="sp2"><b>Speaking 2</b><span>Ask and answer</span></button>'
+      + Object.keys(L.parts).map(function (k) { var p = partName(k).split(' · '); return '<button class="tile" data-prac="' + k + '"><b>' + p[0] + '</b><span>' + p[1] + '</span></button>'; }).join('')
+      + '<button class="tile" data-go="writing"><b>Writing</b><span>' + L.writingWords + ' words, ' + L.writing[0].b.length + ' points</span></button>'
+      + '<button class="tile" data-go="sp1"><b>Speaking 1</b><span>' + esc(L.speaking.p1name || 'Questions about you') + '</span></button>'
+      + '<button class="tile" data-go="sp2"><b>Speaking 2</b><span>' + esc(L.speaking.p2name || 'Ask and answer') + '</span></button>'
+      + (L.speaking.p3 ? '<button class="tile" data-go="sp3"><b>Speaking 3</b><span>' + esc(L.speaking.p3name) + '</span></button>' : '')
       + '<button class="tile" data-prac="g"><b>Grammar check</b><span>Units 1–20</span></button>'
       + '</div></div>';
     h += '<div class="card"><button class="btn big ghost" data-go="weak">My weak points</button></div>';
@@ -242,9 +251,9 @@
   function mockIntro() {
     screen(topBar('Mock exam', '<button class="btn ghost" data-go="home" style="padding:6px 12px">Back</button>')
       + '<div class="card"><h2>Like the real exam</h2><ul class="small" style="padding-left:18px;margin:0">'
-      + '<li><b>Listening</b>: ' + L.time.listening + ' minutes, 20 questions. You can play each recording <b>2 times</b>.</li>'
-      + '<li><b>Reading</b>: ' + L.time.reading + ' minutes, 22 questions.</li>'
-      + '<li><b>Writing</b>: ' + L.time.writing + ' minutes, 40 words.</li>'
+      + '<li><b>Listening</b>: ' + L.time.listening + ' minutes, ' + count('listening') + ' questions. You can play each recording <b>2 times</b>.</li>'
+      + '<li><b>Reading</b>: ' + L.time.reading + ' minutes, ' + count('reading') + ' questions.</li>'
+      + '<li><b>Writing</b>: ' + L.time.writing + ' minutes, ' + L.writingWords + ' words.</li>'
       + '<li>When time ends, the part closes. You can\'t go back to a finished part.</li>'
       + '<li>At the end you see your scores, the right answers and your weak points.</li></ul>'
       + '<p class="small mute">Use headphones. Turn the sound up.</p>'
@@ -254,8 +263,8 @@
   function mockStart() {
     newTest('mock');
     T.sections = [
-      { sec: 'listening', title: 'Listening', min: L.time.listening, blocks: [block('l1', 5), block('l2', 5), block('l3'), block('l4')] },
-      { sec: 'reading', title: 'Reading', min: L.time.reading, blocks: [block('r1'), block('r2'), block('r3', 6), block('r4')] },
+      { sec: 'listening', title: 'Listening', min: L.time.listening, blocks: L.mock.listening.map(function (k) { return block(k); }) },
+      { sec: 'reading', title: 'Reading', min: L.time.reading, blocks: L.mock.reading.map(function (k) { return block(k); }) },
       { sec: 'writing', title: 'Writing', min: L.time.writing, w: one(L.writing) }
     ];
     T.si = 0; runSection();
@@ -296,10 +305,13 @@
     if (T.si < T.sections.length) runSection(); else mockResults();
   }
 
+  function count(sec) {
+    return L.mock[sec].reduce(function (n, k) { var P = L.parts[k]; if (P.n) return n + P.n; var s0 = P.src[0]; return n + (s0.qs || s0.fields || s0.items || s0.answers).length; }, 0);
+  }
   function practice(type, opt) {
     newTest('practice');
     var b = block(type, opt);
-    T.sections = [{ sec: type[0] === 'l' ? 'listening' : 'reading', title: (opt && opt.title) || NAMES[type], blocks: [b] }];
+    T.sections = [{ sec: part(type).sec, title: (opt && opt.title) || partName(type), blocks: [b] }];
     T.again = function () { practice(type, opt); };
     runSection();
   }
@@ -356,18 +368,19 @@
   }
 
   // ---------- writing ----------
+  function minW() { return Math.round(L.writingWords * 0.9); }
   function words(t) { return (t.trim().match(/[A-Za-z0-9'’]+/g) || []).length; }
   function writingScreen(sec) {
     var w = sec.w;
     var h = topBar((T.kind === 'mock' ? 'Mock · ' : '') + 'Writing', T.kind === 'mock' ? '<span class="timer" id="tm"></span>' : '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
-    h += '<div class="card"><h3>' + esc(w.t) + ' Write 40 words. Say:</h3><ul style="margin:4px 0 10px;padding-left:20px">' + w.b.map(function (x) { return '<li><b>' + esc(x) + '</b></li>'; }).join('') + '</ul>'
-      + '<textarea id="wtxt" placeholder="Write here...">' + esc(sec.text || '') + '</textarea><div class="row small" style="justify-content:space-between;margin-top:6px"><span id="wc"></span><span class="mute">Aim: 40–50 words</span></div>'
+    h += '<div class="card"><h3>' + esc(w.t) + ' Write ' + (L.writingLabel || L.writingWords) + ' words. Say:</h3><ul style="margin:4px 0 10px;padding-left:20px">' + w.b.map(function (x) { return '<li><b>' + esc(x) + '</b></li>'; }).join('') + '</ul>'
+      + '<textarea id="wtxt" placeholder="Write here...">' + esc(sec.text || '') + '</textarea><div class="row small" style="justify-content:space-between;margin-top:6px"><span id="wc"></span><span class="mute">Aim: ' + L.writingWords + '–' + Math.round(L.writingWords * 1.25) + ' words</span></div>'
       + '<div style="margin-top:10px"><b class="small">Tick what you wrote about:</b>' + w.b.map(function (x, i) { return '<label class="check"><input type="checkbox" data-bul="' + i + '"' + (sec.ticks && sec.ticks[i] ? ' checked' : '') + '> ' + esc(x) + '</label>'; }).join('') + '</div></div>';
     if (T.kind !== 'mock') h += '<div class="card small"><label>Topic: <select id="wtopic" style="max-width:100%">' + L.writing.map(function (x, i) { return '<option value="' + i + '"' + (x === w ? ' selected' : '') + '>' + esc(x.t) + '</option>'; }).join('') + '</select></label></div>';
     h += '<div class="foot"><div class="in"><button class="btn" data-go="wdone">' + (T.kind === 'mock' ? 'Finish writing' : 'Check my writing') + '</button></div></div>';
     screen(h);
     var ta = $('#wtxt'), wc = $('#wc');
-    function upd() { sec.text = ta.value; var n = words(ta.value); wc.innerHTML = 'Words: <b style="color:' + (n >= 35 ? 'var(--ok)' : 'var(--ink)') + '">' + n + '</b> / 40'; }
+    function upd() { sec.text = ta.value; var n = words(ta.value); wc.innerHTML = 'Words: <b style="color:' + (n >= minW() ? 'var(--ok)' : 'var(--ink)') + '">' + n + '</b> / ' + (L.writingLabel || L.writingWords); }
     ta.addEventListener('input', upd); upd();
     sec.ticks = sec.ticks || [];
     $$('[data-bul]').forEach(function (c) { c.addEventListener('change', function () { sec.ticks[+c.getAttribute('data-bul')] = c.checked; }); });
@@ -378,7 +391,7 @@
     var sec = T.sections[T.si];
     sec.words = words(sec.text || '');
     if (T.kind === 'mock') {
-      if (!timeUp && sec.words < 35 && !confirm('You have ' + sec.words + ' words. The task asks for 40. Finish anyway?')) return;
+      if (!timeUp && sec.words < minW() && !confirm('You have ' + sec.words + ' words. The task asks for ' + L.writingWords + '. Finish anyway?')) return;
       return finishSection(timeUp);
     }
     writingCheck(sec, false);
@@ -391,8 +404,8 @@
     var endOk = /[.!?]$/.test(t);
     var ticks = sec.ticks || [];
     var checks = [
-      [n >= 35, n + ' words' + (n >= 35 ? '' : ' (write at least 35–40)')],
-      [w.b.every(function (_, i) { return ticks[i]; }), 'All 3 points: ' + w.b.map(function (x, i) { return (ticks[i] ? '✓ ' : '✗ ') + x; }).join(' · ')],
+      [n >= minW(), n + ' words' + (n >= minW() ? '' : ' (write at least ' + L.writingWords + ')')],
+      [w.b.every(function (_, i) { return ticks[i]; }), 'All ' + w.b.length + ' points: ' + w.b.map(function (x, i) { return (ticks[i] ? '✓ ' : '✗ ') + x; }).join(' · ')],
       [noCap === 0, noCap ? noCap + ' sentence(s) start with a small letter' : 'Sentences start with a capital letter'],
       [lowI === 0, lowI ? 'Write "I" as a capital letter (' + lowI + ' time(s))' : '"I" is always capital'],
       [endOk, endOk ? 'Ends with a full stop' : 'Finish with a full stop ( . )']
@@ -400,7 +413,7 @@
     var h = topBar('Writing check', '<button class="btn ghost" data-go="' + (fromResults ? 'results' : 'home') + '" style="padding:6px 12px">' + (fromResults ? 'Back' : 'Home') + '</button>');
     h += '<div class="card"><h3>' + esc(w.t) + '</h3><div class="script" style="white-space:pre-wrap">' + (esc(t) || '<i>No text</i>') + '</div></div>';
     h += '<div class="card"><h3>Quick check</h3>' + checks.map(function (c) { return '<div class="check"><span style="color:' + (c[0] ? 'var(--ok)' : 'var(--bad)') + ';font-weight:700">' + (c[0] ? '✓' : '✗') + '</span><span>' + esc(c[1]) + '</span></div>'; }).join('')
-      + '<p class="small mute" style="margin-bottom:0">The teacher marks 5 things (0–5 each): the task (3 points), organisation, grammar, vocabulary, linking words (and, but, because, then). 1–2 mistakes is a top mark. 6 or more is a low mark.</p></div>';
+      + '<p class="small mute" style="margin-bottom:0">The teacher marks 5 things (0–5 each): the task (all ' + w.b.length + ' points), organisation, grammar, vocabulary, linking words (' + esc(L.writingLink || 'and, but, because, then') + '). 1–2 mistakes is a top mark. 6 or more is a low mark.</p></div>';
     h += '<div class="card"><h3>Example answer</h3><div class="script" style="white-space:pre-wrap">' + esc(w.m) + '</div><p class="small mute" style="margin-bottom:0">' + words(w.m) + ' words. Look: one sentence for each point, plus and / because.</p></div>';
     if (!fromResults) h += '<div class="foot"><div class="in"><button class="btn ghost" data-go="writing">New topic</button><button class="btn" data-go="wagain">Try again</button></div></div>';
     if (!fromResults) { S.log = (S.log || []).concat([{ k: 'Writing', r: checks.filter(function (c) { return c[0]; }).length, t: 5, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save(); }
@@ -423,7 +436,7 @@
       + '<p id="sp1q" style="font-size:20px;font-weight:700;min-height:30px;margin:14px 0 6px">' + (s.show ? esc(q) : '') + '</p>'
       + (s.show ? '' : '<a class="link small" data-go="sp1show">Show the question</a>')
       + '<div style="margin-top:14px">' + bar(0) + '<div class="small mute" id="sp1t">Answer in 20 seconds</div></div></div>'
-      + '<div class="card small"><b>Tips:</b> Answer in a full sentence. Add one more thing: <i>"I get up at nine. Then I have breakfast with my family."</i> If you don\'t understand, say <i>"Sorry, can you say that again?"</i></div>'
+      + '<div class="card small"><b>Tips:</b> ' + (L.speaking.p1tip || 'Answer in a full sentence. Add one more thing: <i>"I get up at nine. Then I have breakfast with my family."</i>') + ' If you don\'t understand, say <i>"Sorry, can you say that again?"</i></div>'
       + '<div class="foot"><div class="in"><button class="btn" data-go="sp1next">' + (s.i < s.qs.length - 1 ? 'Next question' : 'Finish') + '</button></div></div>';
     screen(h);
     if (auto) sp1Say();
@@ -442,7 +455,41 @@
     });
   }
 
+  // talk task: pictures or a photo, speak for N seconds, then examiner questions
+  function talk(n) {
+    newTest('practice');
+    var list = L.speaking['p' + n], last = T0[n];
+    var pool = list.length > 1 ? list.filter(function (x) { return x !== last; }) : list;
+    var task = one(pool); T0[n] = task;
+    T.tk = { n: n, task: task };
+    var h = topBar('Speaking ' + n + ' · ' + L.speaking['p' + n + 'name'], '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
+    h += '<div class="card"><h3>' + esc(task.title) + '</h3><p style="margin:0 0 8px">' + esc(task.say) + '</p><button class="play" data-go="tksay">▶ Listen to the examiner</button>'
+      + '<div class="scene">' + task.scene.map(function (x) { return '<div>' + x[0] + '<small>' + esc(x[1]) + '</small></div>'; }).join('') + '</div>'
+      + '<div style="margin-top:6px">' + bar(0) + '<div class="small mute" id="tkt">Talk for about ' + fmtSec(task.time) + '</div></div>'
+      + '<button class="btn" data-go="tkgo" style="margin-top:8px;width:100%">Start talking</button></div>';
+    if (task.backups) h += '<div class="card small"><b>If you stop, talk about:</b><ul style="margin:4px 0 0;padding-left:20px">' + task.backups.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+    if (task.phrases) h += '<div class="card small"><b>Useful phrases</b><div>' + task.phrases.map(function (x) { return '<span class="phr">' + esc(x) + '</span>'; }).join('') + '</div></div>';
+    if (task.follow) h += '<div class="card"><h3>Then the examiner asks:</h3>' + task.follow.map(function (q, i) {
+      return '<div class="q"><button class="play" data-tkq="' + i + '" style="padding:6px 12px">▶ Question ' + (i + 1) + '</button> <a class="link small" data-tks="' + i + '">show</a><div id="tkq' + i + '" hidden style="margin-top:4px;font-weight:600">' + esc(q) + '</div></div>';
+    }).join('') + '<p class="small mute" style="margin-bottom:0">Answer each one in 2–3 sentences. Give a reason: <i>because…</i></p></div>';
+    if (task.model) h += '<div class="card"><details><summary><b>Example answer</b></summary><div class="script" style="white-space:pre-wrap;margin-top:8px">' + esc(task.model) + '</div></details></div>';
+    h += '<div class="foot"><div class="in"><button class="btn ghost" data-go="home">Home</button><button class="btn" data-go="sp' + n + '">New task</button></div></div>';
+    screen(h);
+  }
+  var T0 = {};
+  function fmtSec(s) { return s >= 60 ? (s / 60) + ' minute' + (s > 60 ? 's' : '') : s + ' seconds'; }
+  function tkGo() {
+    var task = T.tk.task, t0 = Date.now(), el = $('.bar i'), lab = $('#tkt');
+    stopTimer(); stopAudio();
+    timer = setInterval(function () {
+      var p = Math.min(100, (Date.now() - t0) / (task.time * 10));
+      if (el) el.style.width = p + '%';
+      if (lab) lab.textContent = p >= 100 ? 'Time! Now answer the examiner\'s questions.' : 'Talking... ' + Math.ceil(task.time - (Date.now() - t0) / 1000) + ' s';
+      if (p >= 100) stopTimer();
+    }, 250);
+  }
   function sp2() {
+    if (L.speaking.p2type === 'talk') return talk(2);
     newTest('practice');
     var set = one(L.speaking.p2);
     T.sp2 = { set: set, step: 1, got: {}, tries: {}, asked: 0 };
@@ -512,9 +559,10 @@
     screen(h);
   }
   function drillItems(tag) {
-    return L.grammar.filter(function (x) { return x.tag === tag; }).concat(L.reading.p3.filter(function (x) { return x.tag === tag; }));
+    var all = L.grammar.slice(); Object.keys(L.parts).forEach(function (k) { if (L.parts[k].type === 'replies') all = all.concat(L.parts[k].src); });
+    return all.filter(function (x) { return x.tag === tag; });
   }
-  var PART = { detail: 'r1', spelling: 'l3', story: 'r4' };
+  var PART = {};
   function drill(tag) {
     var items = drillItems(tag);
     if (!items.length) return PART[tag] ? practice(PART[tag]) : null;
@@ -523,7 +571,7 @@
 
   // ---------- events ----------
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-sp2]');
+    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-sp2],[data-tkq],[data-tks]');
     if (!el || el.disabled) return;
     var go = el.getAttribute('data-go');
     if (el.hasAttribute('data-pick')) {
@@ -546,6 +594,8 @@
     if (el.hasAttribute('data-review')) return review(+el.getAttribute('data-review'));
     if (el.hasAttribute('data-drill')) return drill(el.getAttribute('data-drill'));
     if (el.hasAttribute('data-sp2')) return sp2Pick(el.getAttribute('data-sp2'));
+    if (el.hasAttribute('data-tkq')) { stopTimer(); return say(T.tk.task.follow[+el.getAttribute('data-tkq')]); }
+    if (el.hasAttribute('data-tks')) { var qd = $('#tkq' + el.getAttribute('data-tks')); if (qd) qd.hidden = false; el.remove(); return; }
     switch (go) {
       case 'home': if (T && T.kind === 'mock' && !confirm('Leave the mock exam? Your answers will be lost.')) return; return home();
       case 'mockintro': return mockIntro();
@@ -563,6 +613,9 @@
       case 'sp1show': T.sp.show = true; var qe = $('#sp1q'); if (qe) qe.textContent = T.sp.qs[T.sp.i]; el.remove(); return;
       case 'sp1next': if (T.sp.i < T.sp.qs.length - 1) { T.sp.i++; T.sp.show = false; return sp1Render(true); } return home();
       case 'sp2': return sp2();
+      case 'sp3': return talk(3);
+      case 'tksay': stopTimer(); return say(T.tk.task.say);
+      case 'tkgo': return tkGo();
       case 'sp2step2': T.sp2.step = 2; T.sp2.asked = 0; return sp2Render();
       case 'sp2ask': var z = T.sp2, k = Object.keys(z.set.b.info)[z.asked]; return say(z.set.askB[k]);
       case 'sp2show': var z2 = T.sp2, k2 = Object.keys(z2.set.b.info)[z2.asked]; $('#sp2q').textContent = z2.set.askB[k2]; return;
@@ -591,6 +644,8 @@
   window.startApp = function () {
     if (L) return;
     L = window.LEVEL;
+    PART = L.drillPart || {};
+    document.title = 'Final Exam Practice · ' + L.name;
     KEY = 'examprep-' + L.id;
     S = load(); S.tags = S.tags || {}; S.log = S.log || [];
     home();
