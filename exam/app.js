@@ -296,12 +296,13 @@
   function home() {
     T = null;
     var last = (S.log || []).filter(function (x) { return x.k === 'Mock exam'; }).slice(-1)[0];
-    var h = '<h1>Final Exam Practice</h1><div class="row" style="justify-content:space-between"><span class="mute">' + esc(L.name) + ' · Units 1–20</span><a class="link small" data-go="level">Change level</a></div>';
+    var h = (window.langChips ? langChips() : '') + '<h1>Final Exam Practice</h1><div class="row" style="justify-content:space-between"><span class="mute">' + esc(L.name) + ' · Units 1–20</span><a class="link small" data-go="level">Change level</a></div>';
     h += '<div class="card"><div class="row"><label for="nm"><b>Your name</b></label><input id="nm" value="' + esc(S.name || '') + '" placeholder="Name Surname" style="flex:1;min-width:160px;border:1px solid var(--line);border-radius:10px;padding:9px 12px"></div></div>';
+    h += datesCard();
     h += '<div class="card"><h2>The exam</h2><div class="small">'
       + '<b>Day 1, in the app (80 min):</b> Listening ' + L.time.listening + ' min (' + count('listening') + ' questions) · Reading ' + L.time.reading + ' min (' + count('reading') + ' questions) · Writing ' + L.time.writing + ' min (' + (L.writingLabel || L.writingWords) + ' words).<br>'
       + '<b>Day 2:</b> Speaking in pairs, 3–5 minutes each.<br><b>Pass mark:</b> ' + L.pass + '%. Each part is 25%.</div>'
-      + '<div style="margin-top:12px"><button class="btn big" data-go="mockintro">Start a mock exam (80 min)</button></div>'
+      + '<div style="margin-top:12px"><button class="btn big" data-go="mockintro">Start a mock exam (80 min)</button><button class="btn big ghost" data-go="info" style="margin-top:8px">' + tx({ en: 'ℹ️ Exam info: format, marks, questions', uz: "ℹ️ Imtihon haqida: format, baholash, savollar", ru: 'ℹ️ Об экзамене: формат, оценки, вопросы' }) + '</button></div>'
       + (last ? '<p class="small mute" style="margin:8px 0 0">Last mock (' + last.d + '): Listening ' + last.l + ', Reading ' + last.rd + (last.w != null ? ', Writing ' + last.w + '%' : '') + (last.fin != null ? ', Speaking ' + last.s + '% · <b>Final ' + last.fin + '%</b>' : '') + '</p>' : '') + '</div>';
     h += '<div class="card"><h2>Practise one part</h2><div class="grid">'
       + Object.keys(L.parts).map(function (k) { var p = partName(k).split(' · '); return '<button class="tile" data-prac="' + k + '"><b>' + p[0] + '</b><span>' + p[1] + '</span></button>'; }).join('')
@@ -319,6 +320,81 @@
     if (!hasTTS) h += '<div class="note">This browser can\'t read the listening aloud. Open the link in Chrome or Safari.</div>';
     screen(h);
     $('#nm').addEventListener('input', function (e) { S.name = e.target.value.trim(); save(); });
+    $$('[data-grp]').forEach(function (sel) { sel.addEventListener('change', function () {
+      var g = myGroup(); g[sel.getAttribute('data-grp')] = sel.value;
+      try { localStorage.setItem('examprep-group', JSON.stringify(g)); } catch (e) {}
+      home();
+    }); });
+  }
+
+  // ---------- my exam dates ----------
+  function myGroup() { try { return JSON.parse(localStorage.getItem('examprep-group')) || {}; } catch (e) { return {}; } }
+  var LVN = { beginner: 'Beginner', elementary: 'Elementary', 'pre-intermediate': 'Pre-Intermediate', intermediate: 'Intermediate' };
+  var WD = { en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    uz: ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'],
+    ru: ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'] };
+  var MON = { en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+    ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'] };
+  function dayFmt(iso) {
+    var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), l = window.UI_LANG || 'en';
+    return d.getDate() + ' ' + MON[l][d.getMonth()] + ', ' + WD[l][d.getDay()];
+  }
+  function daysLeft(iso) {
+    var p = iso.split('-'), t = new Date(), a = new Date(t.getFullYear(), t.getMonth(), t.getDate()), b = new Date(+p[0], +p[1] - 1, +p[2]);
+    return Math.round((b - a) / 864e5);
+  }
+  function leftTxt(n) {
+    if (n < 0) return tx({ en: 'finished', uz: "o'tib ketdi", ru: 'прошёл' });
+    if (n === 0) return tx({ en: 'today!', uz: 'bugun!', ru: 'сегодня!' });
+    if (n === 1) return tx({ en: 'tomorrow', uz: 'ertaga', ru: 'завтра' });
+    return tx({ en: 'in ' + n + ' days', uz: n + ' kundan keyin', ru: 'через ' + n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'день' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'дня' : 'дней') });
+  }
+  function datesCard() {
+    var SC = window.SCHEDULE || [], g = myGroup();
+    var times = SC.filter(function (x) { return !g.days || x.days === g.days; }).map(function (x) { return x.time; })
+      .filter(function (t, i, a) { return a.indexOf(t) === i; }).sort();
+    function opt(v, lab, cur) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + lab + '</option>'; }
+    var h = '<div class="card noi18n" id="dates"><h2>📅 ' + tx({ en: 'My exam dates', uz: 'Imtihon sanalarim', ru: 'Мои даты экзамена' }) + '</h2>'
+      + '<div class="row small">'
+      + '<select data-grp="days" class="gsel">' + opt('', tx({ en: 'My lesson days…', uz: 'Dars kunlarim…', ru: 'Дни занятий…' }), g.days || '')
+      + opt('odd', tx({ en: 'Odd days: Mon, Wed, Fri', uz: 'Toq kunlar: Du, Chor, Ju', ru: 'Нечётные: Пн, Ср, Пт' }), g.days)
+      + opt('even', tx({ en: 'Even days: Tue, Thu, Sat', uz: 'Juft kunlar: Se, Pay, Sha', ru: 'Чётные: Вт, Чт, Сб' }), g.days) + '</select>'
+      + '<select data-grp="time" class="gsel">' + opt('', tx({ en: 'Lesson starts at…', uz: 'Dars boshlanadi…', ru: 'Начало урока…' }), g.time || '')
+      + times.map(function (t) { return opt(t, t, g.time); }).join('') + '</select></div>';
+    var m = SC.filter(function (x) { return x.days === g.days && x.time === g.time; })[0];
+    if (g.days && g.time && !m) h += '<p class="small" style="margin:10px 0 0">' + tx({ en: 'No exam found for this group. Ask your teacher.', uz: "Bu guruh uchun imtihon topilmadi. O'qituvchingizdan so'rang.", ru: 'Экзамен для этой группы не найден. Спросите учителя.' }) + '</p>';
+    if (m) {
+      var n1 = daysLeft(m.final), n2 = daysLeft(m.speaking);
+      h += '<div class="small" style="margin-top:10px">' + tx({ en: 'Group', uz: 'Guruh', ru: 'Группа' }) + ' <b>#' + m.group + '</b> · ' + LVN[m.level] + '</div>'
+        + '<div class="rchk"><span>📝</span><div><b>' + tx({ en: 'Day 1: Listening, Reading, Writing', uz: "1-kun: Tinglash, O'qish, Yozish", ru: 'День 1: Аудирование, Чтение, Письмо' }) + '</b><br>' + dayFmt(m.final) + ' · <b>' + leftTxt(n1) + '</b></div></div>'
+        + '<div class="rchk"><span>🗣️</span><div><b>' + tx({ en: 'Day 2: Speaking', uz: '2-kun: Gapirish', ru: 'День 2: Говорение' }) + '</b><br>' + dayFmt(m.speaking) + ' · <b>' + leftTxt(n2) + '</b></div></div>';
+      if (m.level !== L.id) h += '<div class="note">' + tx({ en: 'This group is ' + LVN[m.level] + ', but the app is set to ' + L.name + '. Check your days and time, or change the level.', uz: 'Bu guruh ' + LVN[m.level] + ', lekin ilovada ' + L.name + ' tanlangan. Kun va vaqtni tekshiring yoki darajani almashtiring.', ru: 'Эта группа — ' + LVN[m.level] + ', а в приложении выбран ' + L.name + '. Проверьте дни и время или смените уровень.' }) + '</div>';
+      else if (n1 >= 0) h += '<p class="small mute" style="margin:8px 0 0">' + tx({ en: 'Dates from the school schedule. If your teacher says a different date, trust your teacher.', uz: "Sanalar maktab jadvalidan olingan. O'qituvchingiz boshqa sana aytsa, o'qituvchingizga ishoning.", ru: 'Даты из расписания школы. Если учитель называет другую дату, верьте учителю.' }) + '</p>';
+    }
+    return h + '</div>';
+  }
+
+  // ---------- exam info ----------
+  function examInfo() {
+    var I = window.EXAM_INFO, lv = I.levels[L.id];
+    function sec(title, rows) { return '<h3>' + title + '</h3><table class="itab">' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + tx(r[1]) + '</td></tr>'; }).join('') + '</table>'; }
+    var q = tx({ en: 'questions', uz: 'ta savol', ru: 'вопросов' }), mn = tx({ en: 'min', uz: 'daqiqa', ru: 'мин' });
+    var h = topBar(tx({ en: 'Exam info', uz: 'Imtihon haqida', ru: 'Об экзамене' }), '<button class="btn ghost" data-go="home" style="padding:6px 12px">' + tx({ en: 'Home', uz: 'Bosh sahifa', ru: 'Главная' }) + '</button>');
+    h += '<div class="noi18n">';
+    h += '<div class="card"><h2>' + L.name + '</h2><p class="small mute" style="margin-top:0">' + tx(lv.based) + '</p>'
+      + sec(tx({ en: 'Listening', uz: 'Tinglash', ru: 'Аудирование' }) + ' · ' + L.time.listening + ' ' + mn + ' · ' + count('listening') + ' ' + q, lv.listening)
+      + sec(tx({ en: 'Reading', uz: "O'qish", ru: 'Чтение' }) + ' · ' + L.time.reading + ' ' + mn + ' · ' + count('reading') + ' ' + q, lv.reading)
+      + '<h3>' + tx({ en: 'Writing', uz: 'Yozish', ru: 'Письмо' }) + ' · ' + L.time.writing + ' ' + mn + ' · ' + (L.writingLabel || L.writingWords) + ' ' + tx({ en: 'words', uz: "so'z", ru: 'слов' }) + '</h3>'
+      + '<p class="small" style="margin:0">' + tx({ en: 'Task types: ', uz: 'Topshiriq turlari: ', ru: 'Типы заданий: ' }) + lv.writing.map(tx).join(', ') + '.</p>'
+      + '<p class="small mute">' + tx(I.wcrit) + '</p>'
+      + '<h3>' + tx({ en: 'Speaking (Day 2, in pairs)', uz: 'Gapirish (2-kun, juftlikda)', ru: 'Говорение (день 2, в парах)' }) + '</h3>'
+      + lv.speaking.map(function (s) { return '<p class="small" style="margin:6px 0"><b>' + tx(s[0]) + '</b><br>' + tx(s[1]) + '</p>'; }).join('')
+      + '<p class="small mute">' + tx(I.scrit) + '</p></div>';
+    h += '<div class="card"><h2>' + tx({ en: 'Questions students ask', uz: "Talabalar beradigan savollar", ru: 'Частые вопросы' }) + '</h2>'
+      + I.faq.map(function (f) { return '<details class="faq"><summary>' + tx(f[0]) + '</summary><p class="small">' + tx(f[1]) + '</p></details>'; }).join('') + '</div>';
+    h += '<div class="card"><p class="small" style="margin:0">' + tx({ en: 'Still have a question? Ask your teacher.', uz: "Yana savolingiz bormi? O'qituvchingizdan so'rang.", ru: 'Остались вопросы? Спросите учителя.' }) + '</p></div></div>';
+    screen(h);
   }
 
   function mockIntro() {
@@ -694,7 +770,9 @@
     h += '<div class="card"><p class="small" style="margin-top:0">On Speaking Day the teacher gives 0–5 for each of these. Listen to your recordings first, then be honest. The exam has the same three marks for every part.</p>'
       + critHtml(SCRIT, SPM.marks, null, 's') + '<p id="stot" style="margin:10px 0 0">' + totHtml(SCRIT, SPM.marks) + '</p></div>';
     h += '<div class="card"><b>Practised with an AI examiner?</b>' + pasteHtml('sp') + '</div>';
-    h += '<div class="card small"><b>How to get a 5:</b> answer in full sentences, give a reason (<i>because…</i>) and an example, use words from the units, and keep talking. In pair tasks, ask your partner: <i>What do you think?</i></div>';
+    h += '<div class="card small noi18n">' + tx({ en: '<b>How to get a 5:</b> answer in full sentences, give a reason (<i>because…</i>) and an example, use words from the units, and keep talking. In pair tasks, ask your partner: <i>What do you think?</i>',
+      uz: "<b>5 olish uchun:</b> to'liq gaplar bilan javob bering, sabab (<i>because…</i>) va misol keltiring, Unitlardagi so'zlardan foydalaning va gapirishda davom eting. Juftlik topshirig'ida sherigingizdan so'rang: <i>What do you think?</i>",
+      ru: '<b>Как получить 5:</b> отвечайте полными предложениями, называйте причину (<i>because…</i>) и пример, используйте слова из юнитов и продолжайте говорить. В парных заданиях спрашивайте партнёра: <i>What do you think?</i>' }) + '</div>';
     h += '<div class="foot"><div class="in">' + (mock ? '<button class="btn" data-go="smarked">See my final result</button>' : '<button class="btn ghost" data-go="home">Home</button><button class="btn" data-go="ssave">Save my mark</button>') + '</div></div>';
     screen(h);
   }
@@ -747,7 +825,7 @@
   ];
   function myAi() { return localStorage.getItem('examprep-ai'); }
   var FBL = { en: 'English', uz: "O'zbekcha", ru: 'Русский' }, AIG = {};
-  function fbLang() { var v = localStorage.getItem('examprep-fb'); return FBL[v] ? v : (/^(beginner|elementary)$/.test(L.id) ? 'uz' : 'en'); }
+  function fbLang() { var v = localStorage.getItem('examprep-fb'); if (FBL[v]) return v; if (window.UI_LANG && window.UI_LANG !== 'en') return window.UI_LANG; return /^(beginner|elementary)$/.test(L.id) ? 'uz' : 'en'; }
   function aiCard(id, title, steps, gen, open, paste) {
     AIG[id] = gen; AIP[id] = gen(fbLang());
     var voice = id === 'sp', list = AIS.filter(function (a) { return !voice || a.voice; }), me = myAi(), fl = fbLang();
@@ -1042,6 +1120,7 @@
       case 'sp2show': var z2 = T.sp2, k2 = Object.keys(z2.set.b.info)[z2.asked]; $('#sp2q').textContent = z2.set.askB[k2]; return;
       case 'sp2next': T.sp2.asked++; return sp2Render();
       case 'weak': return weak();
+      case 'info': return examInfo();
       case 'ready': return ready();
       case 'rec': return recToggle();
       case 'spmark': SPM = { marks: {} }; return spMark();
