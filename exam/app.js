@@ -422,7 +422,7 @@
     ta.addEventListener('input', upd); upd();
     sec.ticks = sec.ticks || [];
     $$('[data-bul]').forEach(function (c) { c.addEventListener('change', function () { sec.ticks[+c.getAttribute('data-bul')] = c.checked; }); });
-    var tp = $('#wtopic'); if (tp) tp.addEventListener('change', function () { sec.w = L.writing[+tp.value]; sec.text = ''; sec.ticks = []; writingScreen(sec); });
+    var tp = $('#wtopic'); if (tp) tp.addEventListener('change', function () { sec.w = L.writing[+tp.value]; sec.text = ''; sec.ticks = []; sec.marks = null; sec.lt = null; sec.gramSug = null; sec.gramSet = false; sec.saved = false; writingScreen(sec); });
     if (T.kind === 'mock') startTimer(sec.min, function () { wDone(true); });
   }
   function wDone(timeUp) {
@@ -436,20 +436,22 @@
   }
   function writingCheck(sec, mode) {
     // mode: undefined = practice, 'results' = from mock results, 'mock' = right after the mock
-    var t = (sec.text || '').trim(), n = words(t), w = sec.w, sug = wSuggest(sec);
+    var t = (sec.text || '').trim(), n = words(t), w = sec.w, sug = critSug(sec);
     T.wsec = sec;
     if (!sec.marks) { sec.marks = {}; ['task', 'org', 'voc', 'link'].forEach(function (k) { sec.marks[k] = sug[k]; }); if (!n) sec.marks.gram = 0; }
     var right = mode === 'results' ? '<button class="btn ghost" data-go="results" style="padding:6px 12px">Back</button>' : mode === 'mock' ? '' : '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>';
     var h = topBar(mode === 'mock' ? 'Mock · Mark your writing' : 'Writing check', right);
     h += '<div class="card"><h3>' + esc(w.t) + '</h3><div class="script" style="white-space:pre-wrap">' + (esc(t) || '<i>No text</i>') + '</div>'
       + '<p class="small mute" style="margin:6px 0 0">' + n + ' words (task: ' + (L.writingLabel || L.writingWords) + ') · linking words found: ' + (sug.lk && sug.lk.length ? esc(sug.lk.join(', ')) : 'none') + '</p></div>';
+    h += '<div class="card"><h3>Grammar check</h3><div id="ltres"></div></div>';
     h += '<div class="card"><h3>Example answer</h3><div class="script" style="white-space:pre-wrap">' + esc(w.m) + '</div><p class="small mute" style="margin-bottom:0">' + words(w.m) + ' words. Compare it with yours: every point, details, linking words.</p></div>';
-    h += '<div class="card"><h3>Mark it like the teacher</h3><p class="small mute" style="margin-top:0">The exam gives 0–5 for each of these 5 things. The app suggests some marks. Change them if you disagree. You mark grammar yourself.</p>'
-      + critHtml(WCRIT, sec.marks, sug, 'w') + '<p id="wtot" style="margin:10px 0 0">' + totHtml(WCRIT, sec.marks) + '</p>'
+    h += '<div class="card"><h3>Mark it like the teacher</h3><p class="small mute" style="margin-top:0">The exam gives 0–5 for each of these 5 things. The app suggests the marks (grammar comes from the grammar check). Change them if you disagree.</p>'
+      + '<div id="wcrit">' + critHtml(WCRIT, sec.marks, sug, 'w') + '</div><p id="wtot" style="margin:10px 0 0">' + totHtml(WCRIT, sec.marks) + '</p>'
       + (mode ? '' : '<button class="btn ghost" data-go="wsave" style="margin-top:10px;width:100%">Save my mark</button>') + '</div>';
     if (mode === 'mock') h += '<div class="foot"><div class="in"><button class="btn" data-go="wmarked">See my results</button></div></div>';
     else if (!mode) h += '<div class="foot"><div class="in"><button class="btn ghost" data-go="writing">New topic</button><button class="btn" data-go="wagain">Try again</button></div></div>';
     screen(h);
+    ltCheck(sec);
   }
   function writingPractice() { newTest('practice'); T.sections = [{ sec: 'writing', title: 'Writing', w: one(L.writing) }]; T.si = 0; writingScreen(T.sections[0]); }
 
@@ -579,7 +581,7 @@
   var WCRIT = [
     ['task', 'Task', 'All the points, with some details. The right length.'],
     ['org', 'Organisation', 'A clear start, middle and end. Ideas in a good order. Capitals and full stops.'],
-    ['gram', 'Grammar', 'Read it again and count your mistakes. 0–2 mistakes = 5 · 3–5 = 3 · 6 or more = 1.'],
+    ['gram', 'Grammar', 'Mistakes in grammar and word forms. 0–2 mistakes = 5 · 3 = 4 · 4–5 = 3 · 6–7 = 2 · 8 or more = 1.'],
     ['voc', 'Vocabulary', 'Different words that fit the topic. Not the same words again and again.'],
     ['link', 'Linking words', 'Ideas joined with linking words, used correctly.']
   ];
@@ -676,6 +678,47 @@
     navigator.mediaDevices.getUserMedia({ audio: true }).then(go, function () { if (lab) lab.textContent = 'The microphone is blocked. You can still practise out loud.'; });
   }
 
+  // ---------- grammar check with LanguageTool (free public service, called from the student's phone) ----------
+  var LT_SKIP = ['TYPOGRAPHY', 'STYLE', 'REDUNDANCY', 'PUNCTUATION', 'CASING'];
+  function gramMark(n) { return n <= 2 ? 5 : n === 3 ? 4 : n <= 5 ? 3 : n <= 7 ? 2 : 1; }
+  function critSug(sec) { var g = wSuggest(sec); if (sec.gramSug != null) g.gram = sec.gramSug; return g; }
+  function refreshCrit(sec) {
+    var c = $('#wcrit'); if (c) c.innerHTML = critHtml(WCRIT, sec.marks, critSug(sec), 'w');
+    var te = $('#wtot'); if (te) te.innerHTML = totHtml(WCRIT, sec.marks);
+  }
+  function ltCheck(sec) {
+    var t = (sec.text || '').trim(), box = $('#ltres');
+    if (!box) return;
+    if (!t) { box.innerHTML = '<p class="small mute" style="margin:0">No text to check.</p>'; return; }
+    if (sec.lt && sec.lt.text === t) return ltShow(sec);
+    box.innerHTML = '<p class="small mute" style="margin:0">Checking your grammar…</p>';
+    fetch('https://api.languagetool.org/v2/check', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'language=en-GB&text=' + encodeURIComponent(t) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        var ms = (d.matches || []).filter(function (m) { return LT_SKIP.indexOf(m.rule && m.rule.category && m.rule.category.id) < 0; });
+        sec.lt = { text: t, ms: ms.map(function (m) { return { o: m.offset, l: m.length, msg: m.message, fix: (m.replacements || []).slice(0, 2).map(function (x) { return x.value; }) }; }) };
+        if (T && T.wsec === sec) ltShow(sec);
+      })
+      .catch(function () {
+        var b = $('#ltres');
+        if (b && T && T.wsec === sec) b.innerHTML = '<p class="small" style="margin:0">The grammar check isn\'t working right now (no internet, or too many students at once). <a class="link" data-go="ltretry">Try again</a> in a minute, or count your mistakes yourself and choose the grammar mark below.</p>';
+      });
+  }
+  function ltShow(sec) {
+    var box = $('#ltres'); if (!box) return;
+    var t = sec.lt.text, ms = sec.lt.ms, n = ms.length, g = gramMark(n), out = '', pos = 0;
+    ms.forEach(function (m, i) { if (m.o < pos) return; out += esc(t.slice(pos, m.o)) + '<mark>' + esc(t.slice(m.o, m.o + m.l)) + '<sup>' + (i + 1) + '</sup></mark>'; pos = m.o + m.l; });
+    out += esc(t.slice(pos));
+    box.innerHTML = '<p style="margin:0 0 6px"><b>' + n + ' possible mistake' + (n === 1 ? '' : 's') + '</b> → grammar mark <b>' + g + '</b></p>'
+      + (n ? '<div class="script" style="white-space:pre-wrap;line-height:1.9">' + out + '</div><ol class="small" style="padding-left:22px;margin:8px 0 0">'
+        + ms.map(function (m) { return '<li>' + esc(m.msg) + (m.fix.length ? ' <b>→ ' + esc(m.fix.join(' / ')) + '</b>' : '') + '</li>'; }).join('') + '</ol>'
+        : '<p class="small mute" style="margin:0">No mistakes found. Well done!</p>')
+      + '<p class="small mute" style="margin:8px 0 0">Checked by LanguageTool. It can miss mistakes or mark a correct sentence, so read the list. You can change the mark below.</p>';
+    sec.gramSug = g;
+    if (!sec.gramSet) sec.marks.gram = g;
+    refreshCrit(sec);
+  }
+
   // ---------- weak points ----------
   function weak() {
     var tags = Object.keys(S.tags || {}).filter(function (t) { return S.tags[t][1] > 0; });
@@ -732,7 +775,7 @@
     if (el.hasAttribute('data-sp2')) return sp2Pick(el.getAttribute('data-sp2'));
     if (el.hasAttribute('data-mk')) {
       var mp = el.getAttribute('data-mk').split(':'), mm = mp[0] === 'w' ? T.wsec.marks : SPM.marks;
-      mm[mp[1]] = +mp[2];
+      mm[mp[1]] = +mp[2]; if (mp[0] === 'w' && mp[1] === 'gram') T.wsec.gramSet = true;
       $$('[data-mk^="' + mp[0] + ':' + mp[1] + ':"]').forEach(function (b) { b.classList.toggle('sel', b === el); });
       var te = $(mp[0] === 'w' ? '#wtot' : '#stot'); if (te) te.innerHTML = mp[0] === 'w' ? totHtml(WCRIT, mm) : totHtml(SCRIT, mm);
       return;
@@ -753,7 +796,7 @@
       case 'copy': return copyReport();
       case 'writing': return writingPractice();
       case 'wdone': return wDone(false);
-      case 'wagain': var w = T.sections[0]; w.text = ''; w.ticks = []; return writingScreen(w);
+      case 'wagain': var w = T.sections[0]; w.text = ''; w.ticks = []; w.marks = null; w.lt = null; w.gramSug = null; w.gramSet = false; w.saved = false; return writingScreen(w);
       case 'sp1': return sp1(1);
       case 'sp1say': return sp1Say();
       case 'sp1show': T.sp.show = true; var qe = $('#sp1q'); if (qe) qe.textContent = T.sp.qs[T.sp.i]; el.remove(); return;
@@ -768,6 +811,7 @@
       case 'sp2next': T.sp2.asked++; return sp2Render();
       case 'weak': return weak();
       case 'rec': return recToggle();
+      case 'ltretry': return ltCheck(T.wsec);
       case 'spmark': SPM = { marks: {} }; return spMark();
       case 'spnext': return spNext();
       case 'spmock': return spMock();
