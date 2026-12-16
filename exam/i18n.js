@@ -195,6 +195,8 @@
   a('New pictures', 'Yangi rasmlar', 'Новые картинки');
   a('Mark my speaking', 'Gapirishimni baholash', 'Оценить моё говорение');
   a('Mark your speaking', 'Gapirishingizni baholang', 'Оцените своё говорение');
+  a('New questions', 'Yangi savollar', 'Новые вопросы');
+  a("On Speaking Day the teacher gives 0–5 for each of these. Paste the AI's APP line below and the marks fill in, or choose them yourself.", "Gapirish kunida o'qituvchi har biriga 0–5 ball beradi. AI bergan APP qatorini pastga qo'ying, baholar o'zi to'ladi, yoki o'zingiz tanlang.", 'В день говорения учитель ставит 0–5 за каждый пункт. Вставьте строку APP от ИИ ниже, и оценки заполнятся, или выберите их сами.');
   a('Step 1: You ask.', "1-qadam: Siz so'raysiz.", 'Шаг 1: Вы спрашиваете.');
   a('Step 2: You answer.', '2-qadam: Siz javob berasiz.', 'Шаг 2: Вы отвечаете.');
   a('Step 2: You answer', '2-qadam: Siz javob berasiz', 'Шаг 2: Вы отвечаете');
