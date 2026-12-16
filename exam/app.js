@@ -54,12 +54,21 @@
     return [a, b];
   }
   function stopAudio() { if (hasTTS) speechSynthesis.cancel(); var p = playing; playing = null; if (p && p.done) p.done(); }
+  // Phones (iPhone above all) only let speech start straight from a tap: so the first line is spoken at once, not after a delay.
+  var unlocked = false;
+  function unlockTTS() {
+    if (unlocked || !hasTTS) return; unlocked = true;
+    try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+  }
+  document.addEventListener('touchend', unlockTTS, true); document.addEventListener('click', unlockTTS, true);
   function speak(lines, done) {
     stopAudio();
     if (!hasTTS) { if (done) done(); return; }
+    if (!voices.length) getVoices();
+    try { speechSynthesis.resume(); } catch (e) {}
     var vs = voicePair(), tok = { done: done }, i = 0;
     playing = tok; keep = [];
-    setTimeout(next, 80);
+    next();
     function next() {
       if (playing !== tok) return;
       if (i >= lines.length) { playing = null; if (done) done(); return; }
@@ -68,9 +77,14 @@
       if (vs[who]) { u.voice = vs[who]; u.lang = vs[who].lang; } else u.lang = 'en-GB';
       u.rate = 0.85;
       u.pitch = vs[0] === vs[1] ? (who ? 1.3 : 0.8) : 1;
-      u.onend = u.onerror = function () { setTimeout(next, 450); };
+      var started = false, first = i === 1;
+      u.onstart = function () { started = true; };
+      u.onend = function () { started = true; setTimeout(next, 450); };
+      u.onerror = function (e) { if (first && !started && e && /interrupted|canceled/.test(e.error)) return; started = true; setTimeout(next, 450); };
       keep.push(u);
       speechSynthesis.speak(u);
+      // some phones drop a line spoken right after stopping: try it once more
+      if (first) setTimeout(function () { if (!started && playing === tok && !speechSynthesis.speaking) { keep.push(u); speechSynthesis.speak(u); } }, 700);
     }
   }
   function say(text, done) { speak([['A', text]], done); }
