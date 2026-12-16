@@ -394,4 +394,30 @@ window.LEVEL = {
   V('19-20', "You shouldn't ___ the chance to study abroad.", ["miss out on","believe in","work out"], 0);
   V('19-20', "It took us a while to ___ how to use the app.", ["work out","join in","go for"], 0);
   V('19-20', "My parents bought ___ a bike.", ["me","to me","for me to"], 0);
+
+  // Real recorded audio: the school's sample test. The recording plays straight through, like the exam.
+  L.real = [{
+    name: 'Sample test', file: 'audio/intermediate-sample.mp3',
+    marks: [['Section 1', 0], ['Section 2', 292], ['Section 3', 740]],
+    sections: [
+      { instr: 'Section 1. Choose the correct photo.', items: [
+        { q: 'Which house is the woman going to buy?', img: 'img/int-sample-1.jpg', a: 2, tag: 'detail' },
+        { q: 'What does the man want to eat?', img: 'img/int-sample-2.jpg', a: 1, tag: 'detail' },
+        { q: 'Where is the hotel?', img: 'img/int-sample-3.jpg', a: 2, tag: 'detail' },
+        { q: 'What did the man buy?', img: 'img/int-sample-4.jpg', a: 2, tag: 'detail' },
+        { q: "Which is Tim's girlfriend?", img: 'img/int-sample-5.jpg', a: 0, tag: 'detail' } ] },
+      { instr: 'Section 2. Listen to a guide welcoming a group of visitors to The Jungle Experience. Choose the correct option.', items: [
+        { q: 'How long will the tour take?', opts: ['a few minutes', 'half an hour', 'an hour and a half', 'two hours'], a: 2, tag: 'detail' },
+        { q: 'During the tour visitors will be able to', opts: ['answer questions', 'listen to music', 'visit the shop', 'touch some of the animals'], a: 2, tag: 'detail' },
+        { q: 'Which of the following can you eat in the cafe?', opts: ['biscuits', 'hot dogs', 'soup', 'sandwiches'], a: 2, tag: 'detail' },
+        { q: 'What do you need to do if you want to go on a night tour?', opts: ['arrive before 7 p.m.', 'reserve a place', 'come with other people', 'pay by credit card'], a: 1, tag: 'detail' },
+        { q: 'What do you get if you become a Friend of the Jungle?', opts: ['a chance to become a volunteer', 'plenty of information', 'special prices for some things', 'free entrance for a year'], a: 3, tag: 'detail' } ] },
+      { instr: 'Section 3. You will hear a presenter talking on the radio about using a Family Railcard. Write no more than two words or numbers.', title: 'Family Railcard', items: [
+        { q: 'Cost: £ ___', accept: ['20', 'twenty'], tag: 'numbers' },
+        { q: 'Children under 5 go for ___', accept: ['free'], tag: 'detail' },
+        { q: 'Card users: two named cardholders, two other ___ and 4 children', accept: ['adults', 'adult'], tag: 'detail' },
+        { q: 'Apply now and get ___ extra free', accept: ['3-month', '3 month', 'three month', 'three-month', '3 months', 'three months', '3-months', 'three-months'], tag: 'numbers' },
+        { q: 'How to apply: fill in a form at your ___', accept: ['nearest station', 'station', 'local station'], tag: 'detail' } ] }
+    ]
+  }];
 })(window.LEVEL);

@@ -97,6 +97,7 @@
   // Every level file declares its parts: { key: { sec, type, name, short, instr, src, n, q, keep } }.
   function part(key) {
     if (key === 'g') return { sec: 'reading', type: 'grammar', name: 'Grammar check', short: 'Units 1–20', instr: 'Choose the correct answer.' };
+    if (key === 'real') return { sec: 'listening', type: 'real', name: 'Real exam audio', short: (L.real && L.real[0].name) + ' · recorded', instr: 'Real recorded audio, like the exam. It plays straight through and every recording is said twice.' };
     if (key === 'v') return { sec: 'reading', type: 'vocab', name: 'Vocabulary', short: 'Words from Units 1–20', instr: 'Choose the correct answer.' };
     return L.parts[key];
   }
@@ -142,6 +143,17 @@
       src = one(P.src); b.title = src.title; b.cloze = src.text;
       b.items = src.qs.map(function (q) { return mcq('', q.opts, q.a, q.tag, null, true); });
     }
+    if (t === 'real') {
+      src = L.real[0]; b.real = src; b.heads = {};
+      src.sections.forEach(function (sc) {
+        b.heads[b.items.length] = sc;
+        sc.items.forEach(function (x) {
+          if (x.accept) b.items.push({ id: uid(), kind: 'gap', q: x.q, accept: x.accept, tag: x.tag });
+          else if (x.img) b.items.push(mcq(x.q, ['Picture A', 'Picture B', 'Picture C', 'Picture D'], x.a, x.tag, { img: x.img }, true));
+          else b.items.push(mcq(x.q, x.opts, x.a, x.tag, null, true));
+        });
+      });
+    }
     if (t === 'vocab') b.items = (opt && opt.items ? opt.items : pick(L.vocab, 12)).map(function (x) { return mcq(x.q, x.opts, x.a, x.tag); });
     if (t === 'grammar') b.items = (opt && opt.items ? opt.items : pick(L.grammar, 10)).map(function (x) { return mcq(x.q, x.opts, x.a, x.tag); });
     return b;
@@ -154,9 +166,11 @@
     if (it.kind === 'mcq' || it.kind === 'pic') {
       h += '<div><span class="qn">' + n + '</span>' + esc(it.q) + '</div>';
       if (it.dlg) h += '<div style="margin:6px 0">' + playBtn(it.id) + '</div>';
+      if (it.img) h += '<img class="strip" src="' + it.img + '" alt="">';
       if (it.sign) h += '<div class="sign">' + esc(it.sign).replace(/\n/g, '<br>') + '</div>';
       if (it.who) h += '<div class="mute small" style="margin-top:4px">' + it.who + ':</div>';
-      if (it.kind === 'mcq') h += '<div class="opts">' + it.opts.map(function (o, i) { return '<button class="opt" data-pick="' + it.id + '" data-v="' + i + '"><span class="l">' + LET(i) + '</span>' + esc(o) + '</button>'; }).join('') + '</div>';
+      if (it.img) h += '<div class="abcd">' + it.opts.map(function (o, i) { return '<button class="opt" data-pick="' + it.id + '" data-v="' + i + '"><span class="l">' + LET(i) + '</span></button>'; }).join('') + '</div>';
+      else if (it.kind === 'mcq') h += '<div class="opts">' + it.opts.map(function (o, i) { return '<button class="opt" data-pick="' + it.id + '" data-v="' + i + '"><span class="l">' + LET(i) + '</span>' + esc(o) + '</button>'; }).join('') + '</div>';
       else h += '<div class="pics' + (it.opts.length === 4 ? ' four' : '') + '">' + it.opts.map(function (o, i) { return '<button class="pic" data-pick="' + it.id + '" data-v="' + i + '">' + esc(o) + '<small>' + LET(i) + '</small></button>'; }).join('') + '</div>';
       if (it.dlg) h += scriptHtml(it.id);
     } else if (it.kind === 'tf') {
@@ -192,6 +206,18 @@
       });
       h += '<div class="text">' + gt + '</div><hr style="border:0;border-top:1px solid var(--line)"><div class="text">' + b.sents.map(function (x, i) { return '<p><b>' + LET(i) + '</b> ' + esc(x) + '</p>'; }).join('') + '</div>';
       if (b.audio) h += scriptHtml(b.audio);
+      return h + '</div>';
+    }
+    if (b.type === 'real') {
+      var R = b.real, mock = T.kind === 'mock';
+      h += '<audio id="realau" controls preload="metadata" src="' + R.file + '" style="width:100%"' + (mock ? ' controlslist="nodownload noplaybackrate"' : '') + '></audio>'
+        + (mock ? '<p class="small mute" style="margin:4px 0 10px">Press play once and don\'t stop it, like in the exam.</p>'
+          : '<div class="row small" style="gap:6px;margin:6px 0 10px"><span>Go to:</span>' + R.marks.map(function (m) { return '<button class="chip" data-seek="' + m[1] + '">' + esc(m[0]) + '</button>'; }).join('') + '</div>');
+      b.items.forEach(function (it, i) {
+        var sc = b.heads[i];
+        if (sc) h += '<p style="margin:14px 0 6px"><b>' + esc(sc.instr) + '</b></p>' + (sc.title ? '<p style="margin:0 0 6px"><b>' + esc(sc.title) + '</b></p>' : '');
+        h += itemHtml(it, start + i);
+      });
       return h + '</div>';
     }
     if (b.type === 'story-box') {
@@ -264,7 +290,7 @@
   }
 
   // ---------- screens ----------
-  function screen(html) { stopAudio(); stopTimer(); recStop(); app.innerHTML = html; window.scrollTo(0, 0); }
+  function screen(html) { var ra = $('#realau'); if (ra) ra.pause(); stopAudio(); stopTimer(); recStop(); app.innerHTML = html; window.scrollTo(0, 0); }
   function topBar(title, right) { return '<div class="top"><span class="t">' + esc(title) + '</span>' + (right || '') + '</div>'; }
 
   function home() {
@@ -279,6 +305,7 @@
       + (last ? '<p class="small mute" style="margin:8px 0 0">Last mock (' + last.d + '): Listening ' + last.l + ', Reading ' + last.rd + (last.w != null ? ', Writing ' + last.w + '%' : '') + (last.fin != null ? ', Speaking ' + last.s + '% · <b>Final ' + last.fin + '%</b>' : '') + '</p>' : '') + '</div>';
     h += '<div class="card"><h2>Practise one part</h2><div class="grid">'
       + Object.keys(L.parts).map(function (k) { var p = partName(k).split(' · '); return '<button class="tile" data-prac="' + k + '"><b>' + p[0] + '</b><span>' + p[1] + '</span></button>'; }).join('')
+      + (L.real ? '<button class="tile" data-prac="real"><b>🎧 Real exam audio</b><span>' + esc(L.real[0].name) + ', ' + L.real[0].sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>' : '')
       + '<button class="tile" data-go="writing"><b>Writing</b><span>' + (L.writingLabel || L.writingWords) + ' words, ' + L.writing[0].b.length + ' points</span></button>'
       + '<button class="tile" data-go="sp1"><b>Speaking 1</b><span>' + esc(L.speaking.p1name || 'Questions about you') + '</span></button>'
       + '<button class="tile" data-go="sp2"><b>Speaking 2</b><span>' + esc(L.speaking.p2name || 'Ask and answer') + '</span></button>'
@@ -305,13 +332,14 @@
       + '<li><b>Day 2, Speaking</b>: all ' + (L.speaking.p3 ? 3 : 2) + ' parts. Record yourself, listen, and mark it (3 marks, 0–5 each).</li>'
       + '<li>At the end: your score for all 4 parts (25% each), the right answers and your weak points.</li></ul>'
       + '<p class="small mute">Use headphones. Turn the sound up.</p>'
-      + '<button class="btn big" data-go="mockstart">Start</button></div>');
+      + '<button class="btn big" data-go="mockstart">Start</button>'
+      + (L.real ? '<button class="btn big ghost" data-go="mockreal" style="margin-top:8px">Start with the real exam audio</button><p class="small mute" style="margin:6px 0 0">Real recording for listening. It is the same test every time, so use it for your first mock.</p>' : '') + '</div>');
   }
 
-  function mockStart() {
+  function mockStart(real) {
     newTest('mock');
     T.sections = [
-      { sec: 'listening', title: 'Listening', min: L.time.listening, blocks: L.mock.listening.map(function (k) { return block(k); }) },
+      { sec: 'listening', title: 'Listening', min: L.time.listening, blocks: real ? [block('real')] : L.mock.listening.map(function (k) { return block(k); }) },
       { sec: 'reading', title: 'Reading', min: L.time.reading, blocks: L.mock.reading.map(function (k) { return block(k); }) },
       { sec: 'writing', title: 'Writing', min: L.time.writing, w: one(L.writing) }
     ];
@@ -947,7 +975,7 @@
 
   // ---------- events ----------
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-sp2],[data-tkq],[data-tks],[data-mk],[data-ai],[data-aiopen],[data-unit],[data-fbl],[data-apl]');
+    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-sp2],[data-tkq],[data-tks],[data-mk],[data-ai],[data-aiopen],[data-unit],[data-fbl],[data-apl],[data-seek]');
     if (!el || el.disabled) return;
     var go = el.getAttribute('data-go');
     if (el.hasAttribute('data-pick')) {
@@ -970,6 +998,7 @@
     if (el.hasAttribute('data-review')) return review(+el.getAttribute('data-review'));
     if (el.hasAttribute('data-drill')) return drill(el.getAttribute('data-drill'));
     if (el.hasAttribute('data-sp2')) return sp2Pick(el.getAttribute('data-sp2'));
+    if (el.hasAttribute('data-seek')) { var au = $('#realau'); if (au) { au.currentTime = +el.getAttribute('data-seek'); au.play(); } return; }
     if (el.hasAttribute('data-unit')) return unitTest(+el.getAttribute('data-unit'));
     if (el.hasAttribute('data-fbl')) return setLang(el.getAttribute('data-fbl'));
     if (el.hasAttribute('data-apl')) return useAppLine(el.getAttribute('data-apl'));
@@ -991,6 +1020,7 @@
         SQ = null; MT = null; return home();
       case 'mockintro': return mockIntro();
       case 'mockstart': return mockStart();
+      case 'mockreal': return mockStart(true);
       case 'finish': return finishSection(false);
       case 'check': return checkPractice();
       case 'again': return T.again();
