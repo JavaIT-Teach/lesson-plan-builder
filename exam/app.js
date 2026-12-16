@@ -53,14 +53,23 @@
     var a = all[0] || null, b = all.filter(function (v) { return v !== a; })[0] || a;
     return [a, b];
   }
-  function stopAudio() { if (hasTTS) speechSynthesis.cancel(); var p = playing; playing = null; if (p && p.done) p.done(); }
-  // Phones (iPhone above all) only let speech start straight from a tap: so the first line is spoken at once, not after a delay.
-  var unlocked = false;
-  function unlockTTS() {
-    if (unlocked || !hasTTS) return; unlocked = true;
-    try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  function stopAudio() {
+    // only stop when something is playing: on iPhone, stopping right before speaking can silence the new speech
+    if (hasTTS && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+    var p = playing; playing = null; if (p && p.done) p.done();
   }
-  document.addEventListener('touchend', unlockTTS, true); document.addEventListener('click', unlockTTS, true);
+  function ttsWarn(on) {
+    var n = document.getElementById('ttswarn');
+    if (!on) { if (n) n.remove(); return; }
+    if (n) return;
+    n = document.createElement('div'); n.id = 'ttswarn'; n.className = 'note noi18n'; n.style.cssText = 'position:fixed;left:10px;right:10px;bottom:76px;z-index:9';
+    n.innerHTML = tx({ en: '🔇 Your phone did not play the voice. ' + (IOS ? 'Flip the silent switch on the side of the iPhone off, turn the volume up and tap Play again.' : 'Turn the volume up and tap Play again.') + ' If it still does not work, open the link in another browser (Chrome).',
+      uz: "🔇 Telefoningiz ovozni o'ynatmadi. " + (IOS ? "iPhone yon tomonidagi ovozsiz rejim tugmasini o'chiring, ovozni baland qiling va Play'ni yana bosing." : "Ovozni baland qiling va Play'ni yana bosing.") + " Baribir ishlamasa, havolani boshqa brauzerda (Chrome) oching.",
+      ru: '🔇 Телефон не воспроизвёл голос. ' + (IOS ? 'Выключите беззвучный режим переключателем сбоку iPhone, прибавьте громкость и снова нажмите Play.' : 'Прибавьте громкость и снова нажмите Play.') + ' Если не помогло, откройте ссылку в другом браузере (Chrome).' })
+      + ' <a class="link" onclick="this.parentNode.remove()">OK</a>';
+    document.body.appendChild(n);
+  }
   function speak(lines, done) {
     stopAudio();
     if (!hasTTS) { if (done) done(); return; }
@@ -74,17 +83,21 @@
       if (i >= lines.length) { playing = null; if (done) done(); return; }
       var ln = lines[i++], who = ln[0] === 'A' ? 0 : 1;
       var u = new SpeechSynthesisUtterance(ln[1]);
-      if (vs[who]) { u.voice = vs[who]; u.lang = vs[who].lang; } else u.lang = 'en-GB';
-      u.rate = 0.85;
-      u.pitch = vs[0] === vs[1] ? (who ? 1.3 : 0.8) : 1;
+      // iPhone lists voices that are not downloaded and then plays nothing: there, only the language is set
+      if (!IOS && vs[who]) { u.voice = vs[who]; u.lang = vs[who].lang; } else u.lang = 'en-GB';
+      u.rate = IOS ? 0.9 : 0.85;
+      u.pitch = IOS || vs[0] === vs[1] ? (who ? 1.3 : 0.85) : 1;
       var started = false, first = i === 1;
-      u.onstart = function () { started = true; };
+      u.onstart = function () { started = true; ttsWarn(false); };
       u.onend = function () { started = true; setTimeout(next, 450); };
       u.onerror = function (e) { if (first && !started && e && /interrupted|canceled/.test(e.error)) return; started = true; setTimeout(next, 450); };
       keep.push(u);
       speechSynthesis.speak(u);
-      // some phones drop a line spoken right after stopping: try it once more
-      if (first) setTimeout(function () { if (!started && playing === tok && !speechSynthesis.speaking) { keep.push(u); speechSynthesis.speak(u); } }, 700);
+      if (first) {
+        // some phones drop a line spoken right after stopping: try it once more, then tell the student
+        setTimeout(function () { if (!started && playing === tok && !speechSynthesis.speaking) { keep.push(u); speechSynthesis.speak(u); } }, 700);
+        setTimeout(function () { if (!started && playing === tok) ttsWarn(true); }, 2500);
+      }
     }
   }
   function say(text, done) { speak([['A', text]], done); }
