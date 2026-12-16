@@ -72,17 +72,40 @@ textarea{width:100%;min-height:200px;border:1px solid var(--line);border-radius:
 .wp:first-child{border-top:0}
 .note{background:#FFF7E6;border:1px solid #F3DEB0;border-radius:10px;padding:10px 12px;font-size:14px}
 a.link{color:var(--blue);cursor:pointer;text-decoration:underline}
+.crit{padding:10px 0;border-top:1px solid var(--line)}
+.marks{display:flex;gap:6px;margin-top:6px}
+.mk{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 0;font-weight:700;cursor:pointer}
+.mk.sel{background:var(--blue);color:#fff;border-color:var(--blue)}
+.lvl{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0;cursor:pointer}
+.lvl b{display:block;font-size:19px}.lvl span{color:var(--mute);font-size:14px}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
 (function(){
-  var lv = (new URLSearchParams(location.search).get('level') || 'beginner').replace(/[^a-z-]/g,'');
+  var LV = { 'beginner': ['Beginner', 'A1 · Listening 20, Reading 22, Writing 40 words, Speaking 2 parts'],
+             'elementary': ['Elementary', 'A2 · Listening 20, Reading 15, Writing 60 words, Speaking 2 parts'],
+             'pre-intermediate': ['Pre-Intermediate', 'B1 · Listening 20, Reading 20, Writing 60–70 words, Speaking 3 parts'],
+             'intermediate': ['Intermediate', 'B1 · Listening 15, Reading 20, Writing 80–90 words, Speaking 3 parts'] };
+  var saved = null; try { saved = localStorage.getItem('examprep-level'); } catch (e) {}
+  var lv = (new URLSearchParams(location.search).get('level') || saved || '').replace(/[^a-z-]/g,'');
+  var app = document.getElementById('app');
+  function picker() {
+    app.innerHTML = '<h1>Final Exam Practice</h1><p class="mute" style="margin-top:0">Choose your level. The app remembers it on this phone.</p>'
+      + Object.keys(LV).map(function (k) { return '<button class="lvl" data-lv="' + k + '"><b>' + LV[k][0] + '</b><span>' + LV[k][1] + '</span></button>'; }).join('');
+    app.onclick = function (e) {
+      var b = e.target.closest('[data-lv]'); if (!b) return;
+      try { localStorage.setItem('examprep-level', b.getAttribute('data-lv')); } catch (e2) {}
+      location.href = location.pathname;
+    };
+  }
+  if (!LV[lv]) { try { localStorage.removeItem('examprep-level'); } catch (e) {} return picker(); }
+  try { localStorage.setItem('examprep-level', lv); } catch (e) {}
   var s = document.createElement('script');
   s.src = lv + '.js';
   s.onload = function(){ window.__lvReady = 1; if (window.startApp) window.startApp(); };
-  s.onerror = function(){ document.getElementById('app').innerHTML = '<div class="card">This level is not ready yet.</div>'; };
+  s.onerror = function(){ picker(); };
   document.head.appendChild(s);
 })();
 </script>
