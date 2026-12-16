@@ -443,7 +443,7 @@
     var h = topBar(mode === 'mock' ? 'Mock · Mark your writing' : 'Writing check', right);
     h += '<div class="card"><h3>' + esc(w.t) + '</h3><div class="script" style="white-space:pre-wrap">' + (esc(t) || '<i>No text</i>') + '</div>'
       + '<p class="small mute" style="margin:6px 0 0">' + n + ' words (task: ' + (L.writingLabel || L.writingWords) + ') · linking words found: ' + (sug.lk && sug.lk.length ? esc(sug.lk.join(', ')) : 'none') + '</p></div>';
-    if (n) h += aiCard('w', '🤖 Get it marked by AI', ['Copy the prompt. It has the task, the exam marks and your text.', 'Open ChatGPT, Gemini, Claude or another AI app.', 'Paste it and send.', 'Put the AI\'s marks below. Read its corrections and try again.'], writingPrompt(sec), true);
+    if (n) h += aiCard('w', '🤖 Get it marked by AI', ['Choose your AI below. It copies a prompt with the task, the exam marks and your text.', 'Paste it and send.', 'Put the AI\'s marks below. Read its corrections and try again.'], writingPrompt(sec), true);
     h += '<div class="card"><h3>Example answer</h3><div class="script" style="white-space:pre-wrap">' + esc(w.m) + '</div><p class="small mute" style="margin-bottom:0">' + words(w.m) + ' words. Compare it with yours: every point, details, linking words.</p></div>';
     h += '<div class="card"><h3>Mark it like the teacher</h3><p class="small mute" style="margin-top:0">The exam gives 0–5 for each of these 5 things. The app suggests some marks. Use the AI\'s marks, or count your grammar mistakes yourself.</p>'
       + '<div id="wcrit">' + critHtml(WCRIT, sec.marks, sug, 'w') + '</div><p id="wtot" style="margin:10px 0 0">' + totHtml(WCRIT, sec.marks) + '</p>'
@@ -685,18 +685,42 @@
   var CEFR = { beginner: 'A1', elementary: 'A2', 'pre-intermediate': 'B1', intermediate: 'B1+' };
   function lvlName() { return L.name + ' (' + (CEFR[L.id] || '') + ')'; }
   var AIP = {};
+  var AIS = [
+    { k: 'chatgpt', n: 'ChatGPT', u: 'https://chatgpt.com/', d: 'chatgpt.com', c: '#10A37F', voice: true },
+    { k: 'gemini', n: 'Gemini', u: 'https://gemini.google.com/app', d: 'gemini.google.com', c: '#4285F4', voice: true },
+    { k: 'claude', n: 'Claude', u: 'https://claude.ai/new', d: 'claude.ai', c: '#D97757', voice: true },
+    { k: 'copilot', n: 'Copilot', u: 'https://copilot.microsoft.com/', d: 'copilot.microsoft.com', c: '#0078D4', voice: true },
+    { k: 'deepseek', n: 'DeepSeek', u: 'https://chat.deepseek.com/', d: 'chat.deepseek.com', c: '#4D6BFE', voice: false }
+  ];
+  function myAi() { return localStorage.getItem('examprep-ai'); }
   function aiCard(id, title, steps, text, open) {
     AIP[id] = text;
+    var voice = id === 'sp', list = AIS.filter(function (a) { return !voice || a.voice; }), me = myAi();
     return '<div class="card"><details' + (open ? ' open' : '') + '><summary><b>' + title + '</b></summary>'
       + '<ol class="small" style="padding-left:22px;margin:8px 0">' + steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>'
-      + '<textarea readonly class="aip" id="aip-' + id + '" style="min-height:120px;font-size:13px">' + esc(text) + '</textarea>'
-      + '<button class="btn" data-ai="' + id + '" style="margin-top:8px;width:100%">Copy the prompt</button></details></div>';
+      + '<div class="ais">' + list.map(function (a) {
+        return '<button class="aib' + (a.k === me ? ' sel' : '') + '" data-aiopen="' + id + ':' + a.k + '"><span class="aiic" style="background:' + a.c + '">' + a.n[0]
+          + '<img alt="" src="https://www.google.com/s2/favicons?domain=' + a.d + '&sz=64" onerror="this.remove()"></span>' + a.n + (a.k === me ? '<small>your choice</small>' : '') + '</button>';
+      }).join('') + '</div>'
+      + '<p class="small mute" id="aimsg-' + id + '" style="margin:6px 0 0">Tap one: it copies the prompt and opens the AI.' + (voice ? ' DeepSeek has no voice mode, so it isn\'t here.' : '') + '</p>'
+      + '<details style="margin-top:8px"><summary class="small">See the prompt</summary><textarea readonly class="aip" id="aip-' + id + '" style="min-height:120px;font-size:13px;margin-top:6px">' + esc(text) + '</textarea>'
+      + '<button class="btn ghost" data-ai="' + id + '" style="margin-top:8px;width:100%">Copy only</button></details></details></div>';
   }
-  function aiCopy(id, el) {
-    var t = AIP[id], ta = $('#aip-' + id);
-    function ok() { el.textContent = 'Copied ✓ Now paste it into the AI'; }
-    function old() { if (ta) { ta.focus(); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { el.textContent = 'Select the text and copy it'; } } }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
+  // copy synchronously (still inside the tap) so opening a new tab afterwards doesn't break it
+  function copyNow(id) {
+    var ta = $('#aip-' + id), ok = false;
+    if (ta) { var ro = ta.readOnly; ta.readOnly = false; ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); try { ok = document.execCommand('copy'); } catch (e) { } ta.readOnly = ro; ta.blur(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(AIP[id]).catch(function () { }); ok = true; }
+    return ok;
+  }
+  function aiCopy(id, el) { el.textContent = copyNow(id) ? 'Copied ✓ Now paste it into your AI' : 'Select the text above and copy it'; }
+  function aiOpen(v, el) {
+    var p = v.split(':'), id = p[0], a = AIS.filter(function (x) { return x.k === p[1]; })[0];
+    var ok = copyNow(id);
+    localStorage.setItem('examprep-ai', a.k);
+    $$('[data-aiopen]').forEach(function (b) { var on = b === el; b.classList.toggle('sel', on); var sm = b.querySelector('small'); if (sm) sm.remove(); if (on) b.insertAdjacentHTML('beforeend', '<small>your choice</small>'); });
+    var m = $('#aimsg-' + id); if (m) m.innerHTML = ok ? '<b style="color:var(--ok)">Copied ✓</b> In ' + a.n + ', press and hold the message box, then <b>Paste</b>' + (id === 'sp' ? ', send it and turn on voice mode.' : ' and send.') : 'Open "See the prompt" and copy it yourself.';
+    window.open(a.u, '_blank', 'noopener');
   }
   function critLines(list) { return list.map(function (c, i) { return (i + 1) + '. ' + c[1] + ': ' + c[2]; }).join('\n'); }
   function writingPrompt(sec) {
@@ -722,7 +746,7 @@
       + 'You hear me through speech recognition, so do not take off marks for small sounds you are not sure about.\n\n'
       + 'Start now: say "Hello! Are you ready? Let\'s start." and ask the first question.';
   }
-  var SP_STEPS = ['Copy the prompt.', 'Open ChatGPT, Gemini, Claude or another AI app and paste it.', 'Turn on <b>voice mode</b> and do the test out loud.', 'At the end it gives you marks. Put them in <b>Mark my speaking</b> to save them.'];
+  var SP_STEPS = ['Choose your AI below. It copies the examiner prompt.', 'Paste it, send it, then turn on <b>voice mode</b>.', 'Do the test out loud.', 'At the end it gives you marks. Put them in <b>Mark my speaking</b> to save them.'];
   function spAiQs(n, qs) { return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, 'Ask me these questions, in this order:\n' + qs.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n'))); }
   function spAiTalk(n, task) {
     var b = 'Read me the task: "' + task.say + '"\nMy pictures show: ' + task.scene.map(function (x) { return x[1]; }).join(', ') + '. (I can see them on my screen.)\n'
@@ -771,7 +795,7 @@
 
   // ---------- events ----------
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-sp2],[data-tkq],[data-tks],[data-mk],[data-ai]');
+    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-sp2],[data-tkq],[data-tks],[data-mk],[data-ai],[data-aiopen]');
     if (!el || el.disabled) return;
     var go = el.getAttribute('data-go');
     if (el.hasAttribute('data-pick')) {
@@ -794,6 +818,7 @@
     if (el.hasAttribute('data-review')) return review(+el.getAttribute('data-review'));
     if (el.hasAttribute('data-drill')) return drill(el.getAttribute('data-drill'));
     if (el.hasAttribute('data-sp2')) return sp2Pick(el.getAttribute('data-sp2'));
+    if (el.hasAttribute('data-aiopen')) return aiOpen(el.getAttribute('data-aiopen'), el);
     if (el.hasAttribute('data-ai')) return aiCopy(el.getAttribute('data-ai'), el);
     if (el.hasAttribute('data-mk')) {
       var mp = el.getAttribute('data-mk').split(':'), mm = mp[0] === 'w' ? T.wsec.marks : SPM.marks;
