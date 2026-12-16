@@ -100,3 +100,21 @@ window.SCHEDULE = [
     scrit: T('Speaking is marked 0–5 for each of 3 things: grammar; vocabulary and pronunciation; communication and understanding. Mistakes: 1–2 = 5, 3–5 = 3, 6 or more = 1.', "Gapirish 3 narsa bo'yicha 0–5 baholanadi: grammatika; so'z boyligi va talaffuz; muloqot va tushunish. Xatolar: 1–2 = 5, 3–5 = 3, 6 va undan ko'p = 1.", 'Говорение оценивается 0–5 по 3 пунктам: грамматика; лексика и произношение; общение и понимание. Ошибки: 1–2 = 5, 3–5 = 3, 6 и больше = 1.')
   };
 })();
+
+// Free official practice outside the app (links only: the material belongs to Cambridge and the British Council).
+window.MORE_PRACTICE = (function () {
+  function T(en, uz, ru) { return { en: en, uz: uz, ru: ru }; }
+  var BC = { name: 'British Council · LearnEnglish Teens', d: T('Short listening lessons with audio and exercises.', "Audio va mashqlar bilan qisqa tinglash darslari.", 'Короткие уроки аудирования с аудио и упражнениями.') };
+  var C1 = { name: 'Cambridge One · Prepare', url: 'https://www.cambridgeone.org/', d: T('Your Prepare workbook audio and extra practice. Use the code inside your workbook.', "Prepare ish daftaringiz audiosi va qo'shimcha mashqlar. Ish daftari ichidagi koddan foydalaning.", 'Аудио к рабочей тетради Prepare и доп. практика. Используйте код из рабочей тетради.') };
+  var BAND = function (lv) { return { name: lv, d: T('Official free sample tests with audio, answer keys and tapescripts.', "Audio, javoblar va matnlar bilan rasmiy bepul namuna testlar.", 'Официальные бесплатные пробные тесты с аудио, ответами и текстами записей.') }; };
+  return {
+    beginner: [Object.assign(BAND('Cambridge · A2 Flyers (your exam is based on it)'), { url: 'https://www.cambridgeenglish.org/exams-and-tests/flyers/preparation/' }),
+      Object.assign({}, BC, { url: 'https://learnenglishteens.britishcouncil.org/skills/listening/a1-listening', name: BC.name + ' · A1' }), C1],
+    elementary: [Object.assign(BAND('Cambridge · A2 Key for Schools (your exam is based on it)'), { url: 'https://www.cambridgeenglish.org/exams-and-tests/key-for-schools/preparation/' }),
+      Object.assign({}, BC, { url: 'https://learnenglishteens.britishcouncil.org/skills/listening', name: BC.name + ' · A2' }), C1],
+    'pre-intermediate': [Object.assign(BAND('Cambridge · B1 Preliminary for Schools (your exam is based on it)'), { url: 'https://www.cambridgeenglish.org/exams-and-tests/preliminary-for-schools/preparation' }),
+      Object.assign({}, BC, { url: 'https://learnenglishteens.britishcouncil.org/skills/listening/b1-listening', name: BC.name + ' · B1' }), C1],
+    intermediate: [Object.assign(BAND('Cambridge · B1 Preliminary for Schools (your exam is based on it)'), { url: 'https://www.cambridgeenglish.org/exams-and-tests/preliminary-for-schools/preparation' }),
+      Object.assign({}, BC, { url: 'https://learnenglishteens.britishcouncil.org/skills/listening/b1-listening', name: BC.name + ' · B1' }), C1]
+  };
+})();
