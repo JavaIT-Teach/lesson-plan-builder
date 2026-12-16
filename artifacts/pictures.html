@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Word pictures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="kit.css?v=6">
+<style>
+/* Word pictures: one picture per new word. Show or hide the words (all, or one card at a time), shuffle,
+   or go one by one with a big picture. For new vocabulary the book page has no pictures for. */
+.wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px}
+.grid{flex:1;min-height:0;display:grid;gap:18px;grid-template-columns:repeat(var(--cols),1fr);grid-auto-rows:1fr}
+.card{border:0;border-radius:22px;background:var(--card);box-shadow:0 0 0 2px var(--line) inset;padding:12px;min-height:0;
+  display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:center}
+.card .ph{flex:1;min-height:0;border-radius:14px;overflow:hidden;background:var(--paper);display:grid;place-items:center;position:relative}
+.card .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.card .ph i{position:absolute;top:8px;left:8px;font-style:normal;width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:800 18px/1 var(--display)}
+.ph .none{font:800 80px/1 var(--display);color:#C9CFE0}
+.word{flex:none;min-height:56px;display:grid;place-items:center;border-radius:12px;font:800 var(--wfs,34px)/1.1 var(--display);letter-spacing:-.01em;padding:4px 8px}
+.card.off .word{color:transparent;background:repeating-linear-gradient(-45deg,#E4E8F2 0 8px,#F0F2F8 8px 16px)}
+.card:not(.off) .word{background:color-mix(in srgb,var(--sun) 40%,#fff)}
+.one{flex:1;min-height:0;display:grid;grid-template-columns:120px 1fr 120px;gap:24px;align-items:center}
+.one .card{height:100%;padding:18px}
+.one .word{--wfs:64px;min-height:96px}
+.nav{border:0;width:110px;height:110px;border-radius:50%;background:var(--ink);color:#fff;font:800 54px/1 var(--display)}
+.nav:disabled{opacity:.25}
+.acts{display:flex;align-items:center;gap:12px}
+.acts .sp{flex:1}
+.acts .state{font:700 22px/1 var(--body);color:var(--ink2)}
+.credit{font:500 14px/1 var(--body);color:var(--ink2)}
+</style>
+</head>
+<body>
+<script src="kit.js?v=6"></script>
+<script>
+// Settings: {tpl:"pictures", page, sec, num, title, task, items:[{word:"take notes", img:"img:vocab/take-notes.jpg"}, …],
+//   hidden:true (start with the words hidden), credit:"Pictures: Wikimedia Commons"}
+//   2–12 items. A missing or broken picture shows the word's first letter, so the page still works.
+const pic=(e,bg)=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="${bg}"/><text x="200" y="195" font-size="150" text-anchor="middle">${e}</text></svg>`);
+const DEMO={tpl:"pictures",page:"118",sec:"Vocabulary · Pets and farm animals",num:"1",title:"Farm animals",
+  task:"Look at the picture. Say the word. Tap to check.",credit:"Pictures: Wikimedia Commons",
+  items:[["cow","🐄","#E6F4EA"],["sheep","🐑","#EEF2FF"],["donkey","🫏","#FFF4E0"],["rabbit","🐇","#FDECF2"],["kitten","🐈","#EAF6FB"],["puppy","🐕","#F3EEFF"],["mouse","🐁","#F1F3F8"],["bird","🐦","#E8F7F1"]]
+    .map(([w,e,b])=>({word:w,img:pic(e,b)}))};
+const {esc,el,$}=Kit;
+const c=Kit.load(DEMO);const F=Kit.frame(c);
+let items=(c.items||[]).map((it,i)=>({...it,n:i+1}));
+const N=items.length,cols=N<=3?N:N<=4?4:N<=6?3:N<=8?4:N<=10?5:6;
+let off=new Set(c.hidden?items.map(x=>x.n):[]),mode="grid",at=0;
+const W=el(`<div class="wrap"><div class="body" style="flex:1;min-height:0;display:flex"></div>
+  <div class="acts"><button class="chipbtn dark" data-x="all"></button><button class="chipbtn" data-x="shuffle">Shuffle</button>
+  <button class="chipbtn" data-x="mode"></button><span class="state"></span><span class="sp"></span>${c.credit?`<span class="credit">${esc(c.credit)}</span>`:""}</div></div>`);
+F.stage.appendChild(W);Kit.extras(F,c);
+const body=$(".body",W);
+const card=it=>`<button class="card${off.has(it.n)?" off":""}" data-n="${it.n}"><span class="ph">${it.img?`<img alt="" data-src="${esc(it.img)}">`:`<span class="none">${esc((it.word||"?")[0])}</span>`}<i>${it.n}</i></span><span class="word">${esc(it.word)}</span></button>`;
+function fill(root){root.querySelectorAll("img[data-src]").forEach(im=>Kit.picture(im,im.dataset.src,()=>{const w=im.closest(".card").querySelector(".word").textContent;im.replaceWith(Object.assign(document.createElement("span"),{className:"none",textContent:(w||"?")[0]}));}));}
+function fit(root){root.querySelectorAll(".word").forEach(w=>{let s=parseFloat(getComputedStyle(w).fontSize);while(w.scrollWidth>w.clientWidth&&s>16){s-=2;w.style.fontSize=s+"px";}});}
+function draw(){
+  if(mode==="grid"){body.innerHTML=`<div class="grid" style="--cols:${cols};flex:1">${items.map(card).join("")}</div>`;
+    const rows=Math.ceil(N/cols);body.firstChild.style.setProperty("--wfs",(rows>2?28:34)+"px");}
+  else{at=Math.max(0,Math.min(at,N-1));body.innerHTML=`<div class="one" style="flex:1"><button class="nav" data-x="prev" ${at?"":"disabled"}>←</button>${card(items[at])}<button class="nav" data-x="next" ${at<N-1?"":"disabled"}>→</button></div>`;}
+  fill(body);fit(body);
+  $('[data-x="all"]',W).textContent=off.size===N?"Show words":"Hide words";
+  $('[data-x="mode"]',W).textContent=mode==="grid"?"One by one":"All pictures";
+  $(".state",W).textContent=mode==="one"?`${at+1} / ${N}`:"";
+}
+W.addEventListener("click",e=>{if(document.body.classList.contains("pen"))return;const b=e.target.closest("button");if(!b)return;
+  const x=b.dataset.x;
+  if(x==="all"){off=off.size===N?new Set():new Set(items.map(i=>i.n));return draw();}
+  if(x==="shuffle"){items=Kit.shuffle(items);at=0;return draw();}
+  if(x==="mode"){mode=mode==="grid"?"one":"grid";if(mode==="one")at=0;return draw();}
+  if(x==="prev"||x==="next"){at+=x==="next"?1:-1;return draw();}
+  if(b.classList.contains("card")){const n=+b.dataset.n;off.has(n)?off.delete(n):off.add(n);b.classList.toggle("off");if(!off.has(n))Kit.bounce($(".word",b));
+    $('[data-x="all"]',W).textContent=off.size===N?"Show words":"Hide words";}});
+document.addEventListener("keydown",e=>{if(mode!=="one")return;if(e.key==="ArrowRight"&&at<N-1){at++;draw();}if(e.key==="ArrowLeft"&&at>0){at--;draw();}});
+draw();
+</script>
+</body>
+</html>
