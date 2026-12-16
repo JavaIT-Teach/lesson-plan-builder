@@ -424,4 +424,33 @@ window.LEVEL = {
   V('19-20', "I downloaded an ___. It's cheaper than a printed book.", ["e-book","poster","notice"], 0);
   V('19-20', "This picture plays a trick on your ___.", ["thought","attention","mind"], 2);
   V('19-20', "To focus your mind on something is to ___.", ["pay attention","encourage","appear"], 0);
+  L.real = [{
+    name: 'Sample test', file: 'audio/pre-intermediate-sample.mp3', marks: [],
+    sections: [
+      { instr: 'Section 1. Listen to the audio, choose the correct picture.', items: [
+        { q: 'How will David travel?', img: 'img/pre-sample-1.jpg', n: 3, a: 2, tag: 'detail' },
+        { q: 'What time will Roger see the dentist?', img: 'img/pre-sample-2.jpg', n: 3, a: 2, tag: 'numbers' },
+        { q: 'How much will Vera pay for her lunch?', img: 'img/pre-sample-3.jpg', n: 3, a: 1, tag: 'numbers' },
+        { q: 'What will the friends do in the afternoon?', img: 'img/pre-sample-4.jpg', n: 3, a: 0, tag: 'detail' },
+        { q: 'What pet will Janet have?', img: 'img/pre-sample-5.jpg', n: 3, a: 1, tag: 'detail' } ] },
+      { instr: 'Section 2. You will hear Jane talking to her friend, David, about going to the cinema. For each question, choose the correct answer.', items: [
+        { q: 'What does Jane want to see at the cinema?', opts: ["She doesn't have a clear idea.", 'She wants to see the new James Bond film.', 'She wants to see a love story.'], a: 0, tag: 'gist' },
+        { q: 'Robert', opts: ["can't come to the cinema.", 'likes action films.', 'prefers not to see the James Bond film.'], a: 2, tag: 'detail' },
+        { q: 'The sad film', opts: ['is about two people who die.', "doesn't sound good to David.", 'is the only choice.'], a: 1, tag: 'detail' },
+        { q: 'David thinks', opts: ['the comedy would be good for children.', 'the comedy is a good choice for everyone.', 'not everyone likes comedies.'], a: 1, tag: 'gist' },
+        { q: 'Jane', opts: ['will meet David at the cinema at about eight.', 'says the film starts at about eight.', "will go to David's house at about eight."], a: 2, tag: 'detail' } ] },
+      { instr: 'Section 3. Listen to Ben and Lily. Choose True or False.', items: [
+        { q: 'Ben is busy tomorrow evening.', tf: false, tag: 'detail' },
+        { q: 'Ben is free on Wednesday.', tf: false, tag: 'detail' },
+        { q: 'They decided to meet on Thursday.', tf: true, tag: 'detail' },
+        { q: 'Ben is planning to go to the dentist on Friday afternoon.', tf: true, tag: 'future' },
+        { q: 'Ben will pick up Lily at 7:30 p.m. on Thursday.', tf: true, tag: 'numbers' } ] },
+      { instr: 'Section 4. Listen to the information about a painting contest. Write one word or number.', title: 'Well Brooke School Painting Contest. Registration: Main Hall', items: [
+        { q: 'Sports hall. Age group: ___ to 14 year-olds', accept: ['11', 'eleven'], tag: 'numbers' },
+        { q: 'Display: local ___', accept: ['photos', 'photographs'], tag: 'detail' },
+        { q: 'Dining Room. Age group: 15 to ___ year-olds', accept: ['18', 'eighteen'], tag: 'numbers' },
+        { q: 'Price for sculptures: ___', accept: ['24', 'twenty-four', 'twenty four', '£24', '24 pounds'], tag: 'numbers' },
+        { q: 'Winner announced: ___ pm', accept: ['3.30', '3:30', 'three thirty', 'half past three'], tag: 'numbers' } ] }
+    ]
+  }];
 })(window.LEVEL);

@@ -425,4 +425,33 @@ window.LEVEL = {
   V('19-20', "I always ___ my homework on time.", ["do","make","give"], 0);
   V('19-20', odd, ["aunt","cousin","nephew","teacher"], 3);
   V('19-20', odd, ["canoeing","sailing","swimming","reading"], 3);
+  L.real = [{
+    name: 'Sample test', file: 'audio/elementary-sample.mp3', marks: [],
+    sections: [
+      { instr: 'Section 1. Listen to the audio. Choose True or False.', items: [
+        { q: "Sarah's flat is in an old building.", tf: false, tag: 'detail' },
+        { q: "Sarah's flat is on the ground floor.", tf: false, tag: 'detail' },
+        { q: 'Sarah buys fresh bread from the shop near her house.', tf: false, tag: 'detail' },
+        { q: 'Her kitchen is big and has a view of the sea.', tf: false, tag: 'detail' },
+        { q: 'Her living room is tidier than her bedroom.', tf: true, tag: 'comparatives' } ] },
+      { instr: 'Section 2. Listen and choose the correct option. You will listen to each part twice.', items: [
+        { q: 'What time will the party start?', opts: ['7.00', '9.00', '9.30'], a: 1, tag: 'numbers' },
+        { q: "What is the weather like for Jack's holiday?", opts: ['rainy', 'sunny', 'snowy'], a: 0, tag: 'detail' },
+        { q: 'Which fruit does the woman buy?', opts: ['grapes', 'apples', 'bananas'], a: 1, tag: 'detail' },
+        { q: 'How will Tom go to school tomorrow?', opts: ['with his mother', 'by bus', 'by his bike'], a: 0, tag: 'detail' },
+        { q: 'When will Rob have his next driving lesson?', opts: ['Friday', 'Saturday', 'Monday'], a: 2, tag: 'numbers' } ] },
+      { instr: 'Section 3. Choose the correct picture.', items: [
+        { q: 'How much did the dress cost?', img: 'img/ele-sample-11.jpg', n: 3, a: 1, tag: 'numbers' },
+        { q: 'What type of accommodation does the woman live in?', img: 'img/ele-sample-12.jpg', n: 3, a: 0, tag: 'detail' },
+        { q: 'What did the man get for Christmas?', img: 'img/ele-sample-13.jpg', n: 3, a: 1, tag: 'detail' },
+        { q: "What's the weather like?", img: 'img/ele-sample-14.jpg', n: 3, a: 0, tag: 'detail' },
+        { q: "What is the boy's favourite subject?", img: 'img/ele-sample-15.jpg', n: 3, a: 2, tag: 'detail' } ] },
+      { instr: 'Section 4. Listen to Helen and Alex talking about going shopping. Choose the correct option.', items: [
+        { q: 'Alex has seen a nice, but expensive ...', opts: ['skirt', 'dress', 'shirt'], a: 1, tag: 'detail' },
+        { q: 'What does Helen suggest Alex buys?', opts: ['trousers', 'jeans', 'T-shirt'], a: 0, tag: 'detail' },
+        { q: 'How many skirts does Alex have?', opts: ['three', 'two', 'one'], a: 1, tag: 'numbers' },
+        { q: 'What is the name of the new shop on George Street?', opts: ['Shooz', 'Raw', 'Sonic'], a: 2, tag: 'detail' },
+        { q: 'What colour top will Helen wear?', opts: ['black', 'blue', 'pink'], a: 0, tag: 'detail' } ] }
+    ]
+  }];
 })(window.LEVEL);
