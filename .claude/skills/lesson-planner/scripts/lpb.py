@@ -371,9 +371,9 @@ def check_world(w, n):
 # ---------- lesson artifacts (artifacts/*.html in the app): reusable pages, one button each in the builder ----------
 # template: required fields. See reference/artifacts.md for the full formats.
 ARTS = {'warmer': ['rounds'], 'energizer': ['rounds'], 'writing': ['frame', 'bank'], 'speaking': ['phrases'], 'formula': ['forms'], 'clock': ['items'], 'drag': ['items', 'answers'],
-        'match': ['left', 'right', 'answers'], 'sort': ['groups'], 'timeline': ['items'], 'scene': ['spots']}
+        'match': ['left', 'right', 'answers'], 'sort': ['groups'], 'timeline': ['items'], 'scene': ['spots'], 'pictures': ['items']}
 ART_NAMES = {'warmer': 'Warmer game', 'energizer': 'Energizer', 'writing': 'Writing', 'speaking': 'Speaking', 'formula': 'Formula', 'clock': 'Clock', 'drag': 'Drag into gaps', 'match': 'Match',
-             'sort': 'Sort', 'timeline': 'Timeline', 'scene': 'Picture'}
+             'sort': 'Sort', 'timeline': 'Timeline', 'scene': 'Picture', 'pictures': 'Word pictures'}
 ROLES = {'subj', 'aux', 'verb', 'neg', 'q', 'rest', 'mark'}
 
 
@@ -488,6 +488,15 @@ def check_artifacts(arts):
                 die(f"{w}: the phone card is too long for a QR code ({size} characters, keep it under 1200)")
             if size > 1200:
                 print(f"warning: {w}: phone card is {size} characters; the QR code gets dense, shorten it under 1200", file=sys.stderr)
+        if t == 'pictures':
+            its = a['items']
+            if not 2 <= len(its) <= 12 or any(not isinstance(x, dict) or not x.get('word') for x in its):
+                die(f"{w}: items is 2-12 of {{\"word\": \"take notes\", \"img\": \"img:vocab/take-notes.jpg\"}}")
+            for x in its:
+                if not x.get('img'):
+                    print(f"warning: {w}: no picture for {x['word']!r}; store one with lpb.py pic", file=sys.stderr)
+                else:
+                    check_img(x['img'], f"artifact {n}")
         if t == 'scene':
             if any(not (0 <= float(sp.get('x', -1)) <= 100 and 0 <= float(sp.get('y', -1)) <= 100) or not sp.get('label') for sp in a['spots']):
                 die(f"{w}: each spot needs x and y (0-100, % of the picture) and label")

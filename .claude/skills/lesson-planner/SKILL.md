@@ -273,6 +273,8 @@ and mark the gaps (see "my key" above).
    **level + Unit N, Part X**: one set of pages covers every group on that level and part.
 2. **Java sends the week level by level** (his SOP, Nov 2026): all Beginner material for the week first, then all
    Elementary, then all Pre-Intermediate, then all Intermediate. He does not switch levels until a level is done.
+   - **Boss's rule (Dec 2026): Beginner and Elementary lessons get a `pictures` artifact (one picture per new word,
+     words hide / show) whenever the book page has no pictures for the new vocabulary.** See reference/artifacts.md.
    - **Java's rule (Dec 2026): when he asks for lessons to prep, show ONLY the lessons that still need a plan,
      as "Unit N, Part X" per level. Leave out READY lessons, groups, days, times, pages and notes.**
      Add more only if he asks.
