@@ -430,4 +430,30 @@ window.LEVEL = {
   V('19-20', "It often ___ in winter.", ["snows","sunny","hot"], 0);
   V('19-20', "The music was very ___ at the concert.", ["loud","tall","cold"], 0);
   V('19-20', odd, ["elephant","crocodile","giraffe","train"], 3);
+  L.real = [{
+    name: 'Sample test', file: 'audio/beginner-sample.mp3', marks: [],
+    sections: [
+      { instr: 'Section 1. Listen to the dialogues. Where are these people? Choose the correct answer.', items: [
+        { q: 'Where are these people?', opts: ['at the station', 'in a café', 'at a hotel'], a: 1, tag: 'places' },
+        { q: 'Where are these people?', opts: ['at the chemist', 'at a shoe shop', 'at a clothes shop'], a: 2, tag: 'places' },
+        { q: 'Where are these people?', opts: ['at the post office', 'at the station', 'at the police station'], a: 1, tag: 'places' },
+        { q: 'Where are these people?', opts: ['at the tourist information office', 'in the park', 'in the classroom'], a: 0, tag: 'places' },
+        { q: 'Where are these people?', opts: ['in a restaurant', 'at a hotel', 'at a café'], a: 1, tag: 'places' } ] },
+      { instr: 'Section 2. Choose the correct picture.', items: [
+        { q: 'Which book does Fred read?', img: 'img/beg-sample-6.jpg', n: 3, a: 0, tag: 'detail' },
+        { q: 'What did Paul buy?', img: 'img/beg-sample-7.jpg', n: 3, a: 1, tag: 'detail' },
+        { q: 'What TV programmes does Jim like?', img: 'img/beg-sample-8.jpg', n: 3, a: 0, tag: 'detail' },
+        { q: 'What would Sally like to eat?', img: 'img/beg-sample-9.jpg', n: 3, a: 1, tag: 'food' },
+        { q: 'What does Jill want to do today?', img: 'img/beg-sample-10.jpg', n: 3, a: 1, tag: 'detail' } ] },
+      { instr: 'Section 3. Listen and write no more than two words or numbers.', title: 'Tennis competition. Full name: Betty Barratt', items: [
+        { q: 'Age: ___', accept: ['10', 'ten', '10 years', 'ten years'], tag: 'spelling' },
+        { q: 'Address: 17 ___ Street', accept: ['randall'], tag: 'spelling' },
+        { q: 'Phone number: ___', accept: ['810334', '810 334'], tag: 'spelling' },
+        { q: 'Years of tennis: ___', accept: ['4', 'four', '4 years', 'four years'], tag: 'spelling' },
+        { q: 'Time preferred: ___', accept: ['afternoons', 'the afternoons', 'afternoon', 'the afternoon'], tag: 'time' } ] },
+      { instr: "Section 4. Tony's mother talked about food with her friends at work today. Which food does each person like eating? Choose the correct letter. There are some letters you don't need.", img: 'img/beg-sample-food.jpg', example: 'Example: Bill = D', items: [
+        { q: 'Mary', n: 8, a: 4, tag: 'food' }, { q: 'Robert', n: 8, a: 6, tag: 'food' }, { q: 'Alex', n: 8, a: 0, tag: 'food' },
+        { q: 'Ben', n: 8, a: 2, tag: 'food' }, { q: 'Katy', n: 8, a: 7, tag: 'food' } ] }
+    ]
+  }];
 })(window.LEVEL);

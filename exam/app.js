@@ -149,7 +149,8 @@
         b.heads[b.items.length] = sc;
         sc.items.forEach(function (x) {
           if (x.accept) b.items.push({ id: uid(), kind: 'gap', q: x.q, accept: x.accept, tag: x.tag });
-          else if (x.img) b.items.push(mcq(x.q, ['Picture A', 'Picture B', 'Picture C', 'Picture D'], x.a, x.tag, { img: x.img }, true));
+          else if (x.tf != null) b.items.push({ id: uid(), kind: 'tf', q: x.q, a: x.tf, tag: x.tag });
+          else if (x.img || x.n) b.items.push(mcq(x.q, 'ABCDEFGH'.slice(0, x.n || 4).split('').map(function (l) { return x.n > 4 ? l : 'Picture ' + l; }), x.a, x.tag, { img: x.img, abcd: 1 }, true));
           else b.items.push(mcq(x.q, x.opts, x.a, x.tag, null, true));
         });
       });
@@ -169,7 +170,7 @@
       if (it.img) h += '<img class="strip" src="' + it.img + '" alt="">';
       if (it.sign) h += '<div class="sign">' + esc(it.sign).replace(/\n/g, '<br>') + '</div>';
       if (it.who) h += '<div class="mute small" style="margin-top:4px">' + it.who + ':</div>';
-      if (it.img) h += '<div class="abcd">' + it.opts.map(function (o, i) { return '<button class="opt" data-pick="' + it.id + '" data-v="' + i + '"><span class="l">' + LET(i) + '</span></button>'; }).join('') + '</div>';
+      if (it.abcd) h += '<div class="abcd">' + it.opts.map(function (o, i) { return '<button class="opt" data-pick="' + it.id + '" data-v="' + i + '"><span class="l">' + LET(i) + '</span></button>'; }).join('') + '</div>';
       else if (it.kind === 'mcq') h += '<div class="opts">' + it.opts.map(function (o, i) { return '<button class="opt" data-pick="' + it.id + '" data-v="' + i + '"><span class="l">' + LET(i) + '</span>' + esc(o) + '</button>'; }).join('') + '</div>';
       else h += '<div class="pics' + (it.opts.length === 4 ? ' four' : '') + '">' + it.opts.map(function (o, i) { return '<button class="pic" data-pick="' + it.id + '" data-v="' + i + '">' + esc(o) + '<small>' + LET(i) + '</small></button>'; }).join('') + '</div>';
       if (it.dlg) h += scriptHtml(it.id);
@@ -212,10 +213,10 @@
       var R = b.real, mock = T.kind === 'mock';
       h += '<audio id="realau" controls preload="metadata" src="' + R.file + '" style="width:100%"' + (mock ? ' controlslist="nodownload noplaybackrate"' : '') + '></audio>'
         + (mock ? '<p class="small mute" style="margin:4px 0 10px">Press play once and don\'t stop it, like in the exam.</p>'
-          : '<div class="row small" style="gap:6px;margin:6px 0 10px"><span>Go to:</span>' + R.marks.map(function (m) { return '<button class="chip" data-seek="' + m[1] + '">' + esc(m[0]) + '</button>'; }).join('') + '</div>');
+          : !(R.marks && R.marks.length) ? '<p class="small mute" style="margin:4px 0 10px">Use the bar to go back and listen again.</p>' : '<div class="row small" style="gap:6px;margin:6px 0 10px"><span>Go to:</span>' + R.marks.map(function (m) { return '<button class="chip" data-seek="' + m[1] + '">' + esc(m[0]) + '</button>'; }).join('') + '</div>');
       b.items.forEach(function (it, i) {
         var sc = b.heads[i];
-        if (sc) h += '<p style="margin:14px 0 6px"><b>' + esc(sc.instr) + '</b></p>' + (sc.title ? '<p style="margin:0 0 6px"><b>' + esc(sc.title) + '</b></p>' : '');
+        if (sc) h += '<p style="margin:14px 0 6px"><b>' + esc(sc.instr) + '</b></p>' + (sc.title ? '<p style="margin:0 0 6px"><b>' + esc(sc.title) + '</b></p>' : '') + (sc.img ? '<img class="strip" src="' + sc.img + '" alt="">' : '') + (sc.example ? '<p class="small mute" style="margin:0 0 4px">' + esc(sc.example) + '</p>' : '');
         h += itemHtml(it, start + i);
       });
       return h + '</div>';
