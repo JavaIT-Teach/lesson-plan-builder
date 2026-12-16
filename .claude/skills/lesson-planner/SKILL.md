@@ -273,6 +273,9 @@ and mark the gaps (see "my key" above).
    **level + Unit N, Part X**: one set of pages covers every group on that level and part.
 2. **Java sends the week level by level** (his SOP, Nov 2026): all Beginner material for the week first, then all
    Elementary, then all Pre-Intermediate, then all Intermediate. He does not switch levels until a level is done.
+   - **Java's rule (Dec 2026): when he asks for lessons to prep, show ONLY the lessons that still need a plan,
+     as "Unit N, Part X" per level. Leave out READY lessons, groups, days, times, pages and notes.**
+     Add more only if he asks.
    - Present the week as one short table per level, in that order: set (Unit N, Part X), pages to send (CB + TB),
      groups and days. Within a level, list the sets in book order.
    - Ask for one level at a time: "Beginner this week: Unit 8 Part 1 (CB p.50–51 + TB) and Part 2 (CB p.52–53 + TB).
