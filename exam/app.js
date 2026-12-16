@@ -291,7 +291,7 @@
   }
 
   // ---------- screens ----------
-  function screen(html) { var ra = $('#realau'); if (ra) ra.pause(); stopAudio(); stopTimer(); recStop(); app.innerHTML = html; window.scrollTo(0, 0); }
+  function screen(html) { var ra = $('#realau'); if (ra) ra.pause(); stopAudio(); stopTimer(); app.innerHTML = html; window.scrollTo(0, 0); }
   function topBar(title, right) { return '<div class="top"><span class="t">' + esc(title) + '</span>' + (right || '') + '</div>'; }
 
   function home() {
@@ -406,7 +406,7 @@
       + '<li><b>Writing</b>: ' + L.time.writing + ' minutes, ' + (L.writingLabel || L.writingWords) + ' words.</li>'
       + '<li>When time ends, the part closes. You can\'t go back to a finished part.</li>'
       + '<li>Then you mark your writing with the exam criteria (5 marks, 0–5 each).</li>'
-      + '<li><b>Day 2, Speaking</b>: all ' + (L.speaking.p3 ? 3 : 2) + ' parts. Record yourself, listen, and mark it (3 marks, 0–5 each).</li>'
+      + '<li class="noi18n">' + tx({ en: '<b>Day 2, Speaking</b>: all ' + (L.speaking.p3 ? 3 : 2) + ' parts with an AI examiner in voice mode. Paste its marks at the end (3 marks, 0–5 each).', uz: '<b>2-kun, Gapirish</b>: barcha ' + (L.speaking.p3 ? 3 : 2) + " qism AI imtihon oluvchi bilan ovozli rejimda. Oxirida uning baholarini qo'ying (3 ta baho, har biri 0–5).", ru: '<b>День 2, Говорение</b>: все ' + (L.speaking.p3 ? 3 : 2) + ' части с ИИ-экзаменатором в голосовом режиме. В конце вставьте его оценки (3 оценки, 0–5 каждая).' }) + '</li>'
       + '<li>At the end: your score for all 4 parts (25% each), the right answers and your weak points.</li></ul>'
       + '<p class="small mute">Use headphones. Turn the sound up.</p>'
       + '<button class="btn big" data-go="mockstart">Start</button>'
@@ -585,128 +585,55 @@
   function writingPractice() { newTest('practice'); T.sections = [{ sec: 'writing', title: 'Writing', w: one(L.writing) }]; T.si = 0; writingScreen(T.sections[0]); }
 
   // ---------- speaking ----------
+  // Speaking is practised with an AI examiner in voice mode. The app shows the task and gives the prompt.
+  function spHead(n, name) { return topBar('Speaking ' + n + (name ? ' · ' + name : ''), SQ ? '' : '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>'); }
   function sp1(n) {
     newTest('practice');
     n = n || 1;
-    var p = L.speaking['p' + n], first = n === 1 ? p.slice(0, 2) : [], rest = pick(n === 1 ? p.slice(2) : p, 6);
-    T.sp = { n: n, qs: first.concat(rest), i: 0, show: false };
-    sp1Render(false);
-  }
-  function sp1Render(auto) {
-    var s = T.sp, q = s.qs[s.i];
-    var h = topBar('Speaking ' + s.n + ' · ' + (s.i + 1) + ' of ' + s.qs.length, '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
-    h += '<div class="card" style="text-align:center"><div class="big-emoji">🧑‍🏫</div><p class="mute small">The examiner asks you. Listen and answer out loud.</p>'
-      + '<button class="play" data-go="sp1say">▶ Ask me</button>'
-      + '<p id="sp1q" style="font-size:20px;font-weight:700;min-height:30px;margin:14px 0 6px">' + (s.show ? esc(q) : '') + '</p>'
-      + (s.show ? '' : '<a class="link small" data-go="sp1show">Show the question</a>')
-      + '<div style="margin-top:14px">' + bar(0) + '<div class="small mute" id="sp1t">Answer in 20 seconds</div></div>' + recHtml() + '</div>'
-      + '<div class="card small"><b>Tips:</b> ' + (L.speaking.p1tip || 'Answer in a full sentence. Add one more thing: <i>"I get up at nine. Then I have breakfast with my family."</i>') + ' If you don\'t understand, say <i>"Sorry, can you say that again?"</i></div>'
-      + spAiQs(s.n, s.qs)
-      + '<div class="foot"><div class="in"><button class="btn" data-go="sp1next">' + (s.i < s.qs.length - 1 ? 'Next question' : SQ ? (SQi < SQ.length - 1 ? 'Next part' : 'Finish speaking') : 'Finish') + '</button></div></div>';
+    var p = L.speaking['p' + n], first = n === 1 ? p.slice(0, 2) : [], qs = first.concat(pick(n === 1 ? p.slice(2) : p, 6));
+    var h = spHead(n, L.speaking['p' + n + 'name'] || 'Questions about you');
+    h += spAiQs(n, qs);
+    h += '<div class="card small"><b>Tips:</b> ' + (L.speaking.p1tip || 'Answer in a full sentence. Add one more thing: <i>"I get up at nine. Then I have breakfast with my family."</i>') + ' If you don\'t understand, say <i>"Sorry, can you say that again?"</i></div>';
+    h += '<div class="card"><details><summary class="noi18n"><b>' + tx({ en: 'The questions the AI will ask', uz: "AI beradigan savollar", ru: 'Вопросы, которые задаст ИИ' }) + '</b></summary><ol class="small" style="margin:8px 0 0;padding-left:20px">' + qs.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ol></details></div>';
+    h += spFoot('<button class="btn ghost" data-go="sp' + n + '">New questions</button>');
     screen(h);
-    if (auto) sp1Say();
-  }
-  function sp1Say() {
-    var s = T.sp;
-    say(s.qs[s.i], function () {
-      var t0 = Date.now(), el = $('.bar i'), lab = $('#sp1t');
-      stopTimer();
-      timer = setInterval(function () {
-        var p = Math.min(100, (Date.now() - t0) / 200);
-        if (el) el.style.width = p + '%';
-        if (lab) lab.textContent = p >= 100 ? 'Time! Next question.' : 'Answer now...';
-        if (p >= 100) stopTimer();
-      }, 200);
-    });
   }
 
-  // talk task: pictures or a photo, speak for N seconds, then examiner questions
+  // talk task: pictures or a photo, talk for some time, then the examiner's questions
   function talk(n) {
     newTest('practice');
     var list = L.speaking['p' + n], last = T0[n];
     var pool = list.length > 1 ? list.filter(function (x) { return x !== last; }) : list;
     var task = one(pool); T0[n] = task;
-    T.tk = { n: n, task: task };
-    var h = topBar('Speaking ' + n + ' · ' + L.speaking['p' + n + 'name'], '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
-    h += '<div class="card"><h3>' + esc(task.title) + '</h3><p style="margin:0 0 8px">' + esc(task.say) + '</p><button class="play" data-go="tksay">▶ Listen to the examiner</button>'
+    var h = spHead(n, L.speaking['p' + n + 'name']);
+    h += spAiTalk(n, task);
+    h += '<div class="card"><h3>' + esc(task.title) + '</h3><p style="margin:0 0 8px">' + esc(task.say) + '</p>'
       + '<div class="scene">' + task.scene.map(function (x) { return '<div>' + x[0] + '<small>' + esc(x[1]) + '</small></div>'; }).join('') + '</div>'
-      + '<div style="margin-top:6px">' + bar(0) + '<div class="small mute" id="tkt">Talk for about ' + fmtSec(task.time) + '</div></div>'
-      + '<button class="btn" data-go="tkgo" style="margin-top:8px;width:100%">Start talking</button>' + recHtml() + '</div>';
+      + '<p class="small mute noi18n" style="margin:6px 0 0">' + tx({ en: 'Keep this screen open while you talk to the AI. Talk for about ' + fmtSec(task.time) + '.', uz: "AI bilan gaplashayotganda shu ekranni ochiq qoldiring. Taxminan " + (task.time >= 60 ? task.time / 60 + ' daqiqa' : task.time + ' soniya') + " gapiring.", ru: 'Держите этот экран открытым, пока говорите с ИИ. Говорите около ' + (task.time >= 60 ? task.time / 60 + ' мин' : task.time + ' секунд') + '.' }) + '</p></div>';
     if (task.backups) h += '<div class="card small"><b>If you stop, talk about:</b><ul style="margin:4px 0 0;padding-left:20px">' + task.backups.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
     if (task.phrases) h += '<div class="card small"><b>Useful phrases</b><div>' + task.phrases.map(function (x) { return '<span class="phr">' + esc(x) + '</span>'; }).join('') + '</div></div>';
-    if (task.follow) h += '<div class="card"><h3>Then the examiner asks:</h3>' + task.follow.map(function (q, i) {
-      return '<div class="q"><button class="play" data-tkq="' + i + '" style="padding:6px 12px">▶ Question ' + (i + 1) + '</button> <a class="link small" data-tks="' + i + '">show</a><div id="tkq' + i + '" hidden style="margin-top:4px;font-weight:600">' + esc(q) + '</div></div>';
-    }).join('') + '<p class="small mute" style="margin-bottom:0">Answer each one in 2–3 sentences. Give a reason: <i>because…</i></p></div>';
     if (task.model) h += '<div class="card"><details><summary><b>Example answer</b></summary><div class="script" style="white-space:pre-wrap;margin-top:8px">' + esc(task.model) + '</div></details></div>';
-    h += spAiTalk(n, task);
     h += spFoot('<button class="btn ghost" data-go="sp' + n + '">New task</button>');
     screen(h);
   }
   var T0 = {};
   function fmtSec(s) { return s >= 60 ? (s / 60) + ' minute' + (s > 60 ? 's' : '') : s + ' seconds'; }
-  function tkGo() {
-    var task = T.tk.task, t0 = Date.now(), el = $('.bar i'), lab = $('#tkt');
-    stopTimer(); stopAudio();
-    timer = setInterval(function () {
-      var p = Math.min(100, (Date.now() - t0) / (task.time * 10));
-      if (el) el.style.width = p + '%';
-      if (lab) lab.textContent = p >= 100 ? 'Time! Now answer the examiner\'s questions.' : 'Talking... ' + Math.ceil(task.time - (Date.now() - t0) / 1000) + ' s';
-      if (p >= 100) stopTimer();
-    }, 250);
-  }
+  // information exchange: the student asks the AI about A, then answers about B
   function sp2() {
     if (L.speaking.p2type === 'talk') return talk(2);
     newTest('practice');
-    var set = one(L.speaking.p2);
-    T.sp2 = { set: set, step: 1, got: {}, tries: {}, asked: 0 };
-    sp2Render();
-  }
-  function infoTable(person, fill, rows) {
-    return '<table class="tbl">' + rows.map(function (k) { var v = fill ? fill(k) : person.info[k]; return '<tr><td>' + esc(k) + '</td><td>' + v + '</td></tr>'; }).join('') + '</table>';
-  }
-  function sp2Render() {
-    var z = T.sp2, set = z.set, rows = Object.keys(set.a.info);
-    var h = topBar('Speaking 2 · ' + set.title, '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
-    if (z.step === 1) {
-      h += '<div class="card"><h3>Step 1: You ask.</h3><p class="small mute" style="margin-top:0">Your partner knows about <b>' + esc(set.a.who) + '</b>. Choose the right question. Then listen to the answer.</p>'
-        + '<div class="big-emoji">' + set.a.pic + '</div><p style="text-align:center;margin:0"><b>' + esc(set.a.who) + '</b></p>'
-        + infoTable(set.a, function (k) { return z.got[k] ? '<b style="color:var(--ok)">' + esc(set.a.info[k]) + '</b>' : '?'; }, rows) + '</div>';
-      var k = rows.filter(function (r) { return !z.got[r]; })[0];
-      if (k) {
-        z.cur = k; z.opts = z.opts && z.opts.k === k ? z.opts : { k: k, list: shuffle(set.ask[k]) };
-        if (!Object.keys(z.got).length) h += spAiInfo(set);
-        h += '<div class="card"><b>' + esc(k) + ' — what do you ask?</b><div class="opts">' + z.opts.list.map(function (o) { return '<button class="opt" data-sp2="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div><div class="fb small" id="sp2fb"></div></div>';
-      } else {
-        h += '<div class="card"><b>Good! You asked all the questions.</b> First try right: ' + rows.filter(function (r) { return !z.tries[r]; }).length + ' / ' + rows.length + '</div>';
-        h += '<div class="foot"><div class="in"><button class="btn" data-go="sp2step2">Step 2: You answer</button></div></div>';
-      }
-    } else {
-      var q = rows[z.asked];
-      h += '<div class="card"><h3>Step 2: You answer.</h3><p class="small mute" style="margin-top:0">Now your partner asks you about <b>' + esc(set.b.who) + '</b>. Look at your information and answer out loud.</p>'
-        + '<div class="big-emoji">' + set.b.pic + '</div>' + infoTable(set.b, null, rows) + '</div>';
-      if (q) {
-        h += '<div class="card" style="text-align:center"><button class="play" data-go="sp2ask">▶ Listen to the question</button><p id="sp2q" style="font-weight:700;font-size:19px;min-height:28px"></p><a class="link small" data-go="sp2show">Show the question</a>' + recHtml() + '</div>'
-          + '<div class="foot"><div class="in"><button class="btn" data-go="sp2next">Next</button></div></div>';
-      } else {
-        h += '<div class="card"><b>Done!</b> In the exam, give short answers: <i>"He\'s seven." "Chocolate."</i> Then ask your partner the same questions.</div>'
-          + spFoot('<button class="btn ghost" data-go="sp2">New pictures</button>');
-      }
-    }
+    var set = one(L.speaking.p2), rows = Object.keys(set.a.info);
+    var h = spHead(2, set.title);
+    h += spAiInfo(set);
+    h += '<div class="card"><h3>Step 1: You ask.</h3><p class="small mute noi18n" style="margin-top:0">' + tx({ en: 'The AI knows about <b>' + esc(set.a.who) + '</b>. Ask it the questions and remember the answers.', uz: 'AI <b>' + esc(set.a.who) + "</b> haqida biladi. Unga savol bering va javoblarni eslab qoling.", ru: 'ИИ знает о <b>' + esc(set.a.who) + '</b>. Задайте ему вопросы и запомните ответы.' }) + '</p>'
+      + '<div class="big-emoji">' + set.a.pic + '</div>' + infoTable(set.a, function () { return '?'; }, rows) + '</div>';
+    h += '<div class="card"><h3>Step 2: You answer.</h3><p class="small mute noi18n" style="margin-top:0">' + tx({ en: 'The AI asks you about <b>' + esc(set.b.who) + '</b>. Answer from this card. Short answers are fine.', uz: 'AI sizdan <b>' + esc(set.b.who) + "</b> haqida so'raydi. Shu kartadan javob bering. Qisqa javob ham bo'ladi.", ru: 'ИИ спрашивает вас о <b>' + esc(set.b.who) + '</b>. Отвечайте по этой карточке. Можно коротко.' }) + '</p>'
+      + '<div class="big-emoji">' + set.b.pic + '</div>' + infoTable(set.b, null, Object.keys(set.b.info)) + '</div>';
+    h += spFoot('<button class="btn ghost" data-go="sp2">New pictures</button>');
     screen(h);
   }
-  function sp2Pick(o) {
-    var z = T.sp2, k = z.cur, right = z.set.ask[k][0];
-    var fb = $('#sp2fb');
-    if (o === right) {
-      var s = S.tags.questions || [0, 0]; s[0] += z.tries[k] ? 0 : 1; s[1] += 1; S.tags.questions = s; save();
-      z.got[k] = true;
-      sp2Render();
-      say(o, function () { setTimeout(function () { say(String(z.set.a.info[k])); }, 200); });
-    } else {
-      z.tries[k] = (z.tries[k] || 0) + 1;
-      $$('[data-sp2]').forEach(function (b) { if (b.getAttribute('data-sp2') === o) { b.classList.add('bad'); b.disabled = true; } });
-      if (fb) fb.innerHTML = '<span style="color:var(--bad)">Not quite. Look at the word order. Try again.</span>';
-    }
+  function infoTable(person, fill, rows) {
+    return '<table class="tbl">' + rows.map(function (k) { var v = fill ? fill(k) : esc(person.info[k]); return '<tr><td>' + esc(k) + '</td><td>' + v + '</td></tr>'; }).join('') + '</table>';
   }
 
   // ---------- marking writing and speaking with the exam criteria (0-5 each) ----------
@@ -768,7 +695,7 @@
   function spMark() {
     var mock = !!SQ;
     var h = topBar('Mark your speaking', mock ? '' : '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
-    h += '<div class="card"><p class="small" style="margin-top:0">On Speaking Day the teacher gives 0–5 for each of these. Listen to your recordings first, then be honest. The exam has the same three marks for every part.</p>'
+    h += '<div class="card"><p class="small" style="margin-top:0">On Speaking Day the teacher gives 0–5 for each of these. Paste the AI\'s APP line below and the marks fill in, or choose them yourself.</p>'
       + critHtml(SCRIT, SPM.marks, null, 's') + '<p id="stot" style="margin:10px 0 0">' + totHtml(SCRIT, SPM.marks) + '</p></div>';
     h += '<div class="card"><b>Practised with an AI examiner?</b>' + pasteHtml('sp') + '</div>';
     h += '<div class="card small noi18n">' + tx({ en: '<b>How to get a 5:</b> answer in full sentences, give a reason (<i>because…</i>) and an example, use words from the units, and keep talking. In pair tasks, ask your partner: <i>What do you think?</i>',
@@ -783,34 +710,6 @@
   function spFoot(newBtn) {
     if (SQ) return '<div class="foot"><div class="in"><button class="btn" data-go="spnext">' + (SQi < SQ.length - 1 ? 'Next part' : 'Finish speaking') + '</button></div></div>';
     return '<div class="foot"><div class="in">' + newBtn + '<button class="btn" data-go="spmark">Mark my speaking</button></div></div>';
-  }
-
-  // recording the student's own answer
-  var rec = { stream: null, mr: null, chunks: [], t0: 0 };
-  var canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-  function recHtml() {
-    return canRec ? '<div style="margin-top:10px"><button class="play rec-b" data-go="rec">● Record my answer</button> <span class="small mute" id="rect"></span><audio id="myrec" controls hidden style="width:100%;margin-top:6px"></audio></div>' : '';
-  }
-  function recStop() { if (rec.mr && rec.mr.state === 'recording') rec.mr.stop(); }
-  function recToggle() {
-    var b = $('.rec-b'), lab = $('#rect');
-    if (rec.mr && rec.mr.state === 'recording') return rec.mr.stop();
-    function go(stream) {
-      rec.stream = stream; rec.chunks = [];
-      var mr = new MediaRecorder(stream); rec.mr = mr;
-      mr.ondataavailable = function (e) { if (e.data && e.data.size) rec.chunks.push(e.data); };
-      mr.onstop = function () {
-        var a = $('#myrec'), secs = Math.round((Date.now() - rec.t0) / 1000), bb = $('.rec-b'), ll = $('#rect');
-        if (a) { a.src = URL.createObjectURL(new Blob(rec.chunks, { type: mr.mimeType || 'audio/webm' })); a.hidden = false; }
-        if (bb) { bb.textContent = '● Record again'; bb.classList.remove('on'); }
-        if (ll) ll.textContent = 'You spoke for ' + secs + ' seconds. Listen to yourself.';
-      };
-      stopAudio(); mr.start(); rec.t0 = Date.now();
-      if (b) { b.textContent = '■ Stop'; b.classList.add('on'); }
-      if (lab) lab.textContent = 'Recording…';
-    }
-    if (rec.stream) return go(rec.stream);
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(go, function () { if (lab) lab.textContent = 'The microphone is blocked. You can still practise out loud.'; });
   }
 
   // ---------- prompts for any AI chat (ChatGPT, Gemini, Claude...) ----------
@@ -943,13 +842,13 @@
     };
   }
   var SP_STEPS = ['Choose your AI below. It copies the examiner prompt.', 'Paste it, send it, then turn on <b>voice mode</b>.', 'Do the test out loud.', 'At the end it gives you marks and a line that starts with APP. Paste it in <b>Mark my speaking</b>.'];
-  function spAiQs(n, qs) { return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, 'Ask me these questions, in this order:\n' + qs.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n'))); }
+  function spAiQs(n, qs) { return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, 'Ask me these questions, in this order:\n' + qs.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n')), true); }
   function spAiTalk(n, task) {
     var b = 'Read me the task: "' + task.say + '"\nMy pictures show: ' + task.scene.map(function (x) { return x[1]; }).join(', ') + '. (I can see them on my screen.)\n'
       + (/together/i.test(task.say) ? 'This is a pair task, so you are also my partner. Talk with me for about ' + fmtSec(task.time) + ': give your own short ideas, ask what I think, and let me speak more than you. Do not decide everything for me.'
         : 'Then let me talk for about ' + fmtSec(task.time) + '. Do not interrupt me.')
       + (task.follow ? '\nAfter that, ask me these questions one by one:\n' + task.follow.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n') : '');
-    return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, b));
+    return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, b), true);
   }
   function spAiInfo(set) {
     var a = set.a, b = set.b, ka = Object.keys(a.info), kb = Object.keys(b.info);
@@ -957,7 +856,7 @@
       + 'Step 1: I ask you questions. You know about ' + a.who + ': ' + ka.map(function (k) { return k + ' = ' + a.info[k]; }).join('; ') + '. I will ask about: ' + ka.join(', ') + '. Answer with short answers. If my question has a mistake, still answer, but remember the mistake for the end.\n'
       + 'Step 2: you ask me about ' + b.who + '. I have the information on my screen. Ask these questions one by one:\n' + kb.map(function (k, i) { return (i + 1) + '. ' + set.askB[k]; }).join('\n') + '\n'
       + 'Start with step 1: tell me to ask my first question.';
-    return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(2, body, 'tell me to ask my first question.'));
+    return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(2, body, 'tell me to ask my first question.'), true);
   }
 
   // ---------- unit tests ----------
@@ -1054,7 +953,7 @@
 
   // ---------- events ----------
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-sp2],[data-tkq],[data-tks],[data-mk],[data-ai],[data-aiopen],[data-unit],[data-fbl],[data-apl],[data-seek]');
+    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-mk],[data-ai],[data-aiopen],[data-unit],[data-fbl],[data-apl],[data-seek]');
     if (!el || el.disabled) return;
     var go = el.getAttribute('data-go');
     if (el.hasAttribute('data-pick')) {
@@ -1076,7 +975,6 @@
     if (el.hasAttribute('data-prac')) return practice(el.getAttribute('data-prac'));
     if (el.hasAttribute('data-review')) return review(+el.getAttribute('data-review'));
     if (el.hasAttribute('data-drill')) return drill(el.getAttribute('data-drill'));
-    if (el.hasAttribute('data-sp2')) return sp2Pick(el.getAttribute('data-sp2'));
     if (el.hasAttribute('data-seek')) { var au = $('#realau'); if (au) { au.currentTime = +el.getAttribute('data-seek'); au.play(); } return; }
     if (el.hasAttribute('data-unit')) return unitTest(+el.getAttribute('data-unit'));
     if (el.hasAttribute('data-fbl')) return setLang(el.getAttribute('data-fbl'));
@@ -1090,8 +988,6 @@
       var te = $(mp[0] === 'w' ? '#wtot' : '#stot'); if (te) te.innerHTML = mp[0] === 'w' ? totHtml(WCRIT, mm) : totHtml(SCRIT, mm);
       return;
     }
-    if (el.hasAttribute('data-tkq')) { stopTimer(); return say(T.tk.task.follow[+el.getAttribute('data-tkq')]); }
-    if (el.hasAttribute('data-tks')) { var qd = $('#tkq' + el.getAttribute('data-tks')); if (qd) qd.hidden = false; el.remove(); return; }
     switch (go) {
       case 'home':
         if (T && T.kind === 'mock' && !confirm('Leave the mock exam? Your answers will be lost.')) return;
@@ -1109,21 +1005,11 @@
       case 'wdone': return wDone(false);
       case 'wagain': var w = T.sections[0]; w.text = ''; w.ticks = []; w.marks = null; w.saved = false; return writingScreen(w);
       case 'sp1': return sp1(1);
-      case 'sp1say': return sp1Say();
-      case 'sp1show': T.sp.show = true; var qe = $('#sp1q'); if (qe) qe.textContent = T.sp.qs[T.sp.i]; el.remove(); return;
-      case 'sp1next': if (T.sp.i < T.sp.qs.length - 1) { T.sp.i++; T.sp.show = false; return sp1Render(true); } return SQ ? spNext() : spMark();
       case 'sp2': return sp2();
       case 'sp3': return L.speaking.p3type === 'qs' ? sp1(3) : talk(3);
-      case 'tksay': stopTimer(); return say(T.tk.task.say);
-      case 'tkgo': return tkGo();
-      case 'sp2step2': T.sp2.step = 2; T.sp2.asked = 0; return sp2Render();
-      case 'sp2ask': var z = T.sp2, k = Object.keys(z.set.b.info)[z.asked]; return say(z.set.askB[k]);
-      case 'sp2show': var z2 = T.sp2, k2 = Object.keys(z2.set.b.info)[z2.asked]; $('#sp2q').textContent = z2.set.askB[k2]; return;
-      case 'sp2next': T.sp2.asked++; return sp2Render();
       case 'weak': return weak();
       case 'info': return examInfo();
       case 'ready': return ready();
-      case 'rec': return recToggle();
       case 'spmark': SPM = { marks: {} }; return spMark();
       case 'spnext': return spNext();
       case 'spmock': return spMock();
