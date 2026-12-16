@@ -344,6 +344,8 @@
       + '</div></div>';
     if (L.units) h += '<div class="card"><h2>Unit tests</h2><p class="small mute" style="margin-top:0">Grammar and words from every unit of your book. Green = passed, red = practise again.</p><div class="ugrid">'
       + L.units.map(function (u) { var r = (S.units || {})[u.u]; return '<button class="ub' + (!r ? '' : r.p >= L.pass ? ' ok' : ' bad') + '" data-unit="' + u.u + '" title="' + esc(u.t) + '"><b>' + u.u + '</b><span>' + (r ? r.p + '%' : '–') + '</span></button>'; }).join('') + '</div></div>';
+    if (window.MORE_PRACTICE && MORE_PRACTICE[L.id]) h += '<div class="card noi18n"><h2>📚 ' + tx({ en: 'More practice (free, official)', uz: "Qo'shimcha mashq (bepul, rasmiy)", ru: 'Ещё практика (бесплатно, официально)' }) + '</h2>'
+      + MORE_PRACTICE[L.id].map(function (x) { return '<a class="tile" style="display:block;margin:8px 0;text-decoration:none;color:inherit" href="' + x.url + '" target="_blank" rel="noopener"><b>' + esc(x.name) + ' ↗</b><span>' + esc(tx(x.d)) + '</span></a>'; }).join('') + '</div>';
     h += '<div class="card"><button class="btn big" data-go="ready">Am I ready for the exam?</button><button class="btn big ghost" data-go="weak" style="margin-top:8px">My weak points</button></div>';
     if (!hasTTS) h += '<div class="note">This browser can\'t read the listening aloud. Open the link in Chrome or Safari.</div>';
     screen(h);
