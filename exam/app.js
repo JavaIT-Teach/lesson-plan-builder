@@ -73,7 +73,11 @@
     return it;
   }
   // Every level file declares its parts: { key: { sec, type, name, short, instr, src, n, q, keep } }.
-  function part(key) { return key === 'g' ? { sec: 'reading', type: 'grammar', name: 'Grammar check', short: 'Units 1–20', instr: 'Choose the correct answer.' } : L.parts[key]; }
+  function part(key) {
+    if (key === 'g') return { sec: 'reading', type: 'grammar', name: 'Grammar check', short: 'Units 1–20', instr: 'Choose the correct answer.' };
+    if (key === 'v') return { sec: 'reading', type: 'vocab', name: 'Vocabulary', short: 'Words from Units 1–20', instr: 'Choose the correct answer.' };
+    return L.parts[key];
+  }
   function partName(key) { var P = part(key); return P.name + ' · ' + P.short; }
   function block(key, opt) {
     var P = part(key), t = P.type, b = { id: uid(), key: key, type: t, instr: P.instr, items: [] }, src;
@@ -116,6 +120,7 @@
       src = one(P.src); b.title = src.title; b.cloze = src.text;
       b.items = src.qs.map(function (q) { return mcq('', q.opts, q.a, q.tag, null, true); });
     }
+    if (t === 'vocab') b.items = (opt && opt.items ? opt.items : pick(L.vocab, 12)).map(function (x) { return mcq(x.q, x.opts, x.a, x.tag); });
     if (t === 'grammar') b.items = (opt && opt.items ? opt.items : pick(L.grammar, 10)).map(function (x) { return mcq(x.q, x.opts, x.a, x.tag); });
     return b;
   }
@@ -246,17 +251,18 @@
     var h = '<h1>Final Exam Practice</h1><div class="mute">' + esc(L.name) + ' · everything you learned in Units 1–20</div>';
     h += '<div class="card"><div class="row"><label for="nm"><b>Your name</b></label><input id="nm" value="' + esc(S.name || '') + '" placeholder="Name Surname" style="flex:1;min-width:160px;border:1px solid var(--line);border-radius:10px;padding:9px 12px"></div></div>';
     h += '<div class="card"><h2>The exam</h2><div class="small">'
-      + '<b>Day 1, in the app (80 min):</b> Listening ' + L.time.listening + ' min (' + count('listening') + ' questions) · Reading ' + L.time.reading + ' min (' + count('reading') + ' questions) · Writing ' + L.time.writing + ' min (' + L.writingWords + ' words).<br>'
+      + '<b>Day 1, in the app (80 min):</b> Listening ' + L.time.listening + ' min (' + count('listening') + ' questions) · Reading ' + L.time.reading + ' min (' + count('reading') + ' questions) · Writing ' + L.time.writing + ' min (' + (L.writingLabel || L.writingWords) + ' words).<br>'
       + '<b>Day 2:</b> Speaking in pairs, 3–5 minutes each.<br><b>Pass mark:</b> ' + L.pass + '%. Each part is 25%.</div>'
       + '<div style="margin-top:12px"><button class="btn big" data-go="mockintro">Start a mock exam (80 min)</button></div>'
       + (last ? '<p class="small mute" style="margin:8px 0 0">Last mock: Listening ' + last.l + ', Reading ' + last.rd + ' · ' + last.d + '</p>' : '') + '</div>';
     h += '<div class="card"><h2>Practise one part</h2><div class="grid">'
       + Object.keys(L.parts).map(function (k) { var p = partName(k).split(' · '); return '<button class="tile" data-prac="' + k + '"><b>' + p[0] + '</b><span>' + p[1] + '</span></button>'; }).join('')
-      + '<button class="tile" data-go="writing"><b>Writing</b><span>' + L.writingWords + ' words, ' + L.writing[0].b.length + ' points</span></button>'
+      + '<button class="tile" data-go="writing"><b>Writing</b><span>' + (L.writingLabel || L.writingWords) + ' words, ' + L.writing[0].b.length + ' points</span></button>'
       + '<button class="tile" data-go="sp1"><b>Speaking 1</b><span>' + esc(L.speaking.p1name || 'Questions about you') + '</span></button>'
       + '<button class="tile" data-go="sp2"><b>Speaking 2</b><span>' + esc(L.speaking.p2name || 'Ask and answer') + '</span></button>'
       + (L.speaking.p3 ? '<button class="tile" data-go="sp3"><b>Speaking 3</b><span>' + esc(L.speaking.p3name) + '</span></button>' : '')
       + '<button class="tile" data-prac="g"><b>Grammar check</b><span>Units 1–20</span></button>'
+      + (L.vocab ? '<button class="tile" data-prac="v"><b>Vocabulary</b><span>Words from Units 1–20</span></button>' : '')
       + '</div></div>';
     h += '<div class="card"><button class="btn big ghost" data-go="weak">My weak points</button></div>';
     if (!hasTTS) h += '<div class="note">This browser can\'t read the listening aloud. Open the link in Chrome or Safari.</div>';
@@ -269,7 +275,7 @@
       + '<div class="card"><h2>Like the real exam</h2><ul class="small" style="padding-left:18px;margin:0">'
       + '<li><b>Listening</b>: ' + L.time.listening + ' minutes, ' + count('listening') + ' questions. You can play each recording <b>2 times</b>.</li>'
       + '<li><b>Reading</b>: ' + L.time.reading + ' minutes, ' + count('reading') + ' questions.</li>'
-      + '<li><b>Writing</b>: ' + L.time.writing + ' minutes, ' + L.writingWords + ' words.</li>'
+      + '<li><b>Writing</b>: ' + L.time.writing + ' minutes, ' + (L.writingLabel || L.writingWords) + ' words.</li>'
       + '<li>When time ends, the part closes. You can\'t go back to a finished part.</li>'
       + '<li>At the end you see your scores, the right answers and your weak points.</li></ul>'
       + '<p class="small mute">Use headphones. Turn the sound up.</p>'
@@ -576,7 +582,7 @@
     screen(h);
   }
   function drillItems(tag) {
-    var all = L.grammar.slice(); Object.keys(L.parts).forEach(function (k) { if (L.parts[k].type === 'replies') all = all.concat(L.parts[k].src); });
+    var all = L.grammar.concat(L.vocab || []); Object.keys(L.parts).forEach(function (k) { if (L.parts[k].type === 'replies') all = all.concat(L.parts[k].src); });
     return all.filter(function (x) { return x.tag === tag; });
   }
   var PART = {};
