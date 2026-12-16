@@ -90,6 +90,9 @@ leave it alone. Good reasons:
 - **A distinction students mix up** (countable / uncountable, -ed pronunciation, verb + -ing / to): `sort`.
 - **Tense or time meaning** (past / now / future, a daily routine, a story's order): `timeline`.
 - **A picture task** (rooms, prepositions of place, parts of the body, a scene to describe): `scene`, using Java's snip.
+- **New vocabulary the book page shows no pictures for** (Beginner and Elementary only, Java's boss's rule, Dec 2026):
+  a `pictures` artifact with one picture per new word. Skip it when the page already has a picture for each word
+  (e.g. animal photos A–H). Not for grammar words or phrases no picture can show; for those, leave the word out.
 - **A gap-fill or matching that is better done together at the board** (the TB says "check as a class", or the
   practice needs the class to see the pattern): `drag` or `match`. Not for every gap-fill.
 
@@ -101,7 +104,7 @@ what students do). Build it only when Java agrees; it then joins this library fo
 
 | field | |
 |---|---|
-| `tpl` | the template: warmer, energizer, writing, speaking, formula, clock, drag, match, sort, timeline, scene |
+| `tpl` | the template: warmer, energizer, writing, speaking, formula, clock, drag, match, sort, timeline, scene, pictures |
 | `page`, `sec`, `num` | where in the book, exactly as the plan's row (`sec` = the section heading, `num` = exercise number or "Warmer"). The button is made from them, so two "Ex 6" on different pages or sections never look the same. |
 | `title` | big heading on the board, student-facing ("Who works where?") |
 | `task` | one line telling students what to do, in simple English for the level |
@@ -248,3 +251,19 @@ shuffles them and students put them along the line.
 ```
 `x`, `y` = % across and down the picture. Needs Java's snip of the picture (store it with `add-img`); you place the
 spots by looking at the snip. Up to ~8 spots.
+
+### pictures
+A picture for every new word, for Beginner and Elementary when the book page has none. Cards in a grid; **Hide words**
+/ **Show words** for all, tap a card to show or hide its word, **Shuffle**, and **One by one** (one big picture,
+arrows). Students say the word, then Java taps to check.
+```json
+{"tpl": "pictures", "page": "115", "sec": "Vocabulary · School collocations", "num": "1", "title": "School words",
+ "task": "Look at the picture. Say the words. Tap to check.", "hidden": true, "credit": "Pictures: Wikimedia Commons",
+ "items": [{"word": "take notes", "img": "img:vocab/take-notes.jpg"}, {"word": "pass a test", "img": "img:vocab/pass-a-test.jpg"}]}
+```
+2–12 items. `hidden`: start with the words hidden (use it when revising; leave it out when presenting new words).
+Get the pictures with `scripts/pics.py`: `find WORD "search words"` downloads candidates from Wikimedia Commons and a
+numbered contact sheet; **look at the sheet** and keep only a picture that shows the word plainly (no text, logos or
+anything unsuitable for class): `keep WORD K` stores it as `img/vocab/NAME.jpg` in the data repo with its credit in
+`img/vocab/CREDITS.md`. Reuse a picture already in `img/vocab/` before fetching a new one. Push the data repo after.
+
