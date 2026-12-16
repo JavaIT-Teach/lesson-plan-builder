@@ -91,7 +91,14 @@ a.link{color:var(--blue);cursor:pointer;text-decoration:underline}
 .strip{display:block;width:100%;max-width:520px;margin:8px 0 2px;border:1px solid var(--line);border-radius:8px}
 .lvl{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0;cursor:pointer}
 .lvl b{display:block;font-size:19px}.lvl span{color:var(--mute);font-size:14px}
+.langs{display:flex;gap:6px;justify-content:flex-end;margin-bottom:-6px}
+.gsel{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;background:#fff;flex:1;min-width:150px}
+.itab{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:6px}.itab td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}.itab td:first-child{white-space:nowrap;color:var(--mute);width:56px}
+h3{font-size:16px;margin:14px 0 6px}
+.faq{border-top:1px solid var(--line);padding:8px 0}.faq summary{cursor:pointer;font-weight:600}.faq p{margin:6px 0 0}
 </style>
+<script src="i18n.js"></script>
+<script src="info.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -105,7 +112,7 @@ a.link{color:var(--blue);cursor:pointer;text-decoration:underline}
   var lv = (new URLSearchParams(location.search).get('level') || saved || '').replace(/[^a-z-]/g,'');
   var app = document.getElementById('app');
   function picker() {
-    app.innerHTML = '<h1>Final Exam Practice</h1><p class="mute" style="margin-top:0">Choose your level. The app remembers it on this phone.</p>'
+    app.innerHTML = langChips() + '<h1>Final Exam Practice</h1><p class="mute" style="margin-top:0">Choose your level. The app remembers it on this phone.</p>'
       + Object.keys(LV).map(function (k) { return '<button class="lvl" data-lv="' + k + '"><b>' + LV[k][0] + '</b><span>' + LV[k][1] + '</span></button>'; }).join('');
     app.onclick = function (e) {
       var b = e.target.closest('[data-lv]'); if (!b) return;
