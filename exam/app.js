@@ -125,6 +125,7 @@
   function part(key) {
     if (key === 'g') return { sec: 'reading', type: 'grammar', name: 'Grammar check', short: 'Units 1–20', instr: 'Choose the correct answer.' };
     if (key === 'real') return { sec: 'listening', type: 'real', name: 'Real exam audio', short: (L.real && L.real[0].name) + ' · recorded', instr: 'Real recorded audio, like the exam. It plays straight through and every recording is said twice.' };
+    if (/^tg:/.test(key)) { var tt = tgt()[+key.slice(3)]; return { sec: tt.sec || 'listening', type: 'real', name: '🎧 ' + tt.name, short: tt.sub || 'Telegram', instr: '' }; }
     if (/^pack:/.test(key)) { var pk = PACKT[+key.slice(5)]; return { sec: pk.sec || 'listening', type: 'real', name: '📦 ' + pk.name, short: pk.sub || 'test pack', instr: '' }; }
     if (key === 'v') return { sec: 'reading', type: 'vocab', name: 'Vocabulary', short: 'Words from Units 1–20', instr: 'Choose the correct answer.' };
     return L.parts[key];
@@ -172,7 +173,7 @@
       b.items = src.qs.map(function (q) { return mcq('', q.opts, q.a, q.tag, null, true); });
     }
     if (t === 'real') {
-      src = key === 'real' ? L.real[0] : PACKT[+key.slice(5)]; b.real = src; b.heads = {};
+      src = key === 'real' ? L.real[0] : /^tg:/.test(key) ? tgt()[+key.slice(3)] : PACKT[+key.slice(5)]; b.real = src; b.heads = {};
       src.sections.forEach(function (sc) {
         b.heads[b.items.length] = sc;
         sc.items.forEach(function (x) {
@@ -245,6 +246,8 @@
       var k = 0;
       R.sections.forEach(function (sc) {
         h += '<p style="margin:14px 0 6px"><b>' + esc(sc.instr) + '</b></p>' + (sc.title ? '<p style="margin:0 0 6px"><b>' + esc(sc.title) + '</b></p>' : '')
+          + (sc.tg ? '<a class="btn" style="display:block;text-align:center;text-decoration:none;margin:4px 0 6px" href="' + esc(sc.tg) + '" target="_blank" rel="noopener">▶ ' + tx({ en: 'Play the audio in Telegram', uz: 'Audioni Telegramda tinglash', ru: 'Слушать аудио в Telegram' }) + ' ↗</a>' : '')
+          + (sc.paper ? '<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(sc.paper) + '" target="_blank" rel="noopener">📄 ' + tx({ en: 'Open the questions in Telegram', uz: 'Savollarni Telegramda ochish', ru: 'Открыть задания в Telegram' }) + ' ↗</a>' : '')
           + (sc.audio ? '<audio controls preload="metadata" src="' + sc.audio + '" style="width:100%;margin:4px 0 8px"></audio>' : '')
           + (sc.img ? '<img class="strip" src="' + sc.img + '" alt="">' : '') + (sc.imgs ? sc.imgs.map(function (x) { return '<img class="strip" style="max-width:100%" src="' + x + '" alt="">'; }).join('') : '')
           + (sc.example ? '<p class="small mute" style="margin:0 0 4px">' + esc(sc.example) + '</p>' : '');
@@ -339,6 +342,7 @@
       + (last ? '<p class="small mute" style="margin:8px 0 0">Last mock (' + last.d + '): Listening ' + last.l + ', Reading ' + last.rd + (last.w != null ? ', Writing ' + last.w + '%' : '') + (last.fin != null ? ', Speaking ' + last.s + '% · <b>Final ' + last.fin + '%</b>' : '') + '</p>' : '') + '</div>';
     h += '<div class="card"><h2>Practise one part</h2><div class="grid">'
       + Object.keys(L.parts).map(function (k) { var p = partName(k).split(' · '); return '<button class="tile" data-prac="' + k + '"><b>' + p[0] + '</b><span>' + p[1] + '</span></button>'; }).join('')
+      + tgt().map(function (tt, i) { return '<button class="tile" data-prac="tg:' + i + '"><b>🎧 ' + esc(tt.name) + '</b><span>' + esc(tt.sub || '') + ' · Telegram, ' + tt.sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>'; }).join('')
       + PACKT.map(function (pk, i) { return '<button class="tile" data-prac="pack:' + i + '"><b>📦 ' + esc(pk.name) + '</b><span>' + esc(pk.sub || '') + ', ' + pk.sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>'; }).join('')
       + (L.real ? '<button class="tile" data-prac="real"><b>🎧 Real exam audio</b><span>' + esc(L.real[0].name) + ', ' + L.real[0].sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>' : '')
       + '<button class="tile" data-go="writing"><b>Writing</b><span>' + (L.writingLabel || L.writingWords) + ' words, ' + L.writing[0].b.length + ' points</span></button>'
@@ -1098,6 +1102,11 @@
 
   // ---------- test packs: files the teacher shares with the group; kept only on this device (IndexedDB) ----------
   var PACKS = [], PACKT = [], URLS = [];
+  // Telegram tests for this level that have at least one linked part (see tg.js). Parts without a link are hidden.
+  function tgt() {
+    return (window.TG_TESTS || []).filter(function (t) { return t.levels.indexOf(L.id) > -1 && t.sections.some(function (sc) { return sc.tg; }); })
+      .map(function (t) { var o = {}; for (var k in t) o[k] = t[k]; o.sections = t.sections.filter(function (sc) { return sc.tg; }); return o; });
+  }
   function idb(fn) {
     if (!window.indexedDB) return Promise.reject(new Error('no storage'));
     return new Promise(function (ok, bad) {
