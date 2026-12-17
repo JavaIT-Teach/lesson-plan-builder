@@ -364,11 +364,16 @@
         + (pt ? '<p class="small mute noi18n" style="margin:12px 0 6px">' + tx({ en: 'One part at a time', uz: "Bir vaqtda bitta qism", ru: 'По одной части' }) + '</p><div class="grid">' + pt + '</div>' : '') + '</div>';
     }
     h += skill('🎧', 'listening', 'Listening') + skill('📖', 'reading', 'Reading');
-    h += '<div class="card"><h2>✍️ Writing</h2><div class="grid">' + tile('data-go="writing"', 'Writing', (L.writingLabel || L.writingWords) + ' words, ' + L.writing.length + ' topics') + '</div></div>';
-    h += '<div class="card"><h2>🗣️ Speaking</h2><div class="grid">'
-      + tile('data-go="sp1"', 'Speaking 1', esc(L.speaking.p1name || 'Questions about you'))
-      + tile('data-go="sp2"', 'Speaking 2', esc(L.speaking.p2name || 'Ask and answer'))
-      + (L.speaking.p3 ? tile('data-go="sp3"', 'Speaking 3', esc(L.speaking.p3name)) : '') + '</div></div>';
+    // Writing and speaking: one button per topic or task, so students see everything there is.
+    function short(t, n) { t = String(t).replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; }
+    function many(go, list, label) { return list.map(function (x, i) { return tile('data-go="' + go + '" data-i="' + i + '"', label + ' ' + (i + 1), esc(short(x.title || x.t, 70))); }).join(''); }
+    h += '<div class="card"><h2>✍️ Writing</h2><p class="small mute" style="margin:0 0 6px">' + (L.writingLabel || L.writingWords) + ' words</p><div class="grid">' + many('writing', L.writing, 'Topic') + '</div></div>';
+    var SP = L.speaking;
+    h += '<div class="card"><h2>🗣️ Speaking</h2>'
+      + '<p class="small mute" style="margin:0 0 6px">Speaking 1 · ' + esc(SP.p1name || 'Questions about you') + '</p><div class="grid">' + tile('data-go="sp1"', 'Speaking 1', SP.p1.length + ' questions') + '</div>'
+      + '<p class="small mute" style="margin:12px 0 6px">Speaking 2 · ' + esc(SP.p2name || 'Ask and answer') + '</p><div class="grid">' + many('sp2', SP.p2, 'Task') + '</div>'
+      + (SP.p3 ? '<p class="small mute" style="margin:12px 0 6px">Speaking 3 · ' + esc(SP.p3name) + '</p><div class="grid">' + (SP.p3type === 'qs' ? tile('data-go="sp3"', 'Speaking 3', SP.p3.length + ' questions') : many('sp3', SP.p3, 'Task')) + '</div>' : '')
+      + '</div>';
     h += '<div class="card"><h2>🧩 Grammar and vocabulary</h2><div class="grid">' + tile('data-prac="g"', 'Grammar check', 'Units 1–20')
       + (L.vocab ? tile('data-prac="v"', 'Vocabulary', 'Words from Units 1–20') : '') + '</div></div>';
     if (L.units) h += '<div class="card"><h2>Unit tests</h2><p class="small mute" style="margin-top:0">Grammar and words from every unit of your book. Green = passed, red = practise again.</p><div class="ugrid">'
@@ -658,7 +663,7 @@
     else if (!mode) h += '<div class="foot"><div class="in"><button class="btn ghost" data-go="writing">New topic</button><button class="btn" data-go="wagain">Try again</button></div></div>';
     screen(h);
   }
-  function writingPractice() { newTest('practice'); T.sections = [{ sec: 'writing', title: 'Writing', w: one(L.writing) }]; T.si = 0; writingScreen(T.sections[0]); }
+  function writingPractice(pick) { newTest('practice'); T.sections = [{ sec: 'writing', title: 'Writing', w: pick != null ? L.writing[pick] : one(L.writing) }]; T.si = 0; writingScreen(T.sections[0]); }
 
   // ---------- speaking ----------
   // Speaking is practised with an AI examiner in voice mode. The app shows the task and gives the prompt.
@@ -676,11 +681,11 @@
   }
 
   // talk task: pictures or a photo, talk for some time, then the examiner's questions
-  function talk(n) {
+  function talk(n, pick) {
     newTest('practice');
     var list = L.speaking['p' + n], last = T0[n];
     var pool = list.length > 1 ? list.filter(function (x) { return x !== last; }) : list;
-    var task = one(pool); T0[n] = task;
+    var task = pick != null ? list[pick] : one(pool); T0[n] = task;
     var h = spHead(n, L.speaking['p' + n + 'name']);
     h += spAiTalk(n, task);
     h += '<div class="card"><h3>' + esc(task.title) + '</h3><p style="margin:0 0 8px">' + esc(task.say) + '</p>'
@@ -695,10 +700,10 @@
   var T0 = {};
   function fmtSec(s) { return s >= 60 ? (s / 60) + ' minute' + (s > 60 ? 's' : '') : s + ' seconds'; }
   // information exchange: the student asks the AI about A, then answers about B
-  function sp2() {
-    if (L.speaking.p2type === 'talk') return talk(2);
+  function sp2(pick) {
+    if (L.speaking.p2type === 'talk') return talk(2, pick);
     newTest('practice');
-    var set = one(L.speaking.p2), rows = Object.keys(set.a.info);
+    var set = pick != null ? L.speaking.p2[pick] : one(L.speaking.p2), rows = Object.keys(set.a.info);
     var h = spHead(2, set.title);
     h += spAiInfo(set);
     h += '<div class="card"><h3>Step 1: You ask.</h3><p class="small mute noi18n" style="margin-top:0">' + tx({ en: 'The AI knows about <b>' + esc(set.a.who) + '</b>. Ask it the questions and remember the answers.', uz: 'AI <b>' + esc(set.a.who) + "</b> haqida biladi. Unga savol bering va javoblarni eslab qoling.", ru: 'ИИ знает о <b>' + esc(set.a.who) + '</b>. Задайте ему вопросы и запомните ответы.' }) + '</p>'
@@ -1078,12 +1083,12 @@
       case 'again': return T.again();
       case 'results': return mockResults();
       case 'copy': return copyReport();
-      case 'writing': return writingPractice();
+      case 'writing': return writingPractice(el.hasAttribute('data-i') ? +el.getAttribute('data-i') : null);
       case 'wdone': return wDone(false);
       case 'wagain': var w = T.sections[0]; w.text = ''; w.ticks = []; w.marks = null; w.saved = false; return writingScreen(w);
       case 'sp1': return sp1(1);
-      case 'sp2': return sp2();
-      case 'sp3': return L.speaking.p3type === 'qs' ? sp1(3) : talk(3);
+      case 'sp2': return sp2(el.hasAttribute('data-i') ? +el.getAttribute('data-i') : null);
+      case 'sp3': return L.speaking.p3type === 'qs' ? sp1(3) : talk(3, el.hasAttribute('data-i') ? +el.getAttribute('data-i') : null);
       case 'weak': return weak();
       case 'packdel': if (!confirm('Delete this test pack from this phone?')) return; return packDel(el.getAttribute('data-id'));
       case 'info': return examInfo();

@@ -49,6 +49,11 @@
   a('🗣️ Speaking', '🗣️ Gapirish (Speaking)', '🗣️ Говорение (Speaking)');
   a('🧩 Grammar and vocabulary', "🧩 Grammatika va so'zlar", '🧩 Грамматика и лексика');
   a('real audio', 'haqiqiy audio', 'настоящее аудио');
+  p(/^Topic (\d+)$/, '$1-mavzu', 'Тема $1');
+  p(/^Task (\d+)$/, '$1-topshiriq', 'Задание $1');
+  p(/^(\d+) questions$/, '$1 ta savol', '$1 вопросов');
+  p(/^([\d–]+) words$/, "$1 so'z", '$1 слов');
+  p(/^Speaking (\d) · (.*)$/, function (m) { return 'Gapirish ' + m[1] + ' · ' + m[2]; }, function (m) { return 'Говорение ' + m[1] + ' · ' + m[2]; });
   p(/^⏱ (\d+) min$/, '⏱ $1 daq', '⏱ $1 мин');
   a('with the question paper', 'savollar varag\'i bilan', 'с листом заданий');
   p(/^Part (\d)$/, '$1-qism', 'Часть $1');
