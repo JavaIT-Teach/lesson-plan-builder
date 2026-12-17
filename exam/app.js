@@ -339,7 +339,7 @@
   }
 
   // ---------- screens ----------
-  function screen(html) { $$('audio').forEach(function (a) { a.pause(); }); stopAudio(); stopTimer(); app.innerHTML = html; window.scrollTo(0, 0); }
+  function screen(html) { $$('audio').forEach(function (a) { a.pause(); }); stopAudio(); stopTimer(); app.innerHTML = html; document.body.classList.toggle('home', html.indexOf('class="hero"') > -1); window.scrollTo(0, 0); }
   function topBar(title, right) { return '<div class="top"><span class="t">' + esc(title) + '</span>' + (right || '') + '</div>'; }
 
   function home() {
