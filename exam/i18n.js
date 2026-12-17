@@ -43,6 +43,18 @@
   p(/^Final (\d+)%$/, 'Yakuniy $1%', 'Итог $1%');
   a('Practise one part', 'Bitta qismni mashq qilish', 'Тренировать одну часть');
   a('Grammar check', 'Grammatika', 'Грамматика');
+  a('🎧 Listening', '🎧 Tinglash (Listening)', '🎧 Аудирование (Listening)');
+  a('📖 Reading', "📖 O'qish (Reading)", '📖 Чтение (Reading)');
+  a('✍️ Writing', '✍️ Yozish (Writing)', '✍️ Письмо (Writing)');
+  a('🗣️ Speaking', '🗣️ Gapirish (Speaking)', '🗣️ Говорение (Speaking)');
+  a('🧩 Grammar and vocabulary', "🧩 Grammatika va so'zlar", '🧩 Грамматика и лексика');
+  a('real audio', 'haqiqiy audio', 'настоящее аудио');
+  a('with the question paper', 'savollar varag\'i bilan', 'с листом заданий');
+  p(/^Part (\d)$/, '$1-qism', 'Часть $1');
+  p(/^(Listening|Reading) test (\d+)$/, function (m) { return (m[1] === 'Listening' ? 'Tinglash' : "O'qish") + ' testi ' + m[2]; }, function (m) { return (m[1] === 'Listening' ? 'Аудирование' : 'Чтение') + ', тест ' + m[2]; });
+  p(/^real audio, (\d+) questions$/, 'haqiqiy audio, $1 ta savol', 'настоящее аудио, $1 вопросов');
+  p(/^question paper, (\d+) questions$/, "savollar varag'i, $1 ta savol", 'лист заданий, $1 вопросов');
+  p(/^([\d–]+) words, (\d+) topics$/, "$1 so'z, $2 ta mavzu", '$1 слов, $2 тем');
   a('Vocabulary', "So'z boyligi", 'Лексика');
   a('Words from Units 1–20', "1–20 Unit so'zlari", 'Слова из Unit 1–20');
   a('Units 1–20', 'Unit 1–20', 'Unit 1–20');
