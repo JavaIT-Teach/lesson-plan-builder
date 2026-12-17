@@ -491,12 +491,14 @@
   function runSection() {
     var sec = T.sections[T.si];
     if (sec.sec === 'writing') return writingScreen(sec);
-    var n = 1, h = topBar((T.kind === 'mock' ? 'Mock · ' : '') + sec.title, sec.min ? '<span class="timer" id="tm"></span>' : '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
+    var nq = sec.blocks.reduce(function (a, b) { return a + b.items.length; }, 0);
+    var n = 1, h = topBar((T.kind === 'mock' ? 'Mock · ' : '') + sec.title, sec.min ? '<span class="timer" id="tm"></span>' : '<span style="display:flex;align-items:center;gap:6px;flex-shrink:0">' + tmBtn(paceMin(sec.sec === 'listening' ? 'listening' : 'reading', nq)) + homeBtn() + '</span>');
     sec.blocks.forEach(function (b) { h += blockHtml(b, n); n += b.items.length; });
     h += '<div class="foot"><div class="in">' + (T.kind === 'mock' ? '<button class="btn" data-go="finish">Finish ' + sec.title.toLowerCase() + '</button>' : '<button class="btn" data-go="check">Check answers</button>') + '</div></div>';
     screen(h);
     restoreAnswers(sec);
     if (sec.min) startTimer(sec.min, function () { finishSection(true); });
+    else if (tmOn()) tmStart();
   }
 
   function startTimer(min, onEnd) {
@@ -509,6 +511,22 @@
     tick(); timer = setInterval(tick, 1000);
   }
 
+  // Optional timer for practice: off by default; the student's choice is remembered.
+  // The time follows the exam's pace (minutes per question), so a part gets its share of the exam time.
+  function tmOn() { try { return localStorage.getItem('examprep-timer') === '1'; } catch (e) { return false; } }
+  function tmSet(v) { try { localStorage.setItem('examprep-timer', v ? '1' : '0'); } catch (e) {} }
+  function paceMin(sec, n) { var all = sec === 'writing' ? 1 : count(sec) || n; return Math.max(1, Math.round(n * L.time[sec] / all)); }
+  function tmBtn(min) { T.tmMin = min; return '<button class="btn ghost" data-go="tmr" style="padding:6px 10px" title="Timer"><span id="tm">⏱ ' + min + ' min</span></button>'; }
+  function tmStart() {
+    stopTimer(); T.tmUp = false;
+    startTimer(T.tmMin, function () { T.tmUp = true; var el = document.getElementById('tm'); if (el) el.textContent = '⏰ 0:00'; alert(tx({ en: 'Time is up! Finish now, or keep going if you need to.', uz: "Vaqt tugadi! Hozir tugating yoki kerak bo'lsa davom eting.", ru: 'Время вышло! Закончите сейчас или продолжайте, если нужно.' })); });
+    var el = document.getElementById('tm'); if (el) el.parentNode.classList.add('tmon');
+  }
+  function tmToggle() {
+    if (timer) { stopTimer(); tmSet(false); var el = document.getElementById('tm'); if (el) { el.textContent = '⏱ ' + T.tmMin + ' min'; el.parentNode.classList.remove('tmon'); } return; }
+    tmSet(true); tmStart();
+  }
+  function homeBtn() { return '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>'; }
   function unanswered(sec) {
     var c = 0; sec.blocks.forEach(function (b) { b.items.forEach(function (it) { var v = T.ans[it.id]; if (v == null || v === '') c++; }); }); return c;
   }
@@ -539,7 +557,7 @@
     if (T.checked) return;
     var u = unanswered(sec); if (u && !confirm(u + ' question(s) have no answer. Check anyway?')) return;
     stopAudio();
-    var r = grade(sec); T.checked = true;
+    var r = grade(sec); T.checked = true; stopTimer();
     if (T.unit) { S.units = S.units || {}; var uo = S.units[T.unit] || { n: 0, best: 0 }, up = pct(r.r, r.t); S.units[T.unit] = { p: up, best: Math.max(uo.best || 0, up), n: (uo.n || 0) + 1, d: new Date().toLocaleDateString('en-GB') }; }
     S.log = (S.log || []).concat([{ k: sec.title, r: r.r, t: r.t, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save();
     showMarks(sec);
@@ -605,7 +623,7 @@
   function words(t) { return (t.trim().match(/[A-Za-z0-9'’]+/g) || []).length; }
   function writingScreen(sec) {
     var w = sec.w;
-    var h = topBar((T.kind === 'mock' ? 'Mock · ' : '') + 'Writing', T.kind === 'mock' ? '<span class="timer" id="tm"></span>' : '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
+    var h = topBar((T.kind === 'mock' ? 'Mock · ' : '') + 'Writing', T.kind === 'mock' ? '<span class="timer" id="tm"></span>' : '<span style="display:flex;align-items:center;gap:6px;flex-shrink:0">' + tmBtn(L.time.writing) + homeBtn() + '</span>');
     h += '<div class="card"><h3>' + esc(w.t) + ' Write ' + (L.writingLabel || L.writingWords) + ' words. Say:</h3><ul style="margin:4px 0 10px;padding-left:20px">' + w.b.map(function (x) { return '<li><b>' + esc(x) + '</b></li>'; }).join('') + '</ul>'
       + '<textarea id="wtxt" placeholder="Write here...">' + esc(sec.text || '') + '</textarea><div class="row small" style="justify-content:space-between;margin-top:6px"><span id="wc"></span><span class="mute">Aim: ' + L.writingWords + '–' + Math.round(L.writingWords * 1.25) + ' words</span></div>'
       + '<div style="margin-top:10px"><b class="small">Tick what you wrote about:</b>' + w.b.map(function (x, i) { return '<label class="check"><input type="checkbox" data-bul="' + i + '"' + (sec.ticks && sec.ticks[i] ? ' checked' : '') + '> ' + esc(x) + '</label>'; }).join('') + '</div></div>';
@@ -619,6 +637,7 @@
     $$('[data-bul]').forEach(function (c) { c.addEventListener('change', function () { sec.ticks[+c.getAttribute('data-bul')] = c.checked; }); });
     var tp = $('#wtopic'); if (tp) tp.addEventListener('change', function () { sec.w = L.writing[+tp.value]; sec.text = ''; sec.ticks = []; sec.marks = null; sec.saved = false; writingScreen(sec); });
     if (T.kind === 'mock') startTimer(sec.min, function () { wDone(true); });
+    else if (tmOn()) tmStart();
   }
   function wDone(timeUp) {
     var sec = T.sections[T.si];
@@ -1063,6 +1082,7 @@
       case 'mockreal': return mockStart(true);
       case 'finish': return finishSection(false);
       case 'check': return checkPractice();
+      case 'tmr': return tmToggle();
       case 'again': return T.again();
       case 'results': return mockResults();
       case 'copy': return copyReport();
