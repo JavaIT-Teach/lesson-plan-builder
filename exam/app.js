@@ -346,7 +346,7 @@
   function home() {
     T = null;
     var last = (S.log || []).filter(function (x) { return x.k === 'Mock exam'; }).slice(-1)[0];
-    var h = (window.langChips ? langChips() : '') + '<h1>Final Exam Practice</h1><div class="row" style="justify-content:space-between"><span class="mute">' + esc(L.name) + ' · Units 1–20</span><a class="link small" data-go="level">Change level</a></div>';
+    var h = (window.langChips ? langChips() : '') + '<h1 class="hero">Final Exam Practice ✨</h1><div class="row" style="justify-content:space-between"><span class="mute">' + esc(L.name) + ' · Units 1–20</span><a class="link small" data-go="level">Change level</a></div>';
     h += '<div class="card"><div class="row"><label for="nm"><b>Your name</b></label><input id="nm" value="' + esc(S.name || '') + '" placeholder="Name Surname" style="flex:1;min-width:160px;border:1px solid var(--line);border-radius:10px;padding:9px 12px"></div></div>';
     h += datesCard();
     h += '<div class="card"><h2>The exam</h2><div class="small">'
@@ -359,7 +359,7 @@
     function parts(sec) { return Object.keys(L.parts).filter(function (k) { return L.parts[k].sec === sec; }).map(function (k) { var P = L.parts[k]; return tile('data-prac="' + k + '"', esc(P.name.replace(/^(Listening|Reading) /, 'Part ')), esc(P.short)); }).join(''); }
     function skill(icon, sec, title) {
       var ft = fullTests(sec), pt = parts(sec);
-      return '<div class="card"><h2>' + icon + ' ' + title + '</h2>'
+      return '<div class="card sk sk-' + sec + '"><h2><span class="ico">' + icon + '</span> ' + title + '</h2>'
         + (ft.length ? '<p class="small mute noi18n" style="margin:0 0 6px">' + tx({ en: 'Full tests', uz: "To'liq testlar", ru: 'Полные тесты' }) + '</p><div class="grid">' + ft.map(function (k) { return tile('data-prac="' + k + '"', tx({ en: 'Test ', uz: 'Test ', ru: 'Тест ' }) + testNo(k, sec), esc(testShort(k))); }).join('') + '</div>' : '')
         + (pt ? '<p class="small mute noi18n" style="margin:12px 0 6px">' + tx({ en: 'One part at a time', uz: "Bir vaqtda bitta qism", ru: 'По одной части' }) + '</p><div class="grid">' + pt + '</div>' : '') + '</div>';
     }
@@ -367,16 +367,16 @@
     // Writing and speaking: one button per topic or task, so students see everything there is.
     function short(t, n) { t = String(t).replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; }
     function many(go, list, label) { return list.map(function (x, i) { return tile('data-go="' + go + '" data-i="' + i + '"', label + ' ' + (i + 1), esc(short(x.title || x.t, 70))); }).join(''); }
-    h += '<div class="card"><h2>✍️ Writing</h2><p class="small mute" style="margin:0 0 6px">' + (L.writingLabel || L.writingWords) + ' words</p><div class="grid">' + many('writing', L.writing, 'Topic') + '</div></div>';
+    h += '<div class="card sk sk-writing"><h2><span class="ico">✍️</span> Writing</h2><p class="small mute" style="margin:0 0 6px">' + (L.writingLabel || L.writingWords) + ' words</p><div class="grid">' + many('writing', L.writing, 'Topic') + '</div></div>';
     var SP = L.speaking;
-    h += '<div class="card"><h2>🗣️ Speaking</h2>'
+    h += '<div class="card sk sk-speaking"><h2><span class="ico">🗣️</span> Speaking</h2>'
       + '<p class="small mute" style="margin:0 0 6px">Speaking 1 · ' + esc(SP.p1name || 'Questions about you') + '</p><div class="grid">' + tile('data-go="sp1"', 'Speaking 1', SP.p1.length + ' questions') + '</div>'
       + '<p class="small mute" style="margin:12px 0 6px">Speaking 2 · ' + esc(SP.p2name || 'Ask and answer') + '</p><div class="grid">' + many('sp2', SP.p2, 'Task') + '</div>'
       + (SP.p3 ? '<p class="small mute" style="margin:12px 0 6px">Speaking 3 · ' + esc(SP.p3name) + '</p><div class="grid">' + (SP.p3type === 'qs' ? tile('data-go="sp3"', 'Speaking 3', SP.p3.length + ' questions') : many('sp3', SP.p3, 'Task')) + '</div>' : '')
       + '</div>';
-    h += '<div class="card"><h2>🧩 Grammar and vocabulary</h2><div class="grid">' + tile('data-prac="g"', 'Grammar check', 'Units 1–20')
+    h += '<div class="card sk sk-grammar"><h2><span class="ico">🧩</span> Grammar and vocabulary</h2><div class="grid">' + tile('data-prac="g"', 'Grammar check', 'Units 1–20')
       + (L.vocab ? tile('data-prac="v"', 'Vocabulary', 'Words from Units 1–20') : '') + '</div></div>';
-    if (L.units) h += '<div class="card"><h2>Unit tests</h2><p class="small mute" style="margin-top:0">Grammar and words from every unit of your book. Green = passed, red = practise again.</p><div class="ugrid">'
+    if (L.units) h += '<div class="card sk sk-units"><h2><span class="ico">🏆</span> Unit tests</h2><p class="small mute" style="margin-top:0">Grammar and words from every unit of your book. Green = passed, red = practise again.</p><div class="ugrid">'
       + L.units.map(function (u) { var r = (S.units || {})[u.u]; return '<button class="ub' + (!r ? '' : r.p >= L.pass ? ' ok' : ' bad') + '" data-unit="' + u.u + '" title="' + esc(u.t) + '"><b>' + u.u + '</b><span>' + (r ? r.p + '%' : '–') + '</span></button>'; }).join('') + '</div></div>';
     h += '<div class="card"><button class="btn big" data-go="ready">Am I ready for the exam?</button><button class="btn big ghost" data-go="weak" style="margin-top:8px">My weak points</button></div>';
     if (!hasTTS) h += '<div class="note">This browser can\'t read the listening aloud. Open the link in Chrome or Safari.</div>';
@@ -524,6 +524,15 @@
     tmSet(true); tmStart();
   }
   function homeBtn() { return '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>'; }
+  // A short burst of confetti when a practice is passed.
+  function confetti() {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var box = document.createElement('div'); box.className = 'confetti';
+    var C = ['#7C3AED', '#EC4899', '#F59E0B', '#10B981', '#3B82F6', '#F43F5E'];
+    for (var i = 0; i < 90; i++) { var d = document.createElement('i'); d.style.left = Math.random() * 100 + 'vw'; d.style.background = C[i % C.length];
+      d.style.animationDelay = Math.random() * 0.6 + 's'; d.style.animationDuration = 1.8 + Math.random() * 1.4 + 's'; d.style.transform = 'rotate(' + Math.random() * 360 + 'deg)'; box.appendChild(d); }
+    document.body.appendChild(box); setTimeout(function () { box.remove(); }, 4000);
+  }
   function unanswered(sec) {
     var c = 0; sec.blocks.forEach(function (b) { b.items.forEach(function (it) { var v = T.ans[it.id]; if (v == null || v === '') c++; }); }); return c;
   }
@@ -555,6 +564,7 @@
     var u = unanswered(sec); if (u && !confirm(u + ' question(s) have no answer. Check anyway?')) return;
     stopAudio();
     var r = grade(sec); T.checked = true; stopTimer();
+    if (r.t && pct(r.r, r.t) >= L.pass) setTimeout(confetti, 150);
     if (T.unit) { S.units = S.units || {}; var uo = S.units[T.unit] || { n: 0, best: 0 }, up = pct(r.r, r.t); S.units[T.unit] = { p: up, best: Math.max(uo.best || 0, up), n: (uo.n || 0) + 1, d: new Date().toLocaleDateString('en-GB') }; }
     S.log = (S.log || []).concat([{ k: sec.title, r: r.r, t: r.t, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save();
     showMarks(sec);
