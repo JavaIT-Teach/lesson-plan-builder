@@ -528,7 +528,7 @@
   function confetti() {
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var box = document.createElement('div'); box.className = 'confetti';
-    var C = ['#7C3AED', '#EC4899', '#F59E0B', '#10B981', '#3B82F6', '#F43F5E'];
+    var C = ['#DC2626', '#EA580C', '#F59E0B', '#FACC15', '#10B981', '#0EA5E9'];
     for (var i = 0; i < 90; i++) { var d = document.createElement('i'); d.style.left = Math.random() * 100 + 'vw'; d.style.background = C[i % C.length];
       d.style.animationDelay = Math.random() * 0.6 + 's'; d.style.animationDuration = 1.8 + Math.random() * 1.4 + 's'; d.style.transform = 'rotate(' + Math.random() * 360 + 'deg)'; box.appendChild(d); }
     document.body.appendChild(box); setTimeout(function () { box.remove(); }, 4000);
