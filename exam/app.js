@@ -125,7 +125,7 @@
   function part(key) {
     if (key === 'g') return { sec: 'reading', type: 'grammar', name: 'Grammar check', short: 'Units 1–20', instr: 'Choose the correct answer.' };
     if (key === 'real') return { sec: 'listening', type: 'real', name: 'Real exam audio', short: (L.real && L.real[0].name) + ' · recorded', instr: 'Real recorded audio, like the exam. It plays straight through and every recording is said twice.' };
-    if (/^tg:/.test(key)) { var tt = tgt()[+key.slice(3)]; return { sec: tt.sec || 'listening', type: 'real', name: '🎧 ' + tt.name, short: tt.sub || 'Telegram', instr: '' }; }
+    if (/^tg:/.test(key)) { var tt = tgt()[+key.slice(3)]; return { sec: tt.sec || 'listening', type: 'real', name: (tt.sec === 'reading' ? '📖 ' : '🎧 ') + tt.name, short: tt.sub || 'Telegram', instr: '' }; }
     if (/^pack:/.test(key)) { var pk = PACKT[+key.slice(5)]; return { sec: pk.sec || 'listening', type: 'real', name: '📦 ' + pk.name, short: pk.sub || 'test pack', instr: '' }; }
     if (key === 'v') return { sec: 'reading', type: 'vocab', name: 'Vocabulary', short: 'Words from Units 1–20', instr: 'Choose the correct answer.' };
     return L.parts[key];
@@ -344,7 +344,7 @@
       + (last ? '<p class="small mute" style="margin:8px 0 0">Last mock (' + last.d + '): Listening ' + last.l + ', Reading ' + last.rd + (last.w != null ? ', Writing ' + last.w + '%' : '') + (last.fin != null ? ', Speaking ' + last.s + '% · <b>Final ' + last.fin + '%</b>' : '') + '</p>' : '') + '</div>';
     h += '<div class="card"><h2>Practise one part</h2><div class="grid">'
       + Object.keys(L.parts).map(function (k) { var p = partName(k).split(' · '); return '<button class="tile" data-prac="' + k + '"><b>' + p[0] + '</b><span>' + p[1] + '</span></button>'; }).join('')
-      + tgt().map(function (tt, i) { return '<button class="tile" data-prac="tg:' + i + '"><b>🎧 ' + esc(tt.name) + '</b><span>' + esc(tt.sub || '') + ', ' + tt.sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>'; }).join('')
+      + tgt().map(function (tt, i) { return '<button class="tile" data-prac="tg:' + i + '"><b>' + (tt.sec === 'reading' ? '📖 ' : '🎧 ') + esc(tt.name) + '</b><span>' + esc(tt.sub || '') + ', ' + tt.sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>'; }).join('')
       + PACKT.map(function (pk, i) { return '<button class="tile" data-prac="pack:' + i + '"><b>📦 ' + esc(pk.name) + '</b><span>' + esc(pk.sub || '') + ', ' + pk.sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>'; }).join('')
       + (L.real ? '<button class="tile" data-prac="real"><b>🎧 Real exam audio</b><span>' + esc(L.real[0].name) + ', ' + L.real[0].sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>' : '')
       + '<button class="tile" data-go="writing"><b>Writing</b><span>' + (L.writingLabel || L.writingWords) + ' words, ' + L.writing[0].b.length + ' points</span></button>'
@@ -1106,8 +1106,8 @@
   var PACKS = [], PACKT = [], URLS = [];
   // Telegram tests for this level that have at least one linked part (see tg.js). Parts without a link are hidden.
   function tgt() {
-    return (window.TG_TESTS || []).filter(function (t) { return t.levels.indexOf(L.id) > -1 && ((t.file || t.tgAudio) ? !!t.paper : t.sections.some(function (sc) { return sc.tg; })); })
-      .map(function (t) { var o = {}; for (var k in t) o[k] = t[k]; if (!t.file && !t.tgAudio) o.sections = t.sections.filter(function (sc) { return sc.tg; }); return o; });
+    return (window.TG_TESTS || []).filter(function (t) { return t.levels.indexOf(L.id) > -1 && ((t.file || t.tgAudio || t.sec !== 'listening') ? !!t.paper : t.sections.some(function (sc) { return sc.tg; })); })
+      .map(function (t) { var o = {}; for (var k in t) o[k] = t[k]; if (!t.paper) o.sections = t.sections.filter(function (sc) { return sc.tg; }); return o; });
   }
   function idb(fn) {
     if (!window.indexedDB) return Promise.reject(new Error('no storage'));
@@ -1163,6 +1163,10 @@
   window.startApp = function () {
     if (L) return;
     L = window.LEVEL;
+    // add the official Cambridge sample tasks (official.js) to this level's writing topics and speaking banks
+    var OF = (window.OFFICIAL || {})[L.id] || {};
+    if (OF.writing) L.writing = L.writing.concat(OF.writing);
+    ['p1', 'p2', 'p3'].forEach(function (k) { if (OF[k] && L.speaking[k]) L.speaking[k] = L.speaking[k].concat(OF[k].filter(function (x) { return L.speaking[k].indexOf(x) < 0; })); });
     PART = L.drillPart || {};
     document.title = 'Final Exam Practice · ' + L.name;
     KEY = 'examprep-' + L.id;
