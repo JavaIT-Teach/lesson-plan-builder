@@ -122,11 +122,23 @@
     return it;
   }
   // Every level file declares its parts: { key: { sec, type, name, short, instr, src, n, q, keep } }.
+  // Full practice tests of one skill, in order: the school's sample, then the extra tests (tg.js), then imported packs.
+  function fullTests(sec) {
+    var out = [];
+    if (sec === 'listening' && L.real) out.push('real');
+    tgt().forEach(function (t, i) { if ((t.sec || 'listening') === sec) out.push('tg:' + i); });
+    PACKT.forEach(function (t, i) { if ((t.sec || 'listening') === sec) out.push('pack:' + i); });
+    return out;
+  }
+  function testNo(key, sec) { return fullTests(sec).indexOf(key) + 1; }
+  function testSrc(key) { return key === 'real' ? L.real[0] : /^tg:/.test(key) ? tgt()[+key.slice(3)] : PACKT[+key.slice(5)]; }
+  function testShort(key) { var t = testSrc(key), sec = key === 'real' ? 'listening' : t.sec || 'listening', n = t.sections.reduce(function (a, x) { return a + x.items.length; }, 0);
+    return (sec === 'listening' ? 'real audio, ' : t.paper ? 'question paper, ' : '') + n + ' questions'; }
   function part(key) {
     if (key === 'g') return { sec: 'reading', type: 'grammar', name: 'Grammar check', short: 'Units 1–20', instr: 'Choose the correct answer.' };
-    if (key === 'real') return { sec: 'listening', type: 'real', name: 'Real exam audio', short: (L.real && L.real[0].name) + ' · recorded', instr: 'Real recorded audio, like the exam. It plays straight through and every recording is said twice.' };
-    if (/^tg:/.test(key)) { var tt = tgt()[+key.slice(3)]; return { sec: tt.sec || 'listening', type: 'real', name: (tt.sec === 'reading' ? '📖 ' : '🎧 ') + tt.name, short: tt.sub || 'Telegram', instr: '' }; }
-    if (/^pack:/.test(key)) { var pk = PACKT[+key.slice(5)]; return { sec: pk.sec || 'listening', type: 'real', name: '📦 ' + pk.name, short: pk.sub || 'test pack', instr: '' }; }
+    if (key === 'real') return { sec: 'listening', type: 'real', name: 'Listening test ' + (testNo('real', 'listening') || 1), short: 'real audio', instr: 'Real recorded audio, like the exam. It plays straight through and every recording is said twice.' };
+    if (/^tg:/.test(key)) { var tt = tgt()[+key.slice(3)]; var ts = tt.sec || 'listening'; return { sec: ts, type: 'real', name: (ts === 'reading' ? 'Reading' : 'Listening') + ' test ' + testNo(key, ts), short: ts === 'reading' ? 'with the question paper' : 'real audio', instr: '' }; }
+    if (/^pack:/.test(key)) { var pk = PACKT[+key.slice(5)], ps = pk.sec || 'listening'; return { sec: ps, type: 'real', name: (ps === 'reading' ? 'Reading' : 'Listening') + ' test ' + testNo(key, ps), short: ps === 'reading' ? 'with the question paper' : 'real audio', instr: '' }; }
     if (key === 'v') return { sec: 'reading', type: 'vocab', name: 'Vocabulary', short: 'Words from Units 1–20', instr: 'Choose the correct answer.' };
     return L.parts[key];
   }
@@ -342,18 +354,23 @@
       + '<b>Day 2:</b> Speaking in pairs, 3–5 minutes each.<br><b>Pass mark:</b> ' + L.pass + '%. Each part is 25%.</div>'
       + '<div style="margin-top:12px"><button class="btn big" data-go="mockintro">Start a mock exam (80 min)</button><button class="btn big ghost" data-go="info" style="margin-top:8px">' + tx({ en: 'ℹ️ Exam info: format, marks, questions', uz: "ℹ️ Imtihon haqida: format, baholash, savollar", ru: 'ℹ️ Об экзамене: формат, оценки, вопросы' }) + '</button></div>'
       + (last ? '<p class="small mute" style="margin:8px 0 0">Last mock (' + last.d + '): Listening ' + last.l + ', Reading ' + last.rd + (last.w != null ? ', Writing ' + last.w + '%' : '') + (last.fin != null ? ', Speaking ' + last.s + '% · <b>Final ' + last.fin + '%</b>' : '') + '</p>' : '') + '</div>';
-    h += '<div class="card"><h2>Practise one part</h2><div class="grid">'
-      + Object.keys(L.parts).map(function (k) { var p = partName(k).split(' · '); return '<button class="tile" data-prac="' + k + '"><b>' + p[0] + '</b><span>' + p[1] + '</span></button>'; }).join('')
-      + tgt().map(function (tt, i) { return '<button class="tile" data-prac="tg:' + i + '"><b>' + (tt.sec === 'reading' ? '📖 ' : '🎧 ') + esc(tt.name) + '</b><span>' + esc(tt.sub || '') + ', ' + tt.sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>'; }).join('')
-      + PACKT.map(function (pk, i) { return '<button class="tile" data-prac="pack:' + i + '"><b>📦 ' + esc(pk.name) + '</b><span>' + esc(pk.sub || '') + ', ' + pk.sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>'; }).join('')
-      + (L.real ? '<button class="tile" data-prac="real"><b>🎧 Real exam audio</b><span>' + esc(L.real[0].name) + ', ' + L.real[0].sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>' : '')
-      + '<button class="tile" data-go="writing"><b>Writing</b><span>' + (L.writingLabel || L.writingWords) + ' words, ' + L.writing[0].b.length + ' points</span></button>'
-      + '<button class="tile" data-go="sp1"><b>Speaking 1</b><span>' + esc(L.speaking.p1name || 'Questions about you') + '</span></button>'
-      + '<button class="tile" data-go="sp2"><b>Speaking 2</b><span>' + esc(L.speaking.p2name || 'Ask and answer') + '</span></button>'
-      + (L.speaking.p3 ? '<button class="tile" data-go="sp3"><b>Speaking 3</b><span>' + esc(L.speaking.p3name) + '</span></button>' : '')
-      + '<button class="tile" data-prac="g"><b>Grammar check</b><span>Units 1–20</span></button>'
-      + (L.vocab ? '<button class="tile" data-prac="v"><b>Vocabulary</b><span>Words from Units 1–20</span></button>' : '')
-      + '</div></div>';
+    // Practice, grouped by skill: full tests first, then one exam part at a time.
+    function tile(attr, b, sp) { return '<button class="tile" ' + attr + '><b>' + b + '</b><span>' + sp + '</span></button>'; }
+    function parts(sec) { return Object.keys(L.parts).filter(function (k) { return L.parts[k].sec === sec; }).map(function (k) { var P = L.parts[k]; return tile('data-prac="' + k + '"', esc(P.name.replace(/^(Listening|Reading) /, 'Part ')), esc(P.short)); }).join(''); }
+    function skill(icon, sec, title) {
+      var ft = fullTests(sec), pt = parts(sec);
+      return '<div class="card"><h2>' + icon + ' ' + title + '</h2>'
+        + (ft.length ? '<p class="small mute noi18n" style="margin:0 0 6px">' + tx({ en: 'Full tests', uz: "To'liq testlar", ru: 'Полные тесты' }) + '</p><div class="grid">' + ft.map(function (k) { return tile('data-prac="' + k + '"', tx({ en: 'Test ', uz: 'Test ', ru: 'Тест ' }) + testNo(k, sec), esc(testShort(k))); }).join('') + '</div>' : '')
+        + (pt ? '<p class="small mute noi18n" style="margin:12px 0 6px">' + tx({ en: 'One part at a time', uz: "Bir vaqtda bitta qism", ru: 'По одной части' }) + '</p><div class="grid">' + pt + '</div>' : '') + '</div>';
+    }
+    h += skill('🎧', 'listening', 'Listening') + skill('📖', 'reading', 'Reading');
+    h += '<div class="card"><h2>✍️ Writing</h2><div class="grid">' + tile('data-go="writing"', 'Writing', (L.writingLabel || L.writingWords) + ' words, ' + L.writing.length + ' topics') + '</div></div>';
+    h += '<div class="card"><h2>🗣️ Speaking</h2><div class="grid">'
+      + tile('data-go="sp1"', 'Speaking 1', esc(L.speaking.p1name || 'Questions about you'))
+      + tile('data-go="sp2"', 'Speaking 2', esc(L.speaking.p2name || 'Ask and answer'))
+      + (L.speaking.p3 ? tile('data-go="sp3"', 'Speaking 3', esc(L.speaking.p3name)) : '') + '</div></div>';
+    h += '<div class="card"><h2>🧩 Grammar and vocabulary</h2><div class="grid">' + tile('data-prac="g"', 'Grammar check', 'Units 1–20')
+      + (L.vocab ? tile('data-prac="v"', 'Vocabulary', 'Words from Units 1–20') : '') + '</div></div>';
     if (L.units) h += '<div class="card"><h2>Unit tests</h2><p class="small mute" style="margin-top:0">Grammar and words from every unit of your book. Green = passed, red = practise again.</p><div class="ugrid">'
       + L.units.map(function (u) { var r = (S.units || {})[u.u]; return '<button class="ub' + (!r ? '' : r.p >= L.pass ? ' ok' : ' bad') + '" data-unit="' + u.u + '" title="' + esc(u.t) + '"><b>' + u.u + '</b><span>' + (r ? r.p + '%' : '–') + '</span></button>'; }).join('') + '</div></div>';
     if (window.TG_CHANNEL) h += '<div class="card noi18n"><h2>🎧 ' + tx({ en: 'Practice tests and audio (Telegram)', uz: 'Mashq testlari va audiolar (Telegram)', ru: 'Пробные тесты и аудио (Telegram)' }) + '</h2><p class="small mute" style="margin-top:0">'

@@ -39,9 +39,11 @@ window.OFFICIAL = (function () {
     beginner: {
       p2: [
         { title: '⭐ Cambridge sample: Favourite restaurants', a: { who: "Sarah's favourite restaurant", pic: '🍕', info: { 'Name': 'Rainbows', 'Like eating': 'pizza', 'Where': 'Hill Street', 'Time it opens': '12.30', 'Cheap or expensive': 'cheap' } },
-          b: { who: "George's favourite restaurant", pic: '🍝', info: { 'Name': 'The Black Cat', 'Like eating': 'pasta', 'Where': 'North Street', 'Time it opens': "12 o'clock", 'Cheap or expensive': 'expensive' } } },
+          b: { who: "George's favourite restaurant", pic: '🍝', info: { 'Name': 'The Black Cat', 'Like eating': 'pasta', 'Where': 'North Street', 'Time it opens': "12 o'clock", 'Cheap or expensive': 'expensive' } },
+          askB: { 'Name': "What's the name of the restaurant?", 'Like eating': 'What does George like eating there?', 'Where': 'Where is it?', 'Time it opens': 'What time does it open?', 'Cheap or expensive': 'Is it cheap or expensive?' } },
         { title: '⭐ Cambridge sample: Castles', a: { who: "Grace's castle", pic: '🏰', info: { 'Where': 'in a forest', 'Name': 'Silver Castle', 'Who lives there': 'an artist', 'How old': '1000 years', 'Interesting': 'no' } },
-          b: { who: "George's castle", pic: '🏯', info: { 'Where': 'on a mountain', 'Name': 'Black Castle', 'Who lives there': 'a queen', 'How old': '500 years', 'Interesting': 'yes' } } }
+          b: { who: "George's castle", pic: '🏯', info: { 'Where': 'on a mountain', 'Name': 'Black Castle', 'Who lives there': 'a queen', 'How old': '500 years', 'Interesting': 'yes' } },
+          askB: { 'Where': 'Where is the castle?', 'Name': "What's the name of the castle?", 'Who lives there': 'Who lives there?', 'How old': 'How old is it?', 'Interesting': 'Is it interesting?' } }
       ]
     },
     elementary: {
