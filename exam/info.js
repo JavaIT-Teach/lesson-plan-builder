@@ -118,3 +118,6 @@ window.MORE_PRACTICE = (function () {
       Object.assign({}, BC, { url: 'https://learnenglishteens.britishcouncil.org/skills/listening/b1-listening', name: BC.name + ' · B1' }), C1]
   };
 })();
+
+// The school's private Telegram channel with practice audio and test packs (the teacher approves who joins).
+window.TG_CHANNEL = 'https://t.me/+H9Z7-TiGMGljN2Yy';
