@@ -152,6 +152,10 @@ input.gap{background:rgba(255,255,255,.75);border-bottom-color:#EA580C}
 .script,.phr,.note,.sign{background:rgba(255,255,255,.65)}
 .bar{background:rgba(255,255,255,.7)}.bar i{background:linear-gradient(90deg,#22C55E,#10B981)}.bar i.mid{background:linear-gradient(90deg,#F59E0B,#FBBF24)}.bar i.low{background:linear-gradient(90deg,#DC2626,#EF4444)}
 .score{background:var(--g1);-webkit-background-clip:text;background-clip:text;color:transparent}
+.timer,.btn.tmon{background:var(--g1)!important;color:#fff!important;border:0!important;font-variant-numeric:tabular-nums;font-weight:800;font-size:17px;padding:6px 12px;border-radius:12px;box-shadow:0 4px 12px rgba(234,88,12,.3)}
+.timer.low,.btn.tmon:has(.low){background:#DC2626!important;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.btn[data-go="tmr"]:not(.tmon){color:#C2410C!important;font-weight:700;border:1.5px solid #FDBA74!important}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden}
 .confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{top:105vh;transform:rotate(720deg) translateX(40px)}}
