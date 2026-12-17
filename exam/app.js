@@ -125,7 +125,6 @@
   // Full practice tests of one skill, in order: the school's sample, then the extra tests (tg.js), then imported packs.
   function fullTests(sec) {
     var out = [];
-    if (sec === 'listening' && L.real) out.push('real');
     tgt().forEach(function (t, i) { if ((t.sec || 'listening') === sec) out.push('tg:' + i); });
     PACKT.forEach(function (t, i) { if ((t.sec || 'listening') === sec) out.push('pack:' + i); });
     return out;
@@ -463,7 +462,8 @@
   function mockIntro() {
     screen(topBar('Mock exam', '<button class="btn ghost" data-go="home" style="padding:6px 12px">Back</button>')
       + '<div class="card"><h2>Like the real exam</h2><ul class="small" style="padding-left:18px;margin:0">'
-      + '<li><b>Listening</b>: ' + L.time.listening + ' minutes, ' + count('listening') + ' questions. You can play each recording <b>2 times</b>.</li>'
+      + (L.real ? '<li><b>Listening</b>: ' + L.time.listening + ' minutes, ' + L.real[0].sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions, with <b>real exam audio</b>. It plays straight through and you hear each recording <b>2 times</b>.</li>'
+        : '<li><b>Listening</b>: ' + L.time.listening + ' minutes, ' + count('listening') + ' questions. You can play each recording <b>2 times</b>.</li>')
       + '<li><b>Reading</b>: ' + L.time.reading + ' minutes, ' + count('reading') + ' questions.</li>'
       + '<li><b>Writing</b>: ' + L.time.writing + ' minutes, ' + (L.writingLabel || L.writingWords) + ' words.</li>'
       + '<li>When time ends, the part closes. You can\'t go back to a finished part.</li>'
@@ -471,12 +471,11 @@
       + '<li class="noi18n">' + tx({ en: '<b>Day 2, Speaking</b>: all ' + (L.speaking.p3 ? 3 : 2) + ' parts with an AI examiner in voice mode. Paste its marks at the end (3 marks, 0–5 each).', uz: '<b>2-kun, Gapirish</b>: barcha ' + (L.speaking.p3 ? 3 : 2) + " qism AI imtihon oluvchi bilan ovozli rejimda. Oxirida uning baholarini qo'ying (3 ta baho, har biri 0–5).", ru: '<b>День 2, Говорение</b>: все ' + (L.speaking.p3 ? 3 : 2) + ' части с ИИ-экзаменатором в голосовом режиме. В конце вставьте его оценки (3 оценки, 0–5 каждая).' }) + '</li>'
       + '<li>At the end: your score for all 4 parts (25% each), the right answers and your weak points.</li></ul>'
       + '<p class="small mute">Use headphones. Turn the sound up.</p>'
-      + '<button class="btn big" data-go="mockstart">Start</button>'
-      + (L.real ? '<button class="btn big ghost" data-go="mockreal" style="margin-top:8px">Start with the real exam audio</button><p class="small mute" style="margin:6px 0 0">Real recording for listening. It is the same test every time, so use it for your first mock.</p>' : '') + '</div>');
+      + '<button class="btn big" data-go="mockstart">Start</button></div>');
   }
 
   function mockStart(real) {
-    newTest('mock');
+    newTest('mock'); real = !!L.real; // the mock always uses the real exam audio when the level has it
     T.sections = [
       { sec: 'listening', title: 'Listening', min: L.time.listening, blocks: real ? [block('real')] : L.mock.listening.map(function (k) { return block(k); }) },
       { sec: 'reading', title: 'Reading', min: L.time.reading, blocks: L.mock.reading.map(function (k) { return block(k); }) },

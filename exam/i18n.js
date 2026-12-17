@@ -49,6 +49,9 @@
   a('🗣️ Speaking', '🗣️ Gapirish (Speaking)', '🗣️ Говорение (Speaking)');
   a('🧩 Grammar and vocabulary', "🧩 Grammatika va so'zlar", '🧩 Грамматика и лексика');
   a('real audio', 'haqiqiy audio', 'настоящее аудио');
+  p(/^: (\d+) minutes, (\d+) questions, with $/, ': $1 daqiqa, $2 ta savol, ', ': $1 минут, $2 вопросов, ');
+  a('real exam audio', 'haqiqiy imtihon audiosi bilan', 'с настоящим аудио экзамена');
+  p(/^\. It plays straight through and you hear each recording $/, ". U to'xtovsiz o'ynaydi va har bir yozuvni ", '. Оно звучит без остановки, и каждую запись вы слышите ');
   p(/^Topic (\d+)$/, '$1-mavzu', 'Тема $1');
   p(/^Task (\d+)$/, '$1-topshiriq', 'Задание $1');
   p(/^(\d+) questions$/, '$1 ta savol', '$1 вопросов');
