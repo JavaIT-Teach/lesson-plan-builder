@@ -179,7 +179,7 @@
         sc.items.forEach(function (x) {
           if (x.accept) b.items.push({ id: uid(), kind: 'gap', q: x.q, accept: x.accept, tag: x.tag });
           else if (x.tf != null) b.items.push({ id: uid(), kind: 'tf', q: x.q, a: x.tf, tag: x.tag });
-          else if (x.img || x.n) b.items.push(mcq(x.q, 'ABCDEFGH'.slice(0, x.n || 4).split('').map(function (l) { return x.n > 4 ? l : 'Picture ' + l; }), x.a, x.tag, { img: x.img, abcd: 1 }, true));
+          else if (x.img || x.n) b.items.push(mcq(x.q, 'ABCDEFGH'.slice(0, x.n || 4).split('').map(function (l) { return x.n > 4 || x.let ? l : 'Picture ' + l; }), x.a, x.tag, { img: x.img, abcd: 1 }, true));
           else b.items.push(mcq(x.q, x.opts, x.a, x.tag, null, true));
         });
       });
@@ -240,6 +240,8 @@
     }
     if (b.type === 'real') {
       var R = b.real, mock = T.kind === 'mock';
+      if (R.paper) h += '<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(R.paper) + '" target="_blank" rel="noopener">📄 ' + tx({ en: 'Open the question paper', uz: 'Savollar varag\'ini ochish', ru: 'Открыть задания' }) + (R.paperNote ? ' (' + esc(R.paperNote) + ')' : '') + ' ↗</a>';
+      if (R.tgAudio) h += '<a class="btn" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(R.tgAudio) + '" target="_blank" rel="noopener">▶ ' + tx({ en: 'Play the audio in Telegram', uz: 'Audioni Telegramda tinglash', ru: 'Слушать аудио в Telegram' }) + ' ↗</a>';
       if (R.file) h += '<audio id="realau" controls preload="metadata" src="' + R.file + '" style="width:100%"' + (mock ? ' controlslist="nodownload noplaybackrate"' : '') + '></audio>'
         + (mock ? '<p class="small mute" style="margin:4px 0 10px">Press play once and don\'t stop it, like in the exam.</p>'
           : !(R.marks && R.marks.length) ? '<p class="small mute" style="margin:4px 0 10px">Use the bar to go back and listen again.</p>' : '<div class="row small" style="gap:6px;margin:6px 0 10px"><span>Go to:</span>' + R.marks.map(function (m) { return '<button class="chip" data-seek="' + m[1] + '">' + esc(m[0]) + '</button>'; }).join('') + '</div>');
@@ -342,7 +344,7 @@
       + (last ? '<p class="small mute" style="margin:8px 0 0">Last mock (' + last.d + '): Listening ' + last.l + ', Reading ' + last.rd + (last.w != null ? ', Writing ' + last.w + '%' : '') + (last.fin != null ? ', Speaking ' + last.s + '% · <b>Final ' + last.fin + '%</b>' : '') + '</p>' : '') + '</div>';
     h += '<div class="card"><h2>Practise one part</h2><div class="grid">'
       + Object.keys(L.parts).map(function (k) { var p = partName(k).split(' · '); return '<button class="tile" data-prac="' + k + '"><b>' + p[0] + '</b><span>' + p[1] + '</span></button>'; }).join('')
-      + tgt().map(function (tt, i) { return '<button class="tile" data-prac="tg:' + i + '"><b>🎧 ' + esc(tt.name) + '</b><span>' + esc(tt.sub || '') + ' · Telegram, ' + tt.sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>'; }).join('')
+      + tgt().map(function (tt, i) { return '<button class="tile" data-prac="tg:' + i + '"><b>🎧 ' + esc(tt.name) + '</b><span>' + esc(tt.sub || '') + ', ' + tt.sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>'; }).join('')
       + PACKT.map(function (pk, i) { return '<button class="tile" data-prac="pack:' + i + '"><b>📦 ' + esc(pk.name) + '</b><span>' + esc(pk.sub || '') + ', ' + pk.sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>'; }).join('')
       + (L.real ? '<button class="tile" data-prac="real"><b>🎧 Real exam audio</b><span>' + esc(L.real[0].name) + ', ' + L.real[0].sections.reduce(function (n, x) { return n + x.items.length; }, 0) + ' questions</span></button>' : '')
       + '<button class="tile" data-go="writing"><b>Writing</b><span>' + (L.writingLabel || L.writingWords) + ' words, ' + L.writing[0].b.length + ' points</span></button>'
@@ -1104,8 +1106,8 @@
   var PACKS = [], PACKT = [], URLS = [];
   // Telegram tests for this level that have at least one linked part (see tg.js). Parts without a link are hidden.
   function tgt() {
-    return (window.TG_TESTS || []).filter(function (t) { return t.levels.indexOf(L.id) > -1 && t.sections.some(function (sc) { return sc.tg; }); })
-      .map(function (t) { var o = {}; for (var k in t) o[k] = t[k]; o.sections = t.sections.filter(function (sc) { return sc.tg; }); return o; });
+    return (window.TG_TESTS || []).filter(function (t) { return t.levels.indexOf(L.id) > -1 && ((t.file || t.tgAudio) ? !!t.paper : t.sections.some(function (sc) { return sc.tg; })); })
+      .map(function (t) { var o = {}; for (var k in t) o[k] = t[k]; if (!t.file && !t.tgAudio) o.sections = t.sections.filter(function (sc) { return sc.tg; }); return o; });
   }
   function idb(fn) {
     if (!window.indexedDB) return Promise.reject(new Error('no storage'));
