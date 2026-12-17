@@ -381,8 +381,6 @@
       + '<label class="btn ghost" style="display:block;text-align:center;cursor:pointer">' + tx({ en: '+ Import a test pack', uz: "+ Test to'plamini import qilish", ru: '+ Импортировать тест' }) + '<input type="file" id="packin" accept=".json,application/json" multiple hidden></label>'
       + '<p class="small" id="packmsg" style="margin:6px 0 0"></p>'
       + (PACKS.length ? '<div class="small" style="margin-top:8px">' + PACKS.map(function (pk) { return '<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>' + esc(pk.name) + (pk.level !== L.id ? ' <span class="mute">(' + esc(pk.level) + ')</span>' : '') + '</span><a class="link" data-go="packdel" data-id="' + esc(pk.id) + '">' + tx({ en: 'Delete', uz: "O'chirish", ru: 'Удалить' }) + '</a></div>'; }).join('') + '</div>' : '') + '</div>';
-    if (window.MORE_PRACTICE && MORE_PRACTICE[L.id]) h += '<div class="card noi18n"><h2>📚 ' + tx({ en: 'More practice (free, official)', uz: "Qo'shimcha mashq (bepul, rasmiy)", ru: 'Ещё практика (бесплатно, официально)' }) + '</h2>'
-      + MORE_PRACTICE[L.id].map(function (x) { return '<a class="tile" style="display:block;margin:8px 0;text-decoration:none;color:inherit" href="' + x.url + '" target="_blank" rel="noopener"><b>' + esc(x.name) + ' ↗</b><span>' + esc(tx(x.d)) + '</span></a>'; }).join('') + '</div>';
     h += '<div class="card"><button class="btn big" data-go="ready">Am I ready for the exam?</button><button class="btn big ghost" data-go="weak" style="margin-top:8px">My weak points</button></div>';
     if (!hasTTS) h += '<div class="note">This browser can\'t read the listening aloud. Open the link in Chrome or Safari.</div>';
     screen(h);
