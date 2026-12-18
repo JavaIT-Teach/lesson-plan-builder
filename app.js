@@ -1031,7 +1031,7 @@ class App {
         stop: ev => ev.stopPropagation()
       });
     }
-    return { ...unc, ...dayBlk, isTodayClass, hasTgDue: !!tgDue, ...tgc,
+    return { ...unc, ...dayBlk, isTodayClass, hasTgDue: !!tgDue, ...tgc, ...this.calVals(x, c),
       time: `${x.start} - ${x.end}`, level: lv.name, is30: x.is30, tint: lv.tint, dark: lv.dark, color: lv.c,
       date: this.nextText(x, c), unit: x.draft.extra ? this.uLabel(x.draft.unit) : slot ? this.uLabel(slot.u) : 'Done', desc: x.draft.extra ? 'Extra lesson · skippable unit' : this.slotDesc(x.level, slot),
       secs: nu ? this.secsText(nu, c.slots.filter(y => y.u === nu.u).length) : '',
@@ -1049,6 +1049,62 @@ class App {
       nlTagBg: nl && nl.ready ? '#DDF3EC' : '#FFF1C7', nlTagFg: nl && nl.ready ? '#0F6B55' : '#8A4B00',
       onOpen: () => { this.setState({ gid: x.id, screen: 'plan', sel: null, editId: null, delEx: null, delLesson: null }); window.scrollTo(0, 0); }
     };
+  }
+  // calendar inside a group card: the group's class days only (3 columns), one month at a time
+  calVals(x, c) {
+    const st = this.state, open = !!(st.calOpen || {})[x.id], lv = this.K.LV[x.level];
+    const toggle = ev => { ev.stopPropagation(); this.setState({ calOpen: Object.assign({}, st.calOpen, { [x.id]: !open }) }); };
+    const out = { calOpen: open, calBtn: open ? '▾ Hide calendar' : '▸ Calendar', onCalToggle: toggle, calStop: ev => ev.stopPropagation() };
+    if (!open) return out;
+    const short = sl => !sl ? '' : sl.u === 'FE' ? (sl.i === 0 ? 'Final' : 'Speaking') : sl.u === 'PREP' ? `Prep ${sl.i + 1}` : `U${sl.u}${sl.n > 1 ? ' P' + (sl.i + 1) : ''}`;
+    const days = {};
+    // taught
+    x.taught.filter(t => t.slot).forEach((t, i) => { const sl = c.slots[i]; days[t.date] = { lab: short(sl), full: `${this.secLabel(sl)}${t.name ? ' · ' + t.name : ''} · taught`, kind: 'taught' }; });
+    x.taught.filter(t => !t.slot).forEach(t => { days[t.date] = { lab: `U${t.unit} extra`, full: `${this.uLabel(t.unit)} (extra)${t.name ? ' · ' + t.name : ''} · taught`, kind: 'taught' }; });
+    // coming
+    for (let k = c.done; k < c.slots.length; k++) {
+      const sl = c.slots[k], L = this.planFor(x, k), ready = this.hasOwnPlan(L), id = this.iso(this.slotDate(x, k));
+      const exam = sl.u === 'FE';
+      days[id] = { lab: short(sl), full: `${this.secLabel(sl)}${L && L.name ? ' · ' + L.name : ''}${exam ? '' : ready ? ' · plan ready' : ' · no plan yet'}`, kind: exam ? 'exam' : sl.u === 'PREP' ? 'prep' : 'unit', ready, k };
+    }
+    if (x.draft.extra) days[this.iso(c.next)] = { lab: `U${x.draft.unit} extra`, full: this.extraLabel(x.draft), kind: 'unit', ready: this.hasOwnPlan(x.draft) };
+    (x.plans || []).filter(P => P.extra && P.forSlot >= c.done).forEach(P => { days[this.iso(this.extraDate(x, P))] = { lab: `U${P.unit} extra`, full: this.extraLabel(P), kind: 'unit', ready: this.hasOwnPlan(P) }; });
+    // month range: course start .. last lesson
+    const first = this.D(x.startDate), lastK = c.slots.length - 1;
+    const last = lastK >= c.done ? this.slotDate(x, lastK) : this.D(x.taught.map(t => t.date).sort().pop() || x.startDate);
+    const mk = d => d.getFullYear() * 12 + d.getMonth();
+    const want = (st.calMonth || {})[x.id], m = Math.min(mk(last), Math.max(mk(first), want != null ? want : mk(c.today)));
+    const go = n => ev => { ev.stopPropagation(); this.setState({ calMonth: Object.assign({}, st.calMonth, { [x.id]: n }) }); };
+    const y = Math.floor(m / 12), mo = m % 12, todayIso = this.iso(c.today);
+    out.calTitle = new Date(y, mo, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    out.hasCalPrev = m > mk(first); out.hasCalNext = m < mk(last); out.onCalPrev = go(m - 1); out.onCalNext = go(m + 1);
+    out.onCalToday = go(mk(c.today)); out.calNotNow = m !== mk(c.today);
+    const wd = x.dayType === 'odd' ? [1, 3, 5] : [2, 4, 6];
+    out.calHead = wd.map(w => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][w]);
+    // weeks (Mon-based) that touch this month
+    let d = new Date(y, mo, 1); d = this.add(d, -((d.getDay() + 6) % 7));
+    const weeks = [];
+    for (; d.getFullYear() * 12 + d.getMonth() <= m; d = this.add(d, 7)) {
+      const row = wd.map(w => {
+        const day = this.add(d, w - 1), id = this.iso(day), inM = day.getMonth() === mo, info = days[id];
+        const before = day < first, no = x.noClass.includes(id);
+        let lab = '', full = '', bg = '#fff', fg = '#14213D', border = '#E2E6F0', dot = '', onClick = null, style = 'solid';
+        if (!inM || before || (!info && !no && day > last)) { bg = 'transparent'; border = 'transparent'; }
+        else if (no) { lab = 'No class'; full = 'No class (holiday or cancelled)'; bg = '#F1F2F6'; fg = '#9AA1B6'; style = 'dashed'; border = '#C9CFDE'; }
+        else if (info && info.kind === 'taught') { lab = info.lab; full = info.full; bg = lv.tint; border = lv.tint; }
+        else if (info && info.kind === 'exam') { lab = info.lab; full = info.full; bg = '#14213D'; fg = '#fff'; border = '#14213D'; }
+        else if (info) {
+          lab = info.lab; full = info.full; dot = info.ready ? '#138A6E' : '#F59E0B';
+          if (info.kind === 'prep') { bg = '#FFF6E0'; border = '#F5C76B'; }
+          if (info.k != null) onClick = ev => { ev.stopPropagation(); this.planAhead(x.id, info.k); };
+        } else if (day < c.today) { lab = 'Not recorded'; full = 'Class day with no lesson recorded'; fg = '#B5530A'; border = '#F2C9A4'; }
+        const after = day > last && !info && !no;
+        return { n: inM && !before && !after ? day.getDate() : '', lab, full: full ? `${this.fmtS(day)} · ${full}` : '', bg, fg, border, style, dot, hasDot: !!dot, onClick, today: id === todayIso, ring: id === todayIso ? lv.c : border };
+      });
+      if (row.some(r => r.n !== '')) weeks.push(row);
+    }
+    out.calWeeks = weeks;
+    return out;
   }
   weekVals(v, db) {
     const sel = db.dayType, other = sel === 'odd' ? 'even' : 'odd';
@@ -1815,6 +1871,36 @@ const tUnclosed = (c, small) => IF(c.hasUnclosed, () => `<div class="fx-in" styl
   </div>
 </div>`);
 
+function tCal(c, small) {
+  const fs = small ? 11 : 12.5, h = small ? 44 : 50;
+  return `<div${click(c.calStop)} style="display:flex;flex-direction:column;gap:6px;cursor:default">
+    <button${click(c.onCalToggle)} style="align-self:flex-start;border:1.5px solid #C9CFDE;background:#fff;color:#14213D;font-weight:700;font-size:13px;padding:5px 10px;border-radius:8px;cursor:pointer">${esc(c.calBtn)}</button>
+    ${IF(c.calOpen, () => `<div style="border:1px solid #E2E6F0;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px;background:#FAFBFD">
+      <div style="display:flex;align-items:center;gap:6px">
+        <button${click(c.hasCalPrev ? c.onCalPrev : null)} ${c.hasCalPrev ? '' : 'disabled'} style="border:none;background:#E6E9F2;border-radius:7px;width:28px;height:26px;font-weight:700;cursor:pointer;opacity:${c.hasCalPrev ? 1 : 0.35}">‹</button>
+        <b style="flex:1;text-align:center;font-size:14px">${esc(c.calTitle)}</b>
+        ${IF(c.calNotNow, () => `<button${click(c.onCalToday)} style="border:none;background:#E6E9F2;border-radius:7px;height:26px;padding:0 8px;font-size:12px;font-weight:600;cursor:pointer">Today</button>`)}
+        <button${click(c.hasCalNext ? c.onCalNext : null)} ${c.hasCalNext ? '' : 'disabled'} style="border:none;background:#E6E9F2;border-radius:7px;width:28px;height:26px;font-weight:700;cursor:pointer;opacity:${c.hasCalNext ? 1 : 0.35}">›</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">
+        ${FOR(c.calHead, w => `<span style="font-family:'DM Mono';font-size:11px;color:#5A6482;text-align:center">${esc(w)}</span>`)}
+        ${FOR(c.calWeeks, row => FOR(row, d => `<div${click(d.onClick)} title="${esc(d.full)}" style="position:relative;min-height:${h}px;background:${esc(d.bg)};color:${esc(d.fg)};border:${d.today ? 2 : 1}px ${esc(d.style)} ${esc(d.ring)};border-radius:8px;padding:3px 5px;display:flex;flex-direction:column;gap:1px;${d.onClick ? 'cursor:pointer' : ''}">
+            <span style="font-family:'DM Mono';font-size:11px;opacity:0.75">${esc(d.n)}</span>
+            <span style="font-size:${fs}px;font-weight:700;line-height:1.15">${esc(d.lab)}</span>
+            ${IF(d.hasDot, () => `<span style="position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:${esc(d.dot)}"></span>`)}
+          </div>`))}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:#5A6482">
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${esc(c.tint)}"></span> taught</span>
+        <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#138A6E"></span> plan ready</span>
+        <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#F59E0B"></span> no plan</span>
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#14213D"></span> exam</span>
+        <span>tap a lesson to plan it</span>
+      </div>
+    </div>`)}
+  </div>`;
+}
+
 function tWeek(v) {
   const tag30 = (c, fs, pad) => IF(c.is30, () => `<span style="background:${esc(c.dark)};color:#fff;font-family:'DM Mono';font-size:${fs};font-weight:500;padding:${pad};border-radius:999px">30+</span>`);
   return `<main data-screen-label="01 Week home" class="m-main" style="padding:36px 40px 56px;display:flex;flex-direction:column;gap:24px;max-width:1240px">
@@ -1860,6 +1946,7 @@ function tWeek(v) {
             ${IF(c.hasPrep, () => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:13px;color:#5A6482">${esc(c.prepSub)}</span><button${click(c.onPrepare)} style="margin-left:auto;border:1.5px solid #14213D;background:#fff;font-weight:700;font-size:13px;padding:5px 10px;border-radius:8px;cursor:pointer">${esc(c.prepBtn)}</button></div>`)}
             </div>
           </div>
+          ${tCal(c, false)}
           <div style="display:flex;flex-direction:column;gap:6px">
             <div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:#5A6482">Roadmap</span><span style="font-weight:700">${esc(c.progress)}</span></div>
             <div style="height:8px;background:#E6E9F2;border-radius:999px;overflow:hidden"><div style="height:100%;width:${esc(c.pct)};background:${esc(c.color)};border-radius:999px"></div></div>
@@ -1887,6 +1974,7 @@ function tWeek(v) {
         <span style="font-size:14px;font-weight:700;color:${esc(c.pillFg)}">${esc(c.pill)} · ${esc(c.progressShort)}</span>
         ${IF(c.hasSkipNote, () => `<span style="font-size:13px;color:#5A6482">${esc(c.skipNote)}</span>`)}
         ${IF(c.hasCarry, () => `<span style="font-size:13px;color:#B5530A;font-weight:600">${esc(c.carry)}</span>`)}
+        ${tCal(c, true)}
       </div>`)}
   </div>
 </main>`;
