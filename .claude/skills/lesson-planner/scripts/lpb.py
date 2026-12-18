@@ -219,7 +219,7 @@ def build_log(db, days=14):
         for (lv, sec), v in sorted(todo.items(), key=lambda kv: min(x[0] for x in kv[1])):
             src = have.get(f"{lv} {sec}")
             out.append(f"- **{LEVEL[lv]} {sec}**: {', '.join(x[1] for x in sorted(v))}"
-                       + (f" · copy from {src} (no new pages needed)" if src else " · needs CB + TB pages"))
+                       + (f" · copy from {src} (no new pages needed)" if src else " · no book: own activities" if sec.startswith('Exam prep') else " · needs CB + TB pages"))
     else:
         out.append("- Nothing. Every lesson in this period has a plan.")
     out.append("")
