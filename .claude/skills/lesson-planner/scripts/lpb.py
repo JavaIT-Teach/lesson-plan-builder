@@ -39,12 +39,13 @@ WHO_ALIASES = {'individual': WHO[0], 'individually': WHO[0], 'alone': WHO[0], 'o
                'class': WHO[1], 'whole class': WHO[1], 'all together': WHO[1], 'frontal': WHO[1], 'teacher': WHO[1],
                'pairs': WHO[2], 'pair': WHO[2], 'pw': WHO[2], 'in pairs': WHO[2]}
 LEVEL = {'beginner': 'Beginner', 'elementary': 'Elementary', 'preint': 'Pre-Intermediate', 'inter': 'Intermediate'}
-# Roadmap copied from app.js (unit: book sections; * = all 4 pages in one lesson; skip = greyed out, takes no lesson)
+# Roadmap copied from app.js (unit: book sections; * = all 4 pages in one lesson; skip = greyed out, takes no lesson;
+# PREP = Exam prep lessons, no book: their number comes from the group's exam dates, see prep_n)
 RM = {
-    'beginner': '0:1.1*|1:1.2*|2:1.3*|3:2.1 2.2|4:2.3 3.1|5:3.2 3.3|6:4.1 4.2|7:4.3 5.1|8:5.2 5.3|9:6.1 6.2|10:6.3 7.1|11:7.2 7.3|12:8.1 8.2|13:skip|14:8.3 9.1|15:9.2 9.3|16:skip|17:10.1 10.2|18:10.3 11.1|19:11.2 11.3|20:12.1 12.2|PREP:12.3|FE:FE FE',
-    'elementary': '0:1.1*|1:1.2*|2:1.3*|3:2.1 2.2|4:skip|5:2.3 3.1|6:3.2 3.3|7:4.1 4.2|8:4.3 5.1|9:5.2 5.3|10:6.1 6.2|11:6.3 7.1|12:7.2 7.3|13:8.1 8.2|14:skip|15:8.3 9.1|16:9.2 9.3|17:10.1 10.2|18:10.3 11.1|19:11.2 11.3|20:12.1 12.2|PREP:12.3|FE:FE FE',
-    'preint': '1:1.1 1.2|2:skip|3:1.3 2.1|4:2.2 2.3|5:3.1 3.2|6:skip|7:3.3 4.1|8:4.2 4.3|9:5.1 5.2|10:5.3 6.1|11:6.2 6.3|12:7.1 7.2|13:7.3 8.1|14:8.2 8.3|15:9.1 9.2|16:9.3 10.1|17:10.2 10.3|18:11.1 11.2|19:11.3 12.1|20:12.2 12.3|FE:FE FE',
-    'inter': '1:1.1 1.2|2:1.3 2.1|3:skip|4:2.2 2.3|5:3.1 3.2|6:3.3 4.1|7:4.2 4.3|8:skip|9:5.1 5.2|10:5.3 6.1|11:6.2 6.3|12:7.1 7.2|13:7.3 8.1|14:8.2 8.3|15:9.1 9.2|16:9.3 10.1|17:10.2 10.3|18:11.1 11.2|19:11.3 12.1|20:12.2 12.3|FE:FE FE',
+    'beginner': '0:1.1*|1:1.2*|2:1.3*|3:2.1 2.2|4:2.3 3.1|5:3.2 3.3|6:4.1 4.2|7:4.3 5.1|8:5.2 5.3|9:6.1 6.2|10:6.3 7.1|11:7.2 7.3|12:8.1 8.2|13:skip|14:8.3 9.1|15:9.2 9.3|16:skip|17:10.1 10.2|18:10.3 11.1|19:11.2 11.3|20:12.1 12.2|PREP:P|FE:FE1 FE2',
+    'elementary': '0:1.1*|1:1.2*|2:1.3*|3:2.1 2.2|4:skip|5:2.3 3.1|6:3.2 3.3|7:4.1 4.2|8:4.3 5.1|9:5.2 5.3|10:6.1 6.2|11:6.3 7.1|12:7.2 7.3|13:8.1 8.2|14:skip|15:8.3 9.1|16:9.2 9.3|17:10.1 10.2|18:10.3 11.1|19:11.2 11.3|20:12.1 12.2|PREP:P|FE:FE1 FE2',
+    'preint': '1:1.1 1.2|2:skip|3:1.3 2.1|4:2.2 2.3|5:3.1 3.2|6:skip|7:3.3 4.1|8:4.2 4.3|9:5.1 5.2|10:5.3 6.1|11:6.2 6.3|12:7.1 7.2|13:7.3 8.1|14:8.2 8.3|15:9.1 9.2|16:9.3 10.1|17:10.2 10.3|18:11.1 11.2|19:11.3 12.1|20:12.2 12.3|PREP:P|FE:FE1 FE2',
+    'inter': '1:1.1 1.2|2:1.3 2.1|3:skip|4:2.2 2.3|5:3.1 3.2|6:3.3 4.1|7:4.2 4.3|8:skip|9:5.1 5.2|10:5.3 6.1|11:6.2 6.3|12:7.1 7.2|13:7.3 8.1|14:8.2 8.3|15:9.1 9.2|16:9.3 10.1|17:10.2 10.3|18:11.1 11.2|19:11.3 12.1|20:12.2 12.3|PREP:P|FE:FE1 FE2',
 }
 
 
@@ -59,20 +60,20 @@ def uid():
 
 def gslots(g):
     # the group's lesson order; slotSwap [[a, b]] = two lessons taught out of book order (same as the app)
-    s = slots(g['level'])
+    s = slots(g['level'], prep_n(g))
     for a, b in g.get('slotSwap', []):
         if a < len(s) and b < len(s):
             s[a], s[b] = s[b], s[a]
     return s
 
 
-def slots(level):
+def slots(level, prep=0):
     out = []
     for part in RM[level].split('|'):
         u, r = part.split(':')
         if r == 'skip':
             continue
-        secs = r.replace('*', '').split(' ')
+        secs = [f"P{i + 1}" for i in range(max(0, prep))] if u == 'PREP' else r.replace('*', '').split(' ')
         for i, s in enumerate(secs):
             out.append({'u': u, 'sec': s, 'i': i, 'n': len(secs), 'all': r.endswith('*')})
     return out
@@ -88,6 +89,22 @@ def unit_info(level, u):
 
 def is_type(d, t):
     return d.weekday() in ((0, 2, 4) if t == 'odd' else (1, 3, 5))
+
+
+def prep_n(g):
+    """Same rule as the app: every class day left before the Final exam (g['exam']['final']) that the book
+    units do not use is an Exam prep lesson. No exam date: 1 for Beginner / Elementary, 0 otherwise."""
+    fin = (g.get('exam') or {}).get('final')
+    if not fin:
+        return 1 if g['level'] in ('beginner', 'elementary') else 0
+    book = sum(1 for x in slots(g['level']) if x['u'] != 'FE')
+    fin, d, free = date.fromisoformat(fin), next_day(g), 0
+    while d < fin:
+        if is_type(d, g['dayType']) and d.isoformat() not in g['noClass']:
+            free += 1
+        d += timedelta(days=1)
+    extras = (1 if g['draft'].get('extra') else 0) + sum(1 for p in g.get('plans') or [] if p.get('extra') and p.get('forSlot', -1) >= done_of(g))
+    return max(0, done_of(g) + free - extras - book)
 
 
 def next_day(g):
@@ -125,8 +142,10 @@ def slot_date(g, k):
 
 def sec_label(sl):
     if sl['u'] == 'FE':
-        return f"Final exam {sl['i'] + 1}"
-    u = 'Exam prep' if sl['u'] == 'PREP' else f"Unit {sl['u']}"
+        return 'Final exam' if sl['i'] == 0 else 'Speaking exam'
+    if sl['u'] == 'PREP':
+        return f"Exam prep {sl['i'] + 1}"
+    u = f"Unit {sl['u']}"
     return f"{u}{', Part ' + str(sl['i'] + 1) if sl['n'] > 1 else ''}"
 
 
@@ -275,7 +294,7 @@ def cmd_status(db):
         dr = g['draft']
         own = [e for e in dr['exercises'] if not e.get('fromCarry')]
         carry = [c for c in db['carry'] if c['groupId'] == gid and c['lessonId'] != dr['id']]
-        print(f"{gid:8} {label(g):36} next {next_day(g).strftime('%a %d %b')} · {where} · {done}/38 done")
+        print(f"{gid:8} {label(g):36} next {next_day(g).strftime('%a %d %b')} · {where} · {done}/{len(sl)} done")
         ahead = []
         for k in range(done, len(sl)):
             if has_own(plan_for(g, k)):

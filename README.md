@@ -33,6 +33,8 @@ Open the live page on a laptop. Then work through these steps:
 
 **Read-through:** step 2 in the top bar shows the whole lesson as big cards, like Mid-lesson, with no timers: note, grammar or track, who does it, note to self, and the rough clock time. Use it to rehearse. Edit on any card opens it on the Plan screen.
 
+**Exams and Exam prep:** on the **Roadmap** screen, type each group's Final exam and Speaking exam dates from the LC platform. Every class day between the last unit lesson and the Final exam becomes an **Exam prep** lesson (no book pages: own activities). The box shows the last unit lesson, the prep days and both exam days, and warns if they do not land on the platform's dates. Mark a day "No class" (or miss one) and the number of prep lessons goes down by itself.
+
 **Week cards:** today's lesson sits in a coloured TODAY box. Next lesson is marked UPCOMING, and the next plan to write is in a dashed TO PREPARE box. After you close a lesson, the card asks about its Telegram message: Preview & edit, Send (tap twice), Copy, I sent it myself, or No message.
 
 **Class checklist and reminders:** on Lesson starts and Mid-lesson, under the warm-up: Badge on (at the start), Take attendance, Speaking scores 100 for all, Check homework (start + 15 min) and Update attendance (start + 40 min). Turn on **Class reminders** in the left bar to get PC notifications at those times for every class on the day. Notifications only come while the app is open in a browser tab (it can be in the background). Ticked items are not reminded.

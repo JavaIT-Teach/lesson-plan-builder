@@ -45,10 +45,10 @@ class App {
     const WHO = ['On their own', 'All together, I lead', 'In pairs'];
     const CW = { 'On their own': 'Individual', 'All together, I lead': 'Frontal', 'In pairs': 'PW' };
     const RM = {
-      beginner: '0:1.1*|1:1.2*|2:1.3*|3:2.1 2.2|4:2.3 3.1|5:3.2 3.3|6:4.1 4.2|7:4.3 5.1|8:5.2 5.3|9:6.1 6.2|10:6.3 7.1|11:7.2 7.3|12:8.1 8.2|13:skip|14:8.3 9.1|15:9.2 9.3|16:skip|17:10.1 10.2|18:10.3 11.1|19:11.2 11.3|20:12.1 12.2|PREP:12.3|FE:FE FE',
-      elementary: '0:1.1*|1:1.2*|2:1.3*|3:2.1 2.2|4:skip|5:2.3 3.1|6:3.2 3.3|7:4.1 4.2|8:4.3 5.1|9:5.2 5.3|10:6.1 6.2|11:6.3 7.1|12:7.2 7.3|13:8.1 8.2|14:skip|15:8.3 9.1|16:9.2 9.3|17:10.1 10.2|18:10.3 11.1|19:11.2 11.3|20:12.1 12.2|PREP:12.3|FE:FE FE',
-      preint: '1:1.1 1.2|2:skip|3:1.3 2.1|4:2.2 2.3|5:3.1 3.2|6:skip|7:3.3 4.1|8:4.2 4.3|9:5.1 5.2|10:5.3 6.1|11:6.2 6.3|12:7.1 7.2|13:7.3 8.1|14:8.2 8.3|15:9.1 9.2|16:9.3 10.1|17:10.2 10.3|18:11.1 11.2|19:11.3 12.1|20:12.2 12.3|FE:FE FE',
-      inter: '1:1.1 1.2|2:1.3 2.1|3:skip|4:2.2 2.3|5:3.1 3.2|6:3.3 4.1|7:4.2 4.3|8:skip|9:5.1 5.2|10:5.3 6.1|11:6.2 6.3|12:7.1 7.2|13:7.3 8.1|14:8.2 8.3|15:9.1 9.2|16:9.3 10.1|17:10.2 10.3|18:11.1 11.2|19:11.3 12.1|20:12.2 12.3|FE:FE FE'
+      beginner: '0:1.1*|1:1.2*|2:1.3*|3:2.1 2.2|4:2.3 3.1|5:3.2 3.3|6:4.1 4.2|7:4.3 5.1|8:5.2 5.3|9:6.1 6.2|10:6.3 7.1|11:7.2 7.3|12:8.1 8.2|13:skip|14:8.3 9.1|15:9.2 9.3|16:skip|17:10.1 10.2|18:10.3 11.1|19:11.2 11.3|20:12.1 12.2|PREP:P|FE:FE1 FE2',
+      elementary: '0:1.1*|1:1.2*|2:1.3*|3:2.1 2.2|4:skip|5:2.3 3.1|6:3.2 3.3|7:4.1 4.2|8:4.3 5.1|9:5.2 5.3|10:6.1 6.2|11:6.3 7.1|12:7.2 7.3|13:8.1 8.2|14:skip|15:8.3 9.1|16:9.2 9.3|17:10.1 10.2|18:10.3 11.1|19:11.2 11.3|20:12.1 12.2|PREP:P|FE:FE1 FE2',
+      preint: '1:1.1 1.2|2:skip|3:1.3 2.1|4:2.2 2.3|5:3.1 3.2|6:skip|7:3.3 4.1|8:4.2 4.3|9:5.1 5.2|10:5.3 6.1|11:6.2 6.3|12:7.1 7.2|13:7.3 8.1|14:8.2 8.3|15:9.1 9.2|16:9.3 10.1|17:10.2 10.3|18:11.1 11.2|19:11.3 12.1|20:12.2 12.3|PREP:P|FE:FE1 FE2',
+      inter: '1:1.1 1.2|2:1.3 2.1|3:skip|4:2.2 2.3|5:3.1 3.2|6:3.3 4.1|7:4.2 4.3|8:skip|9:5.1 5.2|10:5.3 6.1|11:6.2 6.3|12:7.1 7.2|13:7.3 8.1|14:8.2 8.3|15:9.1 9.2|16:9.3 10.1|17:10.2 10.3|18:11.1 11.2|19:11.3 12.1|20:12.2 12.3|PREP:P|FE:FE1 FE2'
     };
     const TPL = [
       'I could have explained [grammar point] better. Next time: [idea].',
@@ -173,12 +173,37 @@ class App {
     if (!this._rm[level]) this._rm[level] = this.K.RM[level].split('|').map(p => {
       const [u, r] = p.split(':');
       if (r === 'skip') return { u, skip: true, secs: [] };
+      if (u === 'PREP') return { u, skip: false, all: false, secs: [] };
       return { u, skip: false, all: r.endsWith('*'), secs: r.replace('*', '').split(' ') };
     });
     return this._rm[level];
   }
-  slots(level) {
-    return this.units(level).flatMap(un => un.skip ? [] : un.secs.map((sec, i) => ({ u: un.u, sec, i, n: un.secs.length, all: un.all })));
+  // prep = number of Exam prep lessons (no book: own activities); they sit between the last unit and the final exams
+  slots(level, prep) {
+    return this.units(level).flatMap(un => un.skip ? [] : (un.u === 'PREP' ? this.prepSecs(prep) : un.secs).map((sec, i, a) => ({ u: un.u, sec, i, n: a.length, all: un.all })));
+  }
+  prepSecs(n) { return Array.from({ length: Math.max(0, n || 0) }, (_, i) => 'P' + (i + 1)); }
+  // Exam prep count: every class day left before the Final exam that the book units do not use.
+  // Without exam dates: the old default (1 for Beginner / Elementary, 0 for Pre-Int / Intermediate).
+  prepN(g) {
+    const ex = g.exam || {};
+    if (!ex.final) return g.level === 'beginner' || g.level === 'elementary' ? 1 : 0;
+    const book = this.slots(g.level, 0).filter(x => x.u !== 'FE').length;
+    const done = g.taught.filter(t => t.slot).length;
+    const fin = this.D(ex.final);
+    let free = 0;
+    for (let d = this.nextDay(g); d < fin; d = this.add(d, 1)) if (this.isType(d, g.dayType) && !g.noClass.includes(this.iso(d))) free++;
+    const extras = (g.draft && g.draft.extra ? 1 : 0) + (g.plans || []).filter(p => p.extra && p.forSlot >= done).length;
+    return Math.max(0, done + free - extras - book);
+  }
+  // first class day that has no lesson yet (same rule as calc)
+  nextDay(g) {
+    const today = this.today();
+    let last = null;
+    g.taught.forEach(t => { const d = this.D(t.date); if (!last || d > last) last = d; });
+    let next = last && this.add(last, 1) > today ? this.add(last, 1) : today;
+    while (!this.isType(next, g.dayType) || g.noClass.includes(this.iso(next))) next = this.add(next, 1);
+    return next;
   }
   findUnit(level, u) {
     const k = String(u || '').trim().toLowerCase().replace(/^unit\s*/, '');
@@ -186,11 +211,12 @@ class App {
     return this.units(level).find(x => x.u.toLowerCase() === k) || null;
   }
   uLabel(u) { return u === 'PREP' ? 'Exam prep' : u === 'FE' ? 'Final exams' : 'Unit ' + u; }
-  secsText(un) { return un.u === 'FE' ? 'Final exams' : un.secs.join(', '); }
+  secsText(un, n) { return un.u === 'FE' ? 'Final + Speaking' : un.u === 'PREP' ? (n ? `${n} lesson${n > 1 ? 's' : ''}, no book` : 'none') : un.secs.join(', '); }
+  feLabel(i) { return i === 0 ? 'Final exam' : 'Speaking exam'; }
   slotDesc(level, s) {
     if (!s) return 'Course finished';
-    if (s.u === 'FE') return `Final exam ${s.i + 1} of 2`;
-    if (s.u === 'PREP') return `Book ${s.sec} · exam preparation`;
+    if (s.u === 'FE') return s.i === 0 ? 'Final exam (written)' : 'Speaking exam';
+    if (s.u === 'PREP') return `Exam prep ${s.i + 1} of ${s.n} · no book pages, own activities`;
     const un = this.findUnit(level, s.u);
     if (s.all) return 'One lesson · all 4 pages at once';
     return s.n > 1 ? `Part ${s.i + 1} of ${s.n}` : 'One lesson';
@@ -213,7 +239,7 @@ class App {
     return c.live === 'now' ? `Today · on now, ends ${g.end}` : c.live === 'over' ? `Today · finished ${g.end}` : `Today · starts ${g.start}`;
   }
   // slots in the order this group teaches them; slotSwap [[a, b]] = two lessons taught out of book order
-  gslots(g) { const s = this.slots(g.level).slice(); (g.slotSwap || []).forEach(([a, b]) => { if (s[a] && s[b]) [s[a], s[b]] = [s[b], s[a]]; }); return s; }
+  gslots(g) { const s = this.slots(g.level, this.prepN(g)); (g.slotSwap || []).forEach(([a, b]) => { if (s[a] && s[b]) [s[a], s[b]] = [s[b], s[a]]; }); return s; }
   calc(g) {
     const slots = this.gslots(g);
     const done = g.taught.filter(t => t.slot).length;
@@ -224,8 +250,7 @@ class App {
     if (last && last > ref) ref = last;
     let passed = 0;
     for (let d = this.D(g.startDate); d <= ref; d = this.add(d, 1)) if (this.isType(d, g.dayType) && !g.noClass.includes(this.iso(d))) passed++;
-    let next = last && this.add(last, 1) > today ? this.add(last, 1) : today;
-    while (!this.isType(next, g.dayType) || g.noClass.includes(this.iso(next))) next = this.add(next, 1);
+    const next = this.nextDay(g);
     const diff = done - passed;
     const isToday = this.iso(next) === this.iso(today);
     const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
@@ -253,7 +278,7 @@ class App {
     return null;
   }
   // "Unit 3, Part 1 (2.1)" · "Unit 2 (1.3)" · "Final exam 1"
-  secLabel(sl) { return !sl ? '—' : sl.u === 'FE' ? `Final exam ${sl.i + 1}` : `${this.uLabel(sl.u)}${sl.n > 1 ? `, Part ${sl.i + 1}` : ''}`; }
+  secLabel(sl) { return !sl ? '—' : sl.u === 'FE' ? this.feLabel(sl.i) : sl.u === 'PREP' ? `Exam prep ${sl.i + 1}` : `${this.uLabel(sl.u)}${sl.n > 1 ? `, Part ${sl.i + 1}` : ''}`; }
   slotOf(g, L) { if (L.extra) return null; const c = this.calc(g); return L === g.draft ? c.done : L.forSlot != null ? L.forSlot : null; }
   planAhead(gid, k) {
     const g = this.state.db.groups[gid], c = this.calc(g);
@@ -1009,8 +1034,8 @@ class App {
     return { ...unc, ...dayBlk, isTodayClass, hasTgDue: !!tgDue, ...tgc,
       time: `${x.start} - ${x.end}`, level: lv.name, is30: x.is30, tint: lv.tint, dark: lv.dark, color: lv.c,
       date: this.nextText(x, c), unit: x.draft.extra ? this.uLabel(x.draft.unit) : slot ? this.uLabel(slot.u) : 'Done', desc: x.draft.extra ? 'Extra lesson · skippable unit' : this.slotDesc(x.level, slot),
-      secs: nu ? this.secsText(nu) : '',
-      progress: `${c.done} of 38 lessons`, progressShort: `${c.done} of 38`, pct: Math.max(2, c.done / 38 * 100) + '%',
+      secs: nu ? this.secsText(nu, c.slots.filter(y => y.u === nu.u).length) : '',
+      progress: `${c.done} of ${c.slots.length} lessons`, progressShort: `${c.done} of ${c.slots.length}`, pct: Math.max(2, c.done / c.slots.length * 100) + '%',
       pill: p.t, pillBg: p.bg, pillFg: p.fg,
       carry: carryN ? `${carryN} carried over` : 'Nothing carried over', hasCarry: carryN > 0,
       carryBg: carryN ? '#FFE4D1' : '#E6E9F2', carryFg: carryN ? '#9A4A0A' : '#3A4566',
@@ -1046,7 +1071,7 @@ class App {
     const order = Object.values(db.groups).sort((a, b) => a.dayType === b.dayType ? a.start.localeCompare(b.start) : a.dayType === 'odd' ? -1 : 1);
     v.rmChips = order.map(x => ({ label: `${this.gLabel(x)} · ${x.dayType} · ${x.start}`, bg: x.id === g.id ? this.K.LV[x.level].tint : '#fff', border: x.id === g.id ? this.K.LV[x.level].c : '#E2E6F0', onClick: () => this.setState({ rmGid: x.id }) }));
     v.rm = {
-      title: `${this.gLong(g)}`, pill: p.t, pillBg: p.bg, pillFg: p.fg, progress: `${c.done} of 38 lessons`,
+      title: `${this.gLong(g)}`, pill: p.t, pillBg: p.bg, pillFg: p.fg, progress: `${c.done} of ${c.slots.length} lessons`,
       explain: `${c.passed} class day${c.passed === 1 ? '' : 's'} so far, ${c.done} roadmap lesson${c.done === 1 ? '' : 's'} taught.` + (c.diff > 0 ? ' Better not to teach skippable units.' : c.diff < 0 ? ' Skip the greyed-out units to catch up.' : ' Greyed-out units take no lesson. Skipping them keeps you on track.')
     };
     let k = 0;
@@ -1055,10 +1080,11 @@ class App {
         const taught = g.taught.some(t => t.unit === un.u);
         return { label: this.uLabel(un.u), secs: '—', state: taught ? 'Taught (used a lesson)' : 'Can be skipped', bg: '#E8EBF3', fg: '#6B7390', border: '#C9CFDE', borderStyle: 'dashed' };
       }
-      const n = un.u === 'FE' ? 2 : un.secs.length; const start = k; k += n;
+      const n = c.slots.filter(x => x.u === un.u).length; const start = k; k += n;
+      if (!n) return { label: this.uLabel(un.u), secs: this.secsText(un, 0), state: 'No lesson', bg: '#E8EBF3', fg: '#6B7390', border: '#C9CFDE', borderStyle: 'dashed' };
       const doneN = Math.max(0, Math.min(n, c.done - start));
       const isNext = c.done >= start && c.done < start + n;
-      return { label: this.uLabel(un.u), secs: this.secsText(un),
+      return { label: this.uLabel(un.u), secs: this.secsText(un, n),
         state: doneN === n ? 'Done' : isNext ? (doneN ? `Next · ${doneN} of ${n} done` : 'Next') : `${n} lesson${n > 1 ? 's' : ''}`,
         bg: doneN === n ? lv.tint : '#fff', fg: '#14213D', border: isNext ? lv.c : doneN === n ? lv.tint : '#E2E6F0', borderStyle: 'solid' };
     });
@@ -1077,6 +1103,23 @@ class App {
       });
     }
     v.rmDays = days;
+    // exam dates (from the LC teachers' platform); exam prep fills every class day between the last unit and the Final
+    const ex = g.exam || {}, setEx = (k, val) => this.upd(d => { const gg = d.groups[g.id]; gg.exam = Object.assign({}, gg.exam, { [k]: val || undefined }); });
+    v.exFinal = ex.final || ''; v.exSpeak = ex.speaking || '';
+    v.onExFinal = e => setEx('final', e.target.value); v.onExSpeak = e => setEx('speaking', e.target.value);
+    const at = u => c.slots.map((x, i) => x.u === u ? i : -1).filter(i => i >= c.done);
+    const lastBook = c.slots.map((x, i) => x.u !== 'PREP' && x.u !== 'FE' ? i : -1).filter(i => i >= 0).pop();
+    const dt = k => k < c.done ? 'taught' : this.fmtS(this.slotDate(g, k));
+    const prepK = at('PREP'), feK = at('FE');
+    v.exRows = [
+      ['Last unit lesson', lastBook != null ? `${this.secLabel(c.slots[lastBook])} · ${dt(lastBook)}` : '—'],
+      ['Exam prep', prepK.length ? prepK.map(k => this.fmtS(this.slotDate(g, k))).join(' · ') : 'none left'],
+      ['Final exam', feK.length === 2 ? this.fmtS(this.slotDate(g, feK[0])) : 'done'],
+      ['Speaking exam', feK.length ? this.fmtS(this.slotDate(g, feK[feK.length - 1])) : 'done']
+    ].map(([k, val]) => ({ k, val }));
+    const chk = (k, want, name) => k != null && want && this.iso(this.slotDate(g, k)) !== want ? `The roadmap puts the ${name} on ${this.fmtS(this.slotDate(g, k))}, not ${this.fmtS(this.D(want))}. ${this.isType(this.D(want), g.dayType) && !g.noClass.includes(want) ? 'Check the unit lessons left and the No-class days.' : 'That date is not one of this group’s class days.'}` : '';
+    v.exWarn = [chk(feK.length === 2 ? feK[0] : null, ex.final, 'Final exam'), chk(feK.length ? feK[feK.length - 1] : null, ex.speaking, 'Speaking exam')].filter(Boolean).join(' ');
+    v.hasExWarn = !!v.exWarn;
   }
   carryItemVals(db, s, k) {
     return {
@@ -1732,7 +1775,7 @@ function tSidebar(v) {
       </div>`)}
     </div>
     <span>Course started Tue 6 Oct (even days) and Wed 7 Oct (odd days).</span>
-    <span style="font-family:'DM Mono';font-size:11.5px;color:#8E97B5">Version: 16 Nov</span>
+    <span style="font-family:'DM Mono';font-size:11.5px;color:#8E97B5">Version: 18 Dec</span>
     <button${click(v.askReset)} style="align-self:flex-start;border:none;background:transparent;color:#8E97B5;font-size:12px;padding:0;cursor:pointer;text-decoration:underline">${esc(v.resetLabel)}</button>
   </div>
 </aside>`;
@@ -1861,6 +1904,18 @@ function tRoadmap(v) {
   <div style="background:${esc(v.rm.pillBg)};color:${esc(v.rm.pillFg)};border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;gap:2px">
     <span style="font-weight:700;font-size:18px">${esc(v.rm.pill)} · ${esc(v.rm.progress)}</span>
     <span style="font-size:15px">${esc(v.rm.explain)}</span>
+  </div>
+  <div style="background:#fff;border:1px solid #E2E6F0;border-radius:18px;padding:18px 22px;display:flex;flex-direction:column;gap:10px">
+    <span style="font-family:'Bricolage Grotesque';font-size:22px;font-weight:700">Exams</span>
+    <span style="font-size:14px;color:#5A6482">Type the dates from the LC platform. Every class day between the last unit and the Final exam becomes an Exam prep lesson (no book: own activities).</span>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:#5A6482">Final exam<input type="date" value="${esc(v.exFinal)}"${input(v.onExFinal)} style="height:40px;border:1.5px solid #C9CFDE;border-radius:8px;padding:0 8px;font-size:14px"></label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:#5A6482">Speaking exam<input type="date" value="${esc(v.exSpeak)}"${input(v.onExSpeak)} style="height:40px;border:1.5px solid #C9CFDE;border-radius:8px;padding:0 8px;font-size:14px"></label>
+    </div>
+    <div style="display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;font-size:15px">
+      ${FOR(v.exRows, r => `<span style="color:#5A6482">${esc(r.k)}</span><span style="font-weight:600">${esc(r.val)}</span>`)}
+    </div>
+    ${IF(v.hasExWarn, () => `<span style="background:#FFF1C7;color:#8A4B00;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600">${esc(v.exWarn)}</span>`)}
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(112px,100%),1fr));gap:10px">
     ${FOR(v.rmUnits, u => `<div style="background:${esc(u.bg)};border:2px ${esc(u.borderStyle)} ${esc(u.border)};border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;color:${esc(u.fg)}">
