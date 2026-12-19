@@ -97,8 +97,14 @@ body.phone{overflow:auto;background:var(--paper);user-select:text;-webkit-user-s
 .pw .line label{display:block;font:700 15px/1.3 var(--body);color:var(--ink2);margin-bottom:5px}
 .pw textarea{display:block;width:100%;font:500 17px/1.4 var(--body);color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:10px 12px;resize:none;overflow:hidden;min-height:46px;-webkit-appearance:none;touch-action:manipulation}
 .pw textarea:focus{outline:none;border-color:var(--cobalt);background:#fff}
-.pw .cnt{font:800 17px/1 var(--display);margin-left:auto;color:var(--ink2);font-variant-numeric:tabular-nums}
-.pw .cnt.ok{color:var(--green)}
+/* the Write heading sticks to the top while students type, so the live word count stays in view */
+.pw .wh{position:sticky;top:0;z-index:2;background:var(--card);margin:-16px -18px 10px;padding:14px 18px 10px;border-radius:20px 20px 0 0}
+.pw .wh h2{margin:0}
+.pw .cnt{font:800 17px/1 var(--display);margin-left:auto;padding:7px 11px;border-radius:10px;background:var(--paper);color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pw .cnt.ok{background:var(--green);color:#fff}.pw .cnt.over{background:var(--tomato);color:#fff}
+.pw .bar{height:6px;border-radius:3px;background:var(--paper);margin-top:10px;overflow:hidden}
+.pw .bar i{display:block;height:100%;width:0;background:var(--ink2);transition:width .2s,background .2s}
+.pw .bar.ok i{background:var(--green)}.pw .bar.over i{background:var(--tomato)}
 .pw .copy{display:flex;gap:10px;align-items:center;margin-top:6px}
 .pw .copy button{white-space:nowrap;flex:none;min-height:48px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:800 17px/1 var(--body);padding:0 18px}
 .pw .copy span{font:600 14px/1.3 var(--body);color:var(--ink2)}
@@ -225,6 +231,8 @@ async function phone(h){
   document.body.className="phone";
   let c;try{c=await Kit.unpack(h);}catch(e){document.body.innerHTML=`<div class="bad">This task didn't open. Scan the QR code again, or open it in Chrome or Safari.</div>`;return;}
   document.title=(c.title||"Writing")+" · Writing task";
+  // length "50–70 words" → min 50, max 70; "about 60 words" → min 60, no max
+  const [LMIN,LMAX]=(String(c.length||"").match(/\d+/g)||[]).map(Number);
   const use=+c.use||0,KEY="lpb-write-"+h.length+"-"+h.slice(-24);
   let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
   const lines=(c.frame||[]).concat(["Your own sentences"]);
@@ -234,7 +242,7 @@ async function phone(h){
     ${(c.bank||[]).length?`<section class="bank"><h2>Use today's words${use?`<span class="ct">0 / ${use}</span>`:""}</h2><p>Tap a box, then tap a word to add it.</p>
       ${c.bank.map(g=>`${g.name?`<div class="gl">${esc(g.name)}</div>`:""}<div class="wds">${(g.items||[]).map(it=>{const [w,f]=word(it);
         return `<button class="wd" type="button" data-w="${esc(f||w)}">${esc(w)}${f?`<small>${esc(f)}</small>`:""}</button>`;}).join("")}</div>`).join("")}</section>`:""}
-    <section><h2>Write<span class="cnt">0 words</span></h2>
+    <section><div class="wh"><h2>Write<span class="cnt">0 words</span></h2>${LMIN?`<div class="bar"><i></i></div>`:""}</div>
       ${lines.map((l,i)=>`<div class="line"><label for="l${i}">${esc(l).replace(/_{3,}/g,"____")}</label>
         <textarea id="l${i}" rows="1" enterkeyhint="${i<lines.length-1?"next":"done"}" autocapitalize="sentences" spellcheck="false" placeholder="${i<lines.length-1?"Type the full sentence":"Add one or two sentences"}">${esc(saved[i]||"")}</textarea></div>`).join("")}
       <div class="copy"><button type="button" data-x="copy">Copy my message</button><span>Paste it in the class group.</span></div></section>
@@ -245,7 +253,10 @@ async function phone(h){
   const grow=t=>{t.style.height="auto";t.style.height=t.scrollHeight+"px";};
   const text=()=>T.map(t=>t.value.trim()).filter(Boolean).join("\n");
   const upd=()=>{const all=text(),n=all.split(/\s+/).filter(Boolean).length,low=all.toLowerCase();
-    const min=parseInt(c.length)||0,ct=$(".cnt",P);ct.textContent=`${n} word${n===1?"":"s"}`;ct.classList.toggle("ok",min&&n>=min);
+    const ok=!!LMIN&&n>=LMIN&&(!LMAX||n<=LMAX),over=!!LMAX&&n>LMAX,ct=$(".cnt",P),bar=$(".bar",P);
+    ct.textContent=LMIN?`${n} / ${LMAX?LMIN+"–"+LMAX:LMIN+"+"} words${over?" · too long":""}`:`${n} word${n===1?"":"s"}`;
+    ct.classList.toggle("ok",ok);ct.classList.toggle("over",over);
+    if(bar){bar.firstChild.style.width=Math.min(100,n/(LMAX||LMIN)*100)+"%";bar.classList.toggle("ok",ok);bar.classList.toggle("over",over);}
     let used=0;P.querySelectorAll(".wd").forEach(b=>{const w=b.dataset.w.toLowerCase(),on=!!w&&new RegExp("(^|[^a-z'])"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"($|[^a-z'])").test(low);b.classList.toggle("used",on);if(on)used++;});
     const u=$(".bank .ct",P);if(u){u.textContent=`${Math.min(used,use)} / ${use}`;u.classList.toggle("ok",used>=use);}
     try{localStorage.setItem(KEY,JSON.stringify(T.map(t=>t.value)));}catch(e){}};
