@@ -245,17 +245,16 @@
   // ---- AI
   a('🤖 Get it marked by AI', "🤖 AI'ga baholatish", '🤖 Проверка через ИИ');
   a('🎙 Practise with an AI examiner (voice)', '🎙 AI imtihon oluvchi bilan mashq (ovozli)', '🎙 Тренировка с ИИ-экзаменатором (голос)');
-  a('Choose your AI below. It copies a prompt with the task, the exam marks and your text.', "Pastdan AI tanlang. U topshiriq, imtihon mezonlari va matningiz bilan promptni nusxalaydi.", 'Выберите ИИ ниже. Будет скопирован запрос с заданием, критериями и вашим текстом.');
+  a('Tap Gemini below. It copies a prompt with the task, the exam marks and your text.', "Pastdagi Gemini'ni bosing. U topshiriq, imtihon mezonlari va matningiz bilan promptni nusxalaydi.", 'Нажмите Gemini ниже. Будет скопирован запрос с заданием, критериями и вашим текстом.');
   a('Paste it and send.', "Uni joylashtiring va yuboring.", 'Вставьте и отправьте.');
   a("Copy the AI's last line (APP W …) and paste it at the bottom of this card. Your marks and weak points fill in.", "AI javobining oxirgi qatorini (APP W …) nusxalab, shu kartaning pastiga joylashtiring. Baholar va zaif tomonlar o'zi to'ldiriladi.", 'Скопируйте последнюю строку ответа ИИ (APP W …) и вставьте внизу этой карточки. Оценки и слабые места заполнятся сами.');
-  a('Choose your AI below. It copies the examiner prompt.', "Pastdan AI tanlang. U imtihon oluvchi promptini nusxalaydi.", 'Выберите ИИ ниже. Будет скопирован запрос экзаменатора.');
+  a('Tap Gemini below. It copies the examiner prompt.', "Pastdagi Gemini'ni bosing. U imtihon oluvchi promptini nusxalaydi.", 'Нажмите Gemini ниже. Будет скопирован запрос экзаменатора.');
   a('Paste it, send it, then turn on', 'Joylashtiring, yuboring, keyin yoqing:', 'Вставьте, отправьте, затем включите');
   a('voice mode', 'ovozli rejim', 'голосовой режим');
   a('Do the test out loud.', 'Testni ovoz chiqarib topshiring.', 'Пройдите тест вслух.');
   a('At the end it gives you marks and a line that starts with APP. Paste it in', "Oxirida u baholar va APP bilan boshlanadigan qator beradi. Uni shu yerga joylashtiring:", 'В конце он даст оценки и строку, которая начинается с APP. Вставьте её в');
   a('Feedback in:', 'Izoh tili:', 'Язык отзыва:');
-  a('Tap one: it copies the prompt and opens the AI.', "Birini bosing: prompt nusxalanadi va AI ochiladi.", 'Нажмите на один: запрос скопируется и откроется ИИ.');
-  a("Tap one: it copies the prompt and opens the AI. DeepSeek has no voice mode, so it isn't here.", "Birini bosing: prompt nusxalanadi va AI ochiladi. DeepSeek'da ovozli rejim yo'q, shuning uchun u yo'q.", 'Нажмите на один: запрос скопируется и откроется ИИ. У DeepSeek нет голосового режима, поэтому его здесь нет.');
+  a('Tap Gemini: it copies the prompt and opens Gemini.', "Gemini'ni bosing: prompt nusxalanadi va Gemini ochiladi.", 'Нажмите Gemini: запрос скопируется и откроется Gemini.');
   a('your choice', 'tanlovingiz', 'ваш выбор');
   a('See the prompt', "Promptni ko'rish", 'Показать запрос');
   a('Copy only', 'Faqat nusxalash', 'Только скопировать');
