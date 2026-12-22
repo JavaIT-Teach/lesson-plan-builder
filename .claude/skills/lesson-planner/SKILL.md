@@ -33,7 +33,7 @@ need to find the section for a unit and part, use `status`, or `slots()` in lpb.
 ## Start here in every new chat: the plan log
 
 `PLANS.md` in the data repo is the record of what is planned. `lpb.py push` rewrites it every time, so it is
-always current. It lists, per group, the last lessons taught (and whether their Telegram message was sent),
+always current. It lists, per group, the last lessons taught,
 the next two weeks with READY / NEEDS A PLAN, rows that use "my key", and carry-over waiting. At the top,
 **Still to plan** groups the missing lessons by level and part, in date order, and says for each one whether
 another group already has it ("copy from …, no new pages needed") or whether Java must send pages.
@@ -212,34 +212,6 @@ To add or change only the artifacts of a plan Java has already edited:
 `python3 scripts/lpb.py set-artifacts GROUP art.json [--for SECTION]`, where `art.json` is `{"artifacts": [ … ]}`.
 It replaces that lesson's artifacts and touches nothing else.
 
-## Telegram message for students (always write one)
-
-Every plan gets a `telegram` field: a summary Java pastes into the group's Telegram chat after class. The
-app shows it on the Plan and After class screens (editable, with a Copy button). Java approved this format:
-
-- **Header:** `📘 Unit 3 · My Home · Part 1` (Part only when the unit has 2 lessons), then
-  `🗓 Tue 13 Oct · Book p. 24–25`.
-- **✏️ GRAMMAR: <point>** first, the most important part: numbered rules ➊ ➋ ➌, each with one short
-  example from the lesson. Then `⚠️ <typical mistake> ❌ → <correct> ✅`.
-- **📖** vocabulary: word lists grouped by topic, and a 🔊 pronunciation point if one was taught. Carried-over
-  material from the previous unit is included and labelled "(Unit 2)".
-- **❓ CHECK YOURSELF:** 3–4 CCQs about the grammar and vocabulary, with answers in brackets.
-- **📝 REMEMBER THE TASKS:** 2 ICQs about the main exercises, with answers in brackets.
-- **No homework section.** Students already get homework.
-- If a section was moved to the next lesson, add `⏭ Next lesson: <topic>`.
-- **Beginner and Elementary only:** after the English, a line `━━━━━━━━━━━━━━`, then a full block
-  `🇺🇿 O'ZBEKCHA` and then a full block `🇷🇺 РУССКИЙ`. Each block repeats the grammar rules, the ⚠️ mistake,
-  the CHECK YOURSELF questions and the REMEMBER THE TASKS questions in that language. Example sentences
-  stay in English. Never mix the languages line by line. Uzbek is in Latin script. Short, simple
-  sentences.
-- **Pre-Intermediate and Intermediate:** English only.
-- Plain text and emojis only (no * or _ markup, because Telegram copy-paste loses it). Under 3500
-  characters.
-- Only what is planned for the lesson. After class, the app warns Java about exercises marked Part or
-  None, and he trims the message himself.
-
-For a lesson already taught, or to rewrite only the message: `set-tg GROUP msg.txt [--for SECTION | --date YYYY-MM-DD]`.
-
 ## Lessons taught out of book order
 
 The roadmap counts lessons in book order. If a group is taught two lessons in swapped order (e.g. Unit 5 Part 1
@@ -262,6 +234,8 @@ everything doesn't fit, move a whole section (e.g. the grammar) to next lesson r
 and say so.
 
 ## Working habits (agreed with Java)
+
+**No Telegram messages (Java's rule, Dec 2026).** Don't write a message or summary for the class group.
 
 **Receiving pages.** Java sends up to 5 images per message. After each batch, reply briefly: what arrived
 (CB page numbers and sections, TB parts with answers, picture snips for the board), what is a repeat, and what is
@@ -287,8 +261,8 @@ and mark the gaps (see "my key" above).
      once in one line when presenting the week ("Intermediate teaches Unit 9 Part 1 today at 18:30, no plan yet"),
      then keep to his order unless he changes it.
    - After a level is built and pushed, report it, then ask for the next level's pages.
-3. Build one set at a time. Write the same plan to each group with `--for "Unit N, Part X"`, giving each its
-   own date in the Telegram header and a different personal aim if that group's recent ones overlap.
+3. Build one set at a time. Write the same plan to each group with `--for "Unit N, Part X"`, giving each
+   a different personal aim if that group's recent ones overlap.
    Include a group's lesson in the following week too when it uses the same pages.
 4. When finished, re-run the check and confirm nothing is missing before saying the week is done.
 
@@ -304,13 +278,11 @@ for gid, g in db['groups'].items():
 ```
 
 **Reusing a plan another group already taught** (e.g. Elementary 10:30 following Elementary 17:00): copy the
-exercises, the `artifacts`, aims and Telegram text from that group's `history` lesson, drop its `fromCarry` rows, change the
-🗓 date, then `write ... --for`. Tell Java which lesson it came from.
+exercises, the `artifacts` and aims from that group's `history` lesson, drop its `fromCarry` rows, then `write ... --for`. Tell Java which lesson it came from.
 
 **Something wasn't finished in one group.** In that group's taught lesson set those exercises'
 `results` to `None` (and `run.status` to `unfinished`), then add copies to the top of that group's next
-lesson with `fromCarry: {unit, name}` and new ids. Only that group; others stay as planned. Mention that the
-Telegram message for the taught lesson may need trimming.
+lesson with `fromCarry: {unit, name}` and new ids. Only that group; others stay as planned.
 
 **Taught out of order** see the section above (`slotSwap`).
 
@@ -326,7 +298,6 @@ tracks, "my key" rows, aims in one line each, the snips still needed for the boa
 1. Write the plan as JSON, for example to the session scratchpad as `plan.json`:
    ```json
    {"unit": "2", "name": "Best Friends Forever",
-    "telegram": "📘 Unit 2 · Best Friends Forever · Part 2\n🗓 Tue 13 Oct · Book p. 16–17\n\n✏️ GRAMMAR: …",
     "aims": {"main": "By the end of the lesson, Ss will be able to …", "sub": "…", "personal": "…",
              "prob1": "… Solution: …", "prob2": "… Solution: …"},
     "exercises": [

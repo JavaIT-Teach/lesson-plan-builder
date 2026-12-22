@@ -13,8 +13,6 @@ Commands
                               add --replace to overwrite the current draft without keeping a copy
                               (only for revising a plan you wrote yourself that Java hasn't edited)
   set-aims GROUP AIMS.json    fill only the Cambridge aims of the next lesson (or --for SECTION); exercises untouched
-  set-tg GROUP MSG.txt        set the Telegram message of the next lesson (or --for SECTION, or --date YYYY-MM-DD
-                              for a lesson already taught)
   set-world GROUP WORLD.json  add the lesson-world book copy (lesson "book" look + each exercise's "world") to the next
                               lesson (or --for SECTION) without touching anything else; rows matched by page + num
   set-artifacts GROUP ART.json  replace the lesson artifacts ({"artifacts": [...]}) of the next lesson (or --for SECTION)
@@ -189,9 +187,8 @@ def build_log(db, days=14):
         taught = [t for t in g['taught'] if t.get('slot')]
         for i, t in list(enumerate(taught))[-4:]:
             h = hist.get(t.get('lessonId'), {})
-            sent = 'Telegram sent' if h.get('tgSent') else 'Telegram skipped' if h.get('tgSkip') else 'Telegram not sent'
             body.append(f"- {fmt(date.fromisoformat(t['date']))} · {sec_label(sl[i]) if i < len(sl) else 'Unit ' + str(t['unit'])}"
-                        f"{' · ' + h['name'] if h.get('name') else ''} · {sent}")
+                        f"{' · ' + h['name'] if h.get('name') else ''}")
         body += ["", "Next lessons:"]
         for k in range(done, len(sl)):
             d = slot_date(g, k)
@@ -203,7 +200,7 @@ def build_log(db, days=14):
                 mins = sum(e.get('min') for e in own if isinstance(e.get('min'), int))
                 carry = sum(1 for e in L['exercises'] if e.get('fromCarry'))
                 mykey = sum(1 for e in own if 'my key' in (e.get('self') or ''))
-                bits = [f"{len(own)} rows, {mins} min", 'Telegram ready' if L.get('tg') else 'no Telegram message',
+                bits = [f"{len(own)} rows, {mins} min",
                         f"{carry} carried over" if carry else '', f"{mykey} rows with my key (check before class)" if mykey else '']
                 body.append(f"- {fmt(d)} · {sec_label(sl[k])} · {L.get('name') or ''} · READY ({', '.join(b for b in bits if b)})")
             else:
@@ -701,10 +698,6 @@ def cmd_write(db, gid, plan_path, dry, replace=False, sec=None):
         print('warning: no speaking artifact; every lesson gets one with a QR card for phones (see reference/artifacts.md)', file=sys.stderr)
     if not any(re.search(r'energi[sz]er', str(e.get('num', '')).lower()) for e in exs):
         print('warning: no Energizer row; add one mid-lesson (num "Energizer", 3-5 min) so the minutes count', file=sys.stderr)
-    if plan.get('telegram'):
-        new['tg'] = plan['telegram'].strip()
-    elif not new.get('tg'):
-        print('warning: no telegram message in the plan; the skill should write one', file=sys.stderr)
     if plan.get('aims'):
         new['aims'] = {**dr['aims'], **{k: v for k, v in plan['aims'].items() if k in dr['aims']}}
     total = sum(e['min'] for e in exs if not e['skipped'] and isinstance(e['min'], int))
@@ -803,27 +796,6 @@ def main():
         L['aims'].update(aims)
         save(d, db)
         print('aims set: ' + json.dumps(L['aims'], ensure_ascii=False, indent=1))
-    elif c == 'set-tg':
-        sec = date_ = None
-        if '--for' in args:
-            i = args.index('--for'); sec = args[i + 1]; del args[i:i + 2]
-        if '--date' in args:
-            i = args.index('--date'); date_ = args[i + 1]; del args[i:i + 2]
-        g = db['groups'].get(args[1]) or die(f'unknown group {args[1]}')
-        if date_:
-            L = next((h for h in g['history'] if h.get('date') == date_), None)
-        else:
-            sl, done = gslots(g), done_of(g)
-            k = done if not sec else next((i for i in range(done, len(sl)) if sec in (sl[i]['sec'], sec_label(sl[i]))), None)
-            L = plan_for(g, k) if k is not None else None
-        if not L:
-            die('no lesson found for that group / date / section')
-        with open(args[2], encoding='utf-8') as f:
-            L['tg'] = f.read().strip()
-        save(d, db)
-        print(f"telegram message set ({len(L['tg'])} chars) on Unit {L.get('unit')} {L.get('name') or ''}")
-        if len(L['tg']) > 4000:
-            print('warning: Telegram messages are limited to 4096 characters', file=sys.stderr)
     elif c == 'set-world':
         sec = None
         if '--for' in args:

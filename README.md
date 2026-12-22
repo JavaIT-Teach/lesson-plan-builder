@@ -23,11 +23,7 @@ Open the live page on a laptop. Then work through these steps:
 
 **Book sections:** exercises are shown under headers like the book (the section name, or the page when no name is saved). Type a name in **Book section** on any exercise. Plans made with Claude fill it in.
 
-**Telegram message:** each lesson has a summary for students (grammar rules, words, check-yourself questions; Uzbek and Russian blocks for Beginner and Elementary). Find it on the After class screen or on the Plan screen, edit it if needed, and tap **Copy message**.
-
 **Same lesson for several groups:** on the Plan screen, open **Copy plan to other groups**, tick the groups and tap Copy. You get the unit, lesson name, exercises and aims, and then you adjust each group's copy. Carry-over is never copied: each group keeps its own. If a group already had a plan, it moves to that group's Saved lessons.
-
-**Telegram bot:** open **Telegram bot** in the left bar. Make a bot with @BotFather, paste its token, add the bot to each class group as admin, write "hi" there, tap **Find my groups** and pick the group for each class. Then the Telegram message box has **✈ Send to …** (tap twice). The token stays in this browser only; the class-to-group links sync with your lessons.
 
 **Phone:** every screen fits a phone. The Cambridge table scrolls sideways inside its box on a phone; the PDF is unchanged. The left bar starts folded on small screens.
 
@@ -37,7 +33,7 @@ Open the live page on a laptop. Then work through these steps:
 
 **Exams and Exam prep:** on the **Roadmap** screen, type each group's Final exam and Speaking exam dates from the LC platform. Every class day between the last unit lesson and the Final exam becomes an **Exam prep** lesson (no book pages: own activities). The box shows the last unit lesson, the prep days and both exam days, and warns if they do not land on the platform's dates. Mark a day "No class" (or miss one) and the number of prep lessons goes down by itself.
 
-**Week cards:** today's lesson sits in a coloured TODAY box. Next lesson is marked UPCOMING, and the next plan to write is in a dashed TO PREPARE box. After you close a lesson, the card asks about its Telegram message: Preview & edit, Send (tap twice), Copy, I sent it myself, or No message.
+**Week cards:** today's lesson sits in a coloured TODAY box. Next lesson is marked UPCOMING, and the next plan to write is in a dashed TO PREPARE box.
 
 **Class checklist and reminders:** on Lesson starts and Mid-lesson, under the warm-up: Badge on (at the start), Take attendance, Speaking scores 100 for all, Check homework (start + 15 min) and Update attendance (start + 40 min). Turn on **Class reminders** in the left bar to get PC notifications at those times for every class on the day. Notifications only come while the app is open in a browser tab (it can be in the background). Ticked items are not reminded.
 

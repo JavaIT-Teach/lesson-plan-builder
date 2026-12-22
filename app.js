@@ -68,11 +68,11 @@ class App {
   })();
 
   SYNC_KEY = 'lesson-plan-builder-sync';
-  TG_KEY = 'lesson-plan-builder-tgbot';
   state = this.init();
 
   init() {
     let db = null;
+    try { localStorage.removeItem('lesson-plan-builder-tgbot'); } catch (e) {} // Telegram bot was removed: drop its saved token
     try { db = JSON.parse(localStorage.getItem(this.K.KEY)); } catch (e) {}
     if (!this.validDb(db)) { db = this.seed(); this.save(db); }
     let mini = false; try { const m = localStorage.getItem('lpb-side-mini'); mini = m === '1' || (m == null && window.innerWidth < 760); } catch (e) {}
@@ -287,41 +287,6 @@ class App {
     const p = this.aheadFor(g, k), id = p ? p.id : this.uid();
     if (!p) this.upd(d => { const gg = d.groups[gid]; const nl = this.newLesson(gg); Object.assign(nl, { id, unit: c.slots[k].u, forSlot: k }); gg.plans = (gg.plans || []).concat(nl); });
     go(id);
-  }
-  // Telegram summary for students. The skill writes L.tg; otherwise a basic one is built from the plan.
-  tgAuto(g, L) {
-    const c = this.calc(g), k = this.slotOf(g, L), sl = k != null ? c.slots[k] : c.slots.find(x => x.u === L.unit);
-    const date = L.date ? this.D(L.date) : k != null ? this.slotDate(g, k) : c.next;
-    const covered = L.exercises.filter(e => !e.skipped && L.results[e.id] !== 'None');
-    const pages = [...new Set(covered.map(e => e.page).filter(Boolean))].sort((a, b) => a - b);
-    const head = `📘 ${this.uLabel(L.unit || '?')}${L.name ? ' · ' + L.name : ''}${sl && sl.n > 1 ? ' · Part ' + (sl.i + 1) : ''}\n🗓 ${this.fmtS(date)}${pages.length ? ' · Book p. ' + (pages.length > 1 ? pages[0] + '–' + pages[pages.length - 1] : pages[0]) : ''}`;
-    const gram = [...new Set(covered.map(e => e.kind === 'Grammar' && e.grammar).filter(Boolean))];
-    const parts = [...new Set(covered.map(e => e.kind).filter(x => x && x !== 'Grammar' && x !== 'Other'))];
-    return [head, gram.length ? '✏️ GRAMMAR: ' + gram.join(' · ') : '', parts.length ? '📖 We also did: ' + parts.join(', ').toLowerCase() : ''].filter(Boolean).join('\n\n');
-  }
-  tgVals(v, g, L, s) {
-    v.tgOpen = !!s.tgOpen; v.toggleTg = () => this.setState({ tgOpen: !s.tgOpen });
-    v.tgText = L.tg || this.tgAuto(g, L);
-    v.tgFromSkill = !!L.tg;
-    v.tgHint = L.tg ? 'Written when the lesson was planned. Edit anything before you copy.' : 'Basic message built from your plan. Plans made with Claude get full rules, checks and translations.';
-    const missed = L.exercises.filter(e => !e.skipped && (L.results[e.id] === 'None' || L.results[e.id] === 'Part'));
-    v.tgWarn = missed.length ? `Not fully covered: ${missed.map(e => `${e.kind || 'Exercise'} ex ${e.num}`).join(', ')}. Remove those parts from the message if needed.` : '';
-    v.hasTgWarn = !!missed.length;
-    v.onTg = e => this.upd(d => { this.T(d.groups[g.id], s).tg = e.target.value; });
-    const link = (this.state.db.tgChats || {})[g.id], bot = this.tgCfg(), sure = s.tgSure === L.id;
-    v.tgCanSend = !!(link && bot); v.tgNeedSetup = !v.tgCanSend;
-    v.tgSetupText = !bot ? 'Want a Send button? Set up the Telegram bot.' : 'Link this class to its Telegram group to send from here.';
-    v.goTgSetup = () => this.go('tg');
-    v.tgSendLabel = s.tgSending ? 'Sending…' : sure ? `Tap again to send to ${link && link.title}` : `Send to ${link ? link.title : 'group'}`;
-    v.tgSendBg = sure ? '#D97706' : '#138A6E';
-    v.tgSentNote = L.tgSent ? `Sent ${this.fmtS(new Date(L.tgSent))} at ${this.clock(L.tgSent)}. Sending again posts it twice.` : '';
-    v.hasTgSent = !!L.tgSent;
-    v.sendTg = () => { if (s.tgSending) return; if (!sure) { this.setState({ tgSure: L.id }); return; } this.tgSend(g.id, v.tgText, L.id); };
-    v.copyTg = () => {
-      const done = () => { this.upd(d => { const T = this.T(d.groups[g.id], s); if (!T.tgSent) T.tgSent = Date.now(); }); this.toast('Copied and marked as sent. Paste it into the Telegram group.'); };
-      if (navigator.clipboard) navigator.clipboard.writeText(v.tgText).then(done, () => this.toast('Could not copy. Select the text and copy by hand.'));
-      else done();
-    };
   }
   pill(diff) {
     if (diff === 0) return { t: 'On track', bg: '#DDF3EC', fg: '#0F6B55' };
@@ -563,100 +528,6 @@ class App {
     try { localStorage.setItem('lpb-fired', JSON.stringify(fired)); } catch (e) {}
   }
 
-  // ---------- Telegram bot (token stays in this browser; which chat belongs to which group syncs in db.tgChats) ----------
-  tgCfg() { try { return JSON.parse(localStorage.getItem(this.TG_KEY)) || null; } catch (e) { return null; } }
-  setTgCfg(c) { try { if (c) localStorage.setItem(this.TG_KEY, JSON.stringify(c)); else localStorage.removeItem(this.TG_KEY); } catch (e) {} }
-  async tgApi(method, params, token) {
-    const t = token || (this.tgCfg() || {}).token;
-    if (!t) throw new Error('no-bot');
-    const body = new URLSearchParams();
-    Object.entries(params || {}).forEach(([k, val]) => body.append(k, typeof val === 'object' ? JSON.stringify(val) : String(val)));
-    let r;
-    try { r = await fetch(`https://api.telegram.org/bot${t}/${method}`, { method: 'POST', body }); }
-    catch (e) { throw new Error('net'); }
-    let j = null; try { j = await r.json(); } catch (e) {}
-    if (!j) throw new Error('net');
-    return j;
-  }
-  tgErr(e, j) {
-    if (e && e.message === 'net') return 'Could not reach Telegram. Check the internet. If Telegram works in the app but not here, check the group: the message may have gone through.';
-    if (e && e.message === 'no-bot') return 'Set up the Telegram bot first (left bar → Telegram bot).';
-    const d = (j && j.description) || 'unknown error';
-    if (/unauthorized/i.test(d)) return 'Telegram did not accept the bot token. Paste it again from BotFather.';
-    if (/not a member|kicked|chat not found/i.test(d)) return 'The bot is not in that group. Add the bot to the group, then try again.';
-    if (/not enough rights|administrator/i.test(d)) return 'The bot is not allowed to post there. Make it an admin of the group.';
-    return 'Telegram said: ' + d;
-  }
-  async tgConnect() {
-    const token = (this.state.tgForm || '').trim();
-    if (!/^\d+:[\w-]{20,}$/.test(token)) { this.toast('That does not look like a bot token. Copy it again from BotFather.'); return; }
-    this.setState({ tgBusy: true });
-    let j = null;
-    try { j = await this.tgApi('getMe', {}, token); } catch (e) { this.setState({ tgBusy: false }); this.toast(this.tgErr(e)); return; }
-    this.setState({ tgBusy: false });
-    if (!j.ok) { this.toast(this.tgErr(null, j)); return; }
-    this.setTgCfg({ token, bot: j.result.username, name: j.result.first_name });
-    this.setState({ tgForm: '' });
-    this.toast(`Connected to @${j.result.username}.`);
-  }
-  async tgFind() {
-    this.setState({ tgBusy: true });
-    let j = null;
-    try { j = await this.tgApi('getUpdates', { allowed_updates: ['message', 'my_chat_member', 'channel_post'] }); } catch (e) { this.setState({ tgBusy: false }); this.toast(this.tgErr(e)); return; }
-    this.setState({ tgBusy: false });
-    if (!j.ok) { this.toast(this.tgErr(null, j)); return; }
-    const found = Object.assign({}, this.state.tgFound || {});
-    (j.result || []).forEach(u => {
-      const c = (u.message || u.my_chat_member || u.channel_post || {}).chat;
-      if (c && c.type !== 'private') found[c.id] = { id: c.id, title: c.title || String(c.id) };
-      const m = u.message && u.message.migrate_to_chat_id; if (m) { delete found[c.id]; found[m] = { id: m, title: c.title }; }
-    });
-    this.setState({ tgFound: found });
-    const n = Object.keys(found).length;
-    this.toast(n ? `Found ${n} group${n > 1 ? 's' : ''}. Pick one for each class.` : 'No groups found yet. Write "hi" in the Telegram group, then tap Find again.');
-  }
-  async tgSend(gid, text, lessonId) {
-    const db = this.state.db, link = (db.tgChats || {})[gid];
-    if (!link) { this.toast('Pick the Telegram group for this class first (left bar → Telegram bot).'); return false; }
-    this.setState({ tgSending: true });
-    let j = null;
-    try {
-      j = await this.tgApi('sendMessage', { chat_id: link.id, text, disable_web_page_preview: true });
-      const m = !j.ok && j.parameters && j.parameters.migrate_to_chat_id;
-      if (m) { this.upd(d => { d.tgChats[gid].id = m; }); j = await this.tgApi('sendMessage', { chat_id: m, text, disable_web_page_preview: true }); }
-    } catch (e) { this.setState({ tgSending: false }); this.toast(this.tgErr(e)); return false; }
-    this.setState({ tgSending: false, tgSure: null });
-    if (!j.ok) { this.toast(this.tgErr(null, j)); return false; }
-    if (lessonId) this.upd(d => { const gg = d.groups[gid], L = [gg.draft, ...gg.history, ...(gg.plans || [])].find(x => x.id === lessonId); if (L) L.tgSent = Date.now(); });
-    this.toast(`Sent to ${link.title}.`);
-    return true;
-  }
-  tgVals2(v, db, s) {
-    const c = this.tgCfg();
-    v.tgOn = !!c; v.tgOff = !c;
-    v.tgBot = c ? `@${c.bot}` : '';
-    v.tgForm = s.tgForm || ''; v.onTgForm = e => this.setState({ tgForm: e.target.value });
-    v.tgConnect = () => { if (!s.tgBusy) this.tgConnect(); };
-    v.tgConnectLabel = s.tgBusy ? 'Checking…' : 'Connect';
-    v.tgFind = () => { if (!s.tgBusy) this.tgFind(); };
-    v.tgFindLabel = s.tgBusy ? 'Looking…' : 'Find my groups';
-    v.tgForget = () => { if (s.tgSureForget) { this.setTgCfg(null); this.setState({ tgSureForget: false, tgFound: null }); this.toast('Bot removed from this browser.'); } else this.setState({ tgSureForget: true }); };
-    v.tgForgetLabel = s.tgSureForget ? 'Tap again to remove' : 'Remove bot from this browser';
-    const chats = db.tgChats || {}, found = Object.assign({}, s.tgFound || {});
-    Object.values(chats).forEach(x => { if (x) found[x.id] = found[x.id] || x; });
-    const opts = Object.values(found);
-    const all = Object.values(db.groups).sort((a, b) => b.dayType.localeCompare(a.dayType) || a.start.localeCompare(b.start));
-    v.tgLinks = all.map(g => {
-      const cur = chats[g.id];
-      return {
-        label: `${this.gLabel(g)} · ${g.dayType} days · ${g.start}`,
-        opts: [{ id: '', label: opts.length ? '— not linked —' : 'Tap "Find my groups" first', sel: !cur }].concat(opts.map(o => ({ id: String(o.id), label: o.title, sel: !!cur && String(cur.id) === String(o.id) }))),
-        linked: !!cur,
-        onPick: e => { const id = e.target.value, o = found[id]; this.upd(d => { d.tgChats = d.tgChats || {}; if (o) d.tgChats[g.id] = { id: o.id, title: o.title }; else delete d.tgChats[g.id]; }); },
-        onTest: () => this.tgSend(g.id, `✅ Test from Lesson Plan Builder: lesson summaries for ${this.gLabel(g)} ${g.start} will come here.`)
-      };
-    });
-  }
   cfg() { try { return JSON.parse(localStorage.getItem(this.SYNC_KEY)) || null; } catch (e) { return null; } }
   setCfg(c) { try { if (c) localStorage.setItem(this.SYNC_KEY, JSON.stringify(c)); else localStorage.removeItem(this.SYNC_KEY); } catch (e) {} }
   patchCfg(p) { const c = this.cfg(); if (c) this.setCfg(Object.assign(c, p)); }
@@ -878,11 +749,11 @@ class App {
     const scr = s.screen;
     this.worldPing(s.gid, L.id, scr === 'plan' || scr === 'read' ? s.sel : null);
     const v = {};
-    const sideScreens = ['week', 'roadmap', 'carry', 'notes', 'sync', 'cambAll', 'tg'];
+    const sideScreens = ['week', 'roadmap', 'carry', 'notes', 'sync', 'cambAll'];
     Object.assign(v, {
       showSide: sideScreens.includes(scr), showJump: !sideScreens.includes(scr),
       isWeek: scr === 'week', isRoadmap: scr === 'roadmap', isCarry: scr === 'carry', isNotes: scr === 'notes', isSync: scr === 'sync',
-      isPlan: scr === 'plan', isStart: scr === 'start', isMid: scr === 'mid', isAfter: scr === 'after', isCamb: scr === 'camb', isCambAll: scr === 'cambAll', isTg: scr === 'tg', isRead: scr === 'read',
+      isPlan: scr === 'plan', isStart: scr === 'start', isMid: scr === 'mid', isAfter: scr === 'after', isCamb: scr === 'camb', isCambAll: scr === 'cambAll', isRead: scr === 'read',
       isLive: scr === 'start' || scr === 'mid', scrKey: scr + ':' + s.gid + ':' + (s.editId || ''),
       hasToast: !!s.toast, toast: s.toast,
       sideClock: `${this.fmtS(this.today())} · ${this.clock()}`,
@@ -923,8 +794,8 @@ class App {
       restoreNo: () => this.setState({ restore: null }),
       remindOn: this.remindOn(), toggleRemind: () => this.toggleRemind()
     });
-    const navDefs = [['Week', 'week'], ['Plan a lesson', 'plan'], ['Roadmap', 'roadmap'], ['Carry-over', 'carry'], ['Notes', 'notes'], ['Cambridge copy', 'camb'], ['Telegram bot', 'tg'], ['GitHub sync', 'sync']];
-    const ICON = { week: '📅', plan: '✏️', roadmap: '🗺️', carry: '↩️', notes: '📝', camb: '📄', tg: '✈️', sync: '☁️' };
+    const navDefs = [['Week', 'week'], ['Plan a lesson', 'plan'], ['Roadmap', 'roadmap'], ['Carry-over', 'carry'], ['Notes', 'notes'], ['Cambridge copy', 'camb'], ['GitHub sync', 'sync']];
+    const ICON = { week: '📅', plan: '✏️', roadmap: '🗺️', carry: '↩️', notes: '📝', camb: '📄', sync: '☁️' };
     const navScr = scr === 'cambAll' ? 'camb' : scr;
     v.navItems = navDefs.map(([label, key]) => ({ label, icon: ICON[key] || '•', bg: navScr === key ? '#24345C' : 'transparent', weight: navScr === key ? 700 : 500,
       onClick: () => { if (key === 'roadmap') this.setState({ rmGid: s.gid }); this.go(key); } }));
@@ -953,7 +824,6 @@ class App {
     if (scr === 'after') this.afterVals(v, db, s, g, L, gc);
     if (scr === 'camb') this.cambVals(v, db, s, g, L, gc);
     if (scr === 'cambAll') this.bulkVals(v, db, s);
-    if (scr === 'tg') this.tgVals2(v, db, s);
     if (scr === 'read') this.readVals(v, db, s, g, L, gc);
     return v;
   }
@@ -1006,32 +876,7 @@ class App {
     const dayBlk = isTodayClass
       ? { todayKicker: tIdx >= 0 ? 'TODAY · TAUGHT' : 'TODAY', todayBg: lv.tint, todayBorder: lv.c, todayKfg: '#fff', todayKbg: lv.c }
       : { todayKicker: 'NO CLASS TODAY', todayBg: '#F4F6FB', todayBorder: '#E2E6F0', todayKfg: '#5A6482', todayKbg: '#E6E9F2' };
-    // Telegram reminder for the last closed lesson (shown once the lesson is closed)
-    const lastL = x.history.filter(h => h.date).slice().sort((a, b) => b.date.localeCompare(a.date))[0];
-    const tgDue = !ud && lastL && !lastL.tgSent && !lastL.tgSkip && this.hasOwnPlan(lastL) && this.D(lastL.date) >= this.add(c.today, -3);
-    const tgc = {};
-    if (tgDue) {
-      const link = (db.tgChats || {})[x.id], bot = this.tgCfg(), st = this.state, open = st.tgCard === x.id, sure = st.tgSure === lastL.id;
-      const text = lastL.tg || this.tgAuto(x, lastL);
-      const missed = lastL.exercises.filter(e => !e.skipped && (lastL.results[e.id] === 'None' || lastL.results[e.id] === 'Part'));
-      const setL = fn => this.upd(d => { const h = d.groups[x.id].history.find(y => y.id === lastL.id); if (h) fn(h); });
-      Object.assign(tgc, {
-        tgHead: `Telegram message for ${this.fmtS(this.D(lastL.date))} · ${this.lTitle(lastL)} is not sent yet.`,
-        tgOpen: open, tgText: text, tgBasic: !lastL.tg,
-        tgWarn: missed.length ? `Not fully covered: ${missed.map(e => this.exLabel(e, lastL.exercises.indexOf(e))).join(', ')}. Remove those parts if needed.` : '',
-        tgCanSend: !!(link && bot),
-        tgSendLabel: st.tgSending ? 'Sending…' : sure ? `Tap again to send to ${link && link.title}` : `✈ Send to ${link ? link.title : 'group'}`,
-        tgSendBg: sure ? '#D97706' : '#2AABEE',
-        onTgToggle: ev => { ev.stopPropagation(); this.setState({ tgCard: open ? null : x.id, tgSure: null }); },
-        onTgEdit: ev => { const val = ev.target.value; setL(h => { h.tg = val; }); },
-        onTgSend: ev => { ev.stopPropagation(); if (st.tgSending) return; if (!sure) { this.setState({ tgSure: lastL.id, tgCard: x.id }); return; } this.tgSend(x.id, text, lastL.id).then(ok => { if (ok) this.setState({ tgCard: null }); }); },
-        onTgCopy: ev => { ev.stopPropagation(); const ok = () => { setL(h => { h.tgSent = Date.now(); }); this.setState({ tgCard: null }); this.toast('Copied and marked as sent. Paste it into the Telegram group.'); }; if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, () => this.toast('Could not copy. Select the text and copy by hand.')); else ok(); },
-        onTgDone: ev => { ev.stopPropagation(); setL(h => { h.tgSent = Date.now(); }); this.setState({ tgCard: null }); this.toast('Marked as sent.'); },
-        onTgSkip: ev => { ev.stopPropagation(); setL(h => { h.tgSkip = true; }); this.setState({ tgCard: null }); this.toast('No message for this lesson.'); },
-        stop: ev => ev.stopPropagation()
-      });
-    }
-    return { ...unc, ...dayBlk, isTodayClass, hasTgDue: !!tgDue, ...tgc, ...this.calVals(x, c),
+    return { ...unc, ...dayBlk, isTodayClass, ...this.calVals(x, c),
       time: `${x.start} - ${x.end}`, level: lv.name, is30: x.is30, tint: lv.tint, dark: lv.dark, color: lv.c,
       date: this.nextText(x, c), unit: x.draft.extra ? this.uLabel(x.draft.unit) : slot ? this.uLabel(slot.u) : 'Done', desc: x.draft.extra ? 'Extra lesson · skippable unit' : this.slotDesc(x.level, slot),
       secs: nu ? this.secsText(nu, c.slots.filter(y => y.u === nu.u).length) : '',
@@ -1346,7 +1191,6 @@ class App {
           }
           cur.unit = src.unit; cur.name = src.name;
           cur.aims = Object.assign({}, src.aims);
-          if (src.tg) cur.tg = src.tg.replace(/🗓 [A-Za-z]{3} \d{1,2} [A-Za-z]{3}/, '🗓 ' + this.fmtS(this.slotDate(tg, tk))); else delete cur.tg;
           if (src.artifacts && src.artifacts.length) cur.artifacts = JSON.parse(JSON.stringify(src.artifacts)); else delete cur.artifacts;
           cur.exercises = keepCarry.concat(exs.map(e => Object.assign(JSON.parse(JSON.stringify(e)), { id: this.uid(), saved: true, fromCarry: null })));
         });
@@ -1402,7 +1246,6 @@ class App {
     v.aimsOpen = s.aimsOpen; v.toggleAims = () => this.setState({ aimsOpen: !s.aimsOpen });
     const aimDefs = [['main', 'Main aim', 'By the end of the lesson, students will be able to…'], ['sub', 'Sub-aims', 'e.g. Vocabulary: classroom objects'], ['personal', 'Personal aim', 'e.g. Give instructions in short steps'], ['prob1', 'Problem 1 and solution', 'e.g. They say "a apple". I drill both forms.'], ['prob2', 'Problem 2 and solution', 'Optional']];
     v.aimFields = aimDefs.map(([key, label, ph]) => ({ label, ph, value: L.aims[key], bg: L.aims[key] ? '#fff' : '#FFF8D9', onChange: e => this.upd(d => { this.T(d.groups[g.id], s).aims[key] = e.target.value; }) }));
-    this.tgVals(v, g, L, s);
     v.aimsCount = `${aimDefs.filter(([k]) => L.aims[k]).length} of 5 filled ${s.aimsOpen ? '▲' : '▼'}`;
     // editor
     const idx = L.exercises.findIndex(e => e.id === s.sel), e = L.exercises[idx];
@@ -1657,7 +1500,6 @@ class App {
     const cd = s.closeDay && s.closeDay.gid === g.id && this.dayOptions(g, null).includes(s.closeDay.date) ? s.closeDay.date : this.suggestDay(g);
     v.closeDays = this.dayOptions(g, null).map(id => ({ id, label: this.dayLabel(id), sel: id === cd }));
     v.onCloseDay = e => this.setState({ closeDay: { gid: g.id, date: e.target.value } });
-    this.tgVals(v, g, L, s);
     // closing before the class has ended needs a second tap (a lesson was once closed by mistake a day early)
     const closeIso = cd || this.iso(gc.next), [eh, em] = (g.end || '23:59').split(':').map(Number);
     const classEnd = this.D(closeIso); classEnd.setHours(eh, em, 0, 0);
@@ -1850,18 +1692,6 @@ function tJump(v) {
 </div>`;
 }
 
-const tTgDue = (c, small) => IF(c.hasTgDue, () => `<div${click(c.stop)} class="fx-in" style="background:#E3F4FD;border:1.5px solid #2AABEE;border-radius:12px;padding:${small ? '8px 10px' : '10px 12px'};display:flex;flex-direction:column;gap:8px;cursor:default">
-  <span style="font-size:${small ? 13 : 14}px;font-weight:600;color:#0B5568">✈ ${esc(c.tgHead)}</span>
-  ${c.tgOpen ? `${c.tgBasic ? `<span style="font-size:12.5px;color:#5A6482">Basic message built from the plan. Edit it here if needed.</span>` : ''}${c.tgWarn ? `<span style="background:#FFF1C7;border-radius:8px;padding:6px 9px;font-size:12.5px;font-weight:600;color:#6B4E00">${esc(c.tgWarn)}</span>` : ''}
-  <textarea data-autogrow="1"${input(c.onTgEdit)} rows="8" style="border:1.5px solid #9CCFEA;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.45;resize:vertical;max-height:420px;overflow:auto;background:#fff;font-family:'DM Sans',system-ui,sans-serif">${esc(c.tgText)}</textarea>` : ''}
-  <div style="display:flex;gap:6px;flex-wrap:wrap">
-    <button${click(c.onTgToggle)} style="border:1.5px solid #14213D;background:#fff;font-weight:700;font-size:13px;padding:6px 10px;border-radius:8px;cursor:pointer">${c.tgOpen ? 'Hide message' : 'Preview & edit'}</button>
-    ${c.tgCanSend ? `<button${click(c.onTgSend)} style="border:none;background:${esc(c.tgSendBg)};color:#fff;font-weight:700;font-size:13px;padding:7px 10px;border-radius:8px;cursor:pointer">${esc(c.tgSendLabel)}</button>`
-      : `<button${click(c.onTgCopy)} style="border:none;background:#2AABEE;color:#fff;font-weight:700;font-size:13px;padding:7px 10px;border-radius:8px;cursor:pointer">Copy message</button>`}
-    <button${click(c.onTgDone)} style="border:1.5px solid #C9CFDE;background:#fff;color:#3A4566;font-weight:600;font-size:13px;padding:6px 10px;border-radius:8px;cursor:pointer">I sent it myself</button>
-    <button${click(c.onTgSkip)} style="border:none;background:transparent;color:#5A6482;font-size:12.5px;text-decoration:underline;cursor:pointer">No message</button>
-  </div>
-</div>`);
 const tUnclosed = (c, small) => IF(c.hasUnclosed, () => `<div class="fx-in" style="background:#FFF1C7;border:1.5px solid #E9B949;border-radius:12px;padding:${small ? '8px 10px' : '10px 12px'};display:flex;flex-direction:column;gap:8px;cursor:default">
   <span style="font-size:${small ? 13 : 14}px;font-weight:600;color:#6B4E00">${esc(c.unclosedText)}</span>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -1933,7 +1763,6 @@ function tWeek(v) {
             <span style="font-family:'Bricolage Grotesque';font-size:30px;font-weight:700;letter-spacing:-0.01em">${esc(c.unit)}</span>
             <span style="font-size:15px;color:#3A4566">${esc(c.desc)}</span>
           </div>
-          ${tTgDue(c, false)}
           <div style="background:${esc(c.todayBg)};border:2px solid ${esc(c.todayBorder)};border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px">
             <span style="align-self:flex-start;background:${esc(c.todayKbg)};color:${esc(c.todayKfg)};font-family:'DM Mono';font-size:11.5px;font-weight:500;letter-spacing:0.1em;padding:3px 9px;border-radius:999px">${esc(c.todayKicker)}</span>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:14px;color:#3A4566">${esc(c.todayHead)}</span><b style="font-size:${c.isTodayClass ? 19 : 16}px">${esc(c.todayVal)}</b>${IF(c.hasTodayTag, () => `<span style="margin-left:auto;background:${esc(c.todayTagBg)};color:${esc(c.todayTagFg)};font-weight:700;font-size:12px;padding:3px 9px;border-radius:999px">${esc(c.todayTag)}</span>`)}</div>
@@ -1967,7 +1796,6 @@ function tWeek(v) {
         <span style="font-family:'DM Mono';font-size:13px">${esc(c.time)}</span>
         <div style="display:flex;align-items:center;gap:6px"><span style="font-weight:700;font-size:17px">${esc(c.level)}</span>${IF(c.is30, () => `<span style="background:${esc(c.dark)};color:#fff;font-family:'DM Mono';font-size:12px;padding:2px 7px;border-radius:999px">30+</span>`)}</div>
         ${tUnclosed(c, true)}
-        ${tTgDue(c, true)}
         <span style="font-size:14px;${c.isTodayClass ? `background:${esc(c.todayBg)};border-left:4px solid ${esc(c.todayBorder)};padding:4px 8px;border-radius:6px;font-weight:600` : ''}">${c.isTodayClass ? '<b>TODAY</b> · ' : ''}${esc(c.todayHead)} <b>${esc(c.todayVal)}</b></span>
         ${IF(c.hasNl, () => `<span style="font-size:14px">Next lesson: <b>${esc(c.nlLabel)}</b> · ${esc(c.nlSub)}</span>`)}
         <span style="font-size:14px">Next LP to be prepared: <b>${esc(c.prepVal)}</b></span>
@@ -2139,7 +1967,6 @@ function tPlan(v) {
             ${FOR(v.aimFields, af => `<label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;font-weight:700;color:#5A6482">${esc(af.label)}</span><input value="${esc(af.value)}"${input(af.onChange)} placeholder="${esc(af.ph)}" style="height:38px;border:1.5px solid #C9CFDE;border-radius:8px;padding:0 10px;font-size:14px;background:${esc(af.bg)}"></label>`)}
           </div>`)}
       </div>
-      ${tgPanel(v, false)}
       <div style="background:#fff;border:1px solid #E2E6F0;border-radius:12px;margin-top:8px;overflow:hidden">
         <button${click(v.toggleCopy)} style="width:100%;border:none;background:transparent;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:700;font-size:14px"><span>Copy plan to other groups</span><span style="font-family:'DM Mono';color:#5A6482">${v.copyOpen ? '▲' : '▼'}</span></button>
         ${IF(v.copyOpen, () => `<div style="padding:0 14px 14px;display:flex;flex-direction:column;gap:8px">
@@ -2391,20 +2218,6 @@ function tMid(v) {
 </main>`;
 }
 
-const tgSendBtn = v => v.tgCanSend ? `<button${click(v.sendTg)} style="border:none;background:${esc(v.tgSendBg)};color:#fff;font-weight:700;font-size:14px;padding:9px 16px;border-radius:9px;cursor:pointer">✈ ${esc(v.tgSendLabel)}</button>` : '';
-const tgPanel = (v, open) => `<div style="background:#fff;border:1px solid #E2E6F0;border-radius:${open ? 16 : 12}px;padding:${open ? '18px 20px' : '0'};display:flex;flex-direction:column;gap:10px;margin-top:${open ? 0 : 8}px;overflow:hidden">
-  ${open ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-weight:700;font-size:16px">4 · Telegram message for students</span><span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${tgSendBtn(v)}<button${click(v.copyTg)} style="border:none;background:#2AABEE;color:#fff;font-weight:700;font-size:14px;padding:9px 16px;border-radius:9px;cursor:pointer">Copy message</button></span></div>`
-  : `<button${click(v.toggleTg)} style="width:100%;border:none;background:transparent;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:700;font-size:14px"><span>Telegram message for students</span><span style="font-family:'DM Mono';color:#5A6482">${v.tgOpen ? '▲' : '▼'}</span></button>`}
-  ${IF(open || v.tgOpen, () => `<div style="padding:${open ? 0 : '0 14px 14px'};display:flex;flex-direction:column;gap:8px">
-    <span style="font-size:12.5px;color:#5A6482">${esc(v.tgHint)}</span>
-    ${IF(v.hasTgSent, () => `<span style="background:#DDF3EC;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600;color:#0F6B55">✓ ${esc(v.tgSentNote)}</span>`)}
-    ${IF(v.tgNeedSetup, () => `<button${click(v.goTgSetup)} style="align-self:flex-start;border:none;background:transparent;color:#2F5BEA;font-size:13px;font-weight:600;padding:0;cursor:pointer;text-decoration:underline">${esc(v.tgSetupText)}</button>`)}
-    ${IF(v.hasTgWarn, () => `<span style="background:#FFF1C7;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600;color:#6B4E00">${esc(v.tgWarn)}</span>`)}
-    <textarea data-autogrow="1"${input(v.onTg)} rows="8" style="border:1.5px solid #C9CFDE;border-radius:10px;padding:12px 14px;font-size:14.5px;line-height:1.5;resize:none;overflow:hidden;background:#F7FAFD;font-family:'DM Sans',system-ui,sans-serif">${esc(v.tgText)}</textarea>
-    ${open ? '' : `<div style="display:flex;gap:8px;flex-wrap:wrap">${tgSendBtn(v)}<button${click(v.copyTg)} style="border:none;background:#2AABEE;color:#fff;font-weight:700;font-size:13.5px;padding:8px 14px;border-radius:8px;cursor:pointer">Copy message</button></div>`}
-  </div>`)}
-</div>`;
-
 function tAfter(v) {
   return `<main data-screen-label="05 After class" class="m-main" style="padding:22px 32px 40px;display:flex;flex-direction:column;gap:18px">
   <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
@@ -2469,7 +2282,6 @@ function tAfter(v) {
       <span style="margin-top:auto;font-size:13px;color:#B8C0D8;line-height:1.45;padding-top:12px">These show on the ${esc(v.groupShort)} planner and the first screen of the next lesson. Other groups never see them.</span>
     </div>
   </div>
-  ${tgPanel(v, true)}
 </main>`;
 }
 
@@ -2607,39 +2419,6 @@ function tRead(v) {
 </main>`;
 }
 
-function tTg(v) {
-  const box = 'height:44px;border:1.5px solid #C9CFDE;border-radius:10px;padding:0 14px;font-size:16px;color:#14213D;background:#fff';
-  const step = (n, title, body) => `<div style="display:flex;gap:14px;align-items:flex-start">
-      <span style="flex:none;width:30px;height:30px;border-radius:8px;background:#2AABEE;color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px">${n}</span>
-      <div style="display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:1.5;min-width:0;flex:1"><span style="font-weight:700;font-size:16px">${title}</span>${body}</div>
-    </div>`;
-  return `<main data-screen-label="Telegram bot" style="padding:36px 40px 56px;display:flex;flex-direction:column;gap:20px;max-width:900px">
-  <div style="display:flex;flex-direction:column;gap:6px">
-    <span style="font-family:'DM Mono';font-size:13px;letter-spacing:0.12em;color:#5A6482">TELEGRAM BOT</span>
-    <h1 style="margin:0;font-family:'Bricolage Grotesque';font-size:40px;font-weight:700;letter-spacing:-0.02em">Send summaries in one tap</h1>
-    <span style="font-size:15px;color:#5A6482">Your own bot posts the lesson message to each class group. Students see it from the bot, not from you.</span>
-  </div>
-  <div style="background:#fff;border:1px solid #E2E6F0;border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:22px">
-    ${step(1, 'Make the bot', `<span>In Telegram, open <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a>, send <b>/newbot</b>, give it a name (for example <b>Java's English Class</b>) and a username ending in <b>bot</b>. BotFather replies with a token like <span style="font-family:'DM Mono'">123456:ABC…</span>. Copy it.</span>
-      ${v.tgOn ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#DDF3EC;border-radius:10px;padding:10px 14px"><b style="color:#0F6B55">✓ Connected to ${esc(v.tgBot)}</b><button${click(v.tgForget)} style="margin-left:auto;${BTN_DEL};font-size:13px;padding:6px 10px;border-radius:8px">${esc(v.tgForgetLabel)}</button></div>`
-      : `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px"><input type="password" value="${esc(v.tgForm)}"${input(v.onTgForm)} autocomplete="off" placeholder="Paste the bot token" style="${box};flex:1;min-width:min(220px,100%)"><button${click(v.tgConnect)} style="border:none;background:#138A6E;color:#fff;font-weight:700;font-size:16px;padding:0 22px;border-radius:10px;cursor:pointer">${esc(v.tgConnectLabel)}</button></div>
-      <span style="font-size:13px;color:#5A6482">The token is kept in this browser only. It is not in backups or on GitHub. On another device, paste it again.</span>`}`)}
-    ${step(2, 'Add the bot to each class group', `<span>Open the class group → group name → <b>Add members</b> → search your bot's username. Then make it an <b>admin</b> (only "Post messages" is needed). Then write <b>hi</b> in the group, so the bot can see it.</span>`)}
-    ${step(3, 'Link each class to its group', `${v.tgOn ? `<button${click(v.tgFind)} style="align-self:flex-start;border:none;background:#14213D;color:#fff;font-weight:700;font-size:15px;padding:10px 18px;border-radius:10px;cursor:pointer">${esc(v.tgFindLabel)}</button>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
-          ${FOR(v.tgLinks, tl => `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #E2E6F0;border-radius:10px;padding:8px 12px">
-              <span style="flex:1;min-width:200px;font-weight:600">${esc(tl.label)}</span>
-              <select${input(tl.onPick)} style="height:38px;border:1.5px solid ${tl.linked ? '#138A6E' : '#C9CFDE'};border-radius:8px;padding:0 8px;font-size:14px;background:#fff;max-width:260px">${FOR(tl.opts, o => `<option value="${esc(o.id)}"${o.sel ? ' selected' : ''}>${esc(o.label)}</option>`)}</select>
-              ${tl.linked ? `<button${click(tl.onTest)} style="border:1.5px solid #C9CFDE;background:#fff;font-weight:700;font-size:13px;padding:7px 10px;border-radius:8px;cursor:pointer">Send test</button>` : ''}
-            </div>`)}
-        </div>
-        <span style="font-size:13px;color:#5A6482">Group not in the list? Write something in it, wait a few seconds, tap Find again. Links are saved with your lessons, so other devices get them too.</span>`
-      : `<span style="color:#5A6482">Connect the bot in step 1 first.</span>`}`)}
-    ${step(4, 'Send', `<span>On After class or Plan, open the Telegram message, check it, and tap <b>✈ Send to …</b> twice. The app remembers when each lesson was sent.</span>`)}
-  </div>
-</main>`;
-}
-
 function tSync(v) {
   const box = 'height:44px;border:1.5px solid #C9CFDE;border-radius:10px;padding:0 14px;font-size:16px;color:#14213D;background:#fff';
   const step = (n, title, body) => `<div style="display:flex;gap:14px;align-items:flex-start">
@@ -2714,7 +2493,6 @@ ${IF(v.isMid, () => tMid(v))}
 ${IF(v.isAfter, () => tAfter(v))}
 ${IF(v.isCamb, () => tCamb(v))}
 ${IF(v.isCambAll, () => tCambAll(v))}
-${IF(v.isTg, () => tTg(v))}
 ${IF(v.isRead, () => tRead(v))}
 ${IF(v.isSync, () => tSync(v))}
 </div>
