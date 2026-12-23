@@ -1,6 +1,7 @@
 // Final exam practice: the exam's task types, timed mocks, practice by part,
 // and weak points from every answer. One level file (beginner.js, ...) holds the content.
 (function () {
+  var ic = window.ic;
   var L, S, KEY, T = null, timer = null, uidN = 0;
   var app = document.getElementById('app');
 
@@ -64,9 +65,9 @@
     if (!on) { if (n) n.remove(); return; }
     if (n) return;
     n = document.createElement('div'); n.id = 'ttswarn'; n.className = 'note noi18n'; n.style.cssText = 'position:fixed;left:10px;right:10px;bottom:76px;z-index:9';
-    n.innerHTML = tx({ en: '🔇 Your phone did not play the voice. ' + (IOS ? 'Flip the silent switch on the side of the iPhone off, turn the volume up and tap Play again.' : 'Turn the volume up and tap Play again.') + ' If it still does not work, open the link in another browser (Chrome).',
-      uz: "🔇 Telefoningiz ovozni o'ynatmadi. " + (IOS ? "iPhone yon tomonidagi ovozsiz rejim tugmasini o'chiring, ovozni baland qiling va Play'ni yana bosing." : "Ovozni baland qiling va Play'ni yana bosing.") + " Baribir ishlamasa, havolani boshqa brauzerda (Chrome) oching.",
-      ru: '🔇 Телефон не воспроизвёл голос. ' + (IOS ? 'Выключите беззвучный режим переключателем сбоку iPhone, прибавьте громкость и снова нажмите Play.' : 'Прибавьте громкость и снова нажмите Play.') + ' Если не помогло, откройте ссылку в другом браузере (Chrome).' })
+    n.innerHTML = ic('mute') + ' ' + tx({ en: 'Your phone did not play the voice. ' + (IOS ? 'Flip the silent switch on the side of the iPhone off, turn the volume up and tap Play again.' : 'Turn the volume up and tap Play again.') + ' If it still does not work, open the link in another browser (Chrome).',
+      uz: "Telefoningiz ovozni o'ynatmadi. " + (IOS ? "iPhone yon tomonidagi ovozsiz rejim tugmasini o'chiring, ovozni baland qiling va Play'ni yana bosing." : "Ovozni baland qiling va Play'ni yana bosing.") + " Baribir ishlamasa, havolani boshqa brauzerda (Chrome) oching.",
+      ru: 'Телефон не воспроизвёл голос. ' + (IOS ? 'Выключите беззвучный режим переключателем сбоку iPhone, прибавьте громкость и снова нажмите Play.' : 'Прибавьте громкость и снова нажмите Play.') + ' Если не помогло, откройте ссылку в другом браузере (Chrome).' })
       + ' <a class="link" onclick="this.parentNode.remove()">OK</a>';
     document.body.appendChild(n);
   }
@@ -104,7 +105,7 @@
 
   function playBtn(id) {
     var a = T.audio[id], left = a.max - a.plays;
-    var lbl = a.on ? '■ Stop' : (a.max > 50 ? '▶ Play' : (left > 0 ? '▶ Play (' + left + ' left)' : 'No plays left'));
+    var lbl = a.on ? ic('stop') + ' Stop' : (a.max > 50 ? ic('play') + ' Play' : (left > 0 ? ic('play') + ' Play (' + left + ' left)' : 'No plays left'));
     return '<button class="play' + (a.on ? ' on' : '') + '" data-play="' + id + '"' + (!a.on && left <= 0 ? ' disabled' : '') + '>' + lbl + '</button>';
   }
   function refreshPlay(id) { var b = $('[data-play="' + id + '"]'); if (b) b.outerHTML = playBtn(id); }
@@ -251,16 +252,16 @@
     }
     if (b.type === 'real') {
       var R = b.real, mock = T.kind === 'mock';
-      if (R.paper) h += '<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(R.paper) + '" target="_blank" rel="noopener">📄 ' + tx({ en: 'Open the question paper', uz: 'Savollar varag\'ini ochish', ru: 'Открыть задания' }) + (R.paperNote ? ' (' + esc(R.paperNote) + ')' : '') + ' ↗</a>';
-      if (R.tgAudio) h += '<a class="btn" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(R.tgAudio) + '" target="_blank" rel="noopener">▶ ' + tx({ en: 'Play the audio in Telegram', uz: 'Audioni Telegramda tinglash', ru: 'Слушать аудио в Telegram' }) + ' ↗</a>';
+      if (R.paper) h += '<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(R.paper) + '" target="_blank" rel="noopener">' + ic('file') + '' + tx({ en: 'Open the question paper', uz: 'Savollar varag\'ini ochish', ru: 'Открыть задания' }) + (R.paperNote ? ' (' + esc(R.paperNote) + ')' : '') + ' ' + ic('ext') + '</a>';
+      if (R.tgAudio) h += '<a class="btn" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(R.tgAudio) + '" target="_blank" rel="noopener">' + ic('play') + '' + tx({ en: 'Play the audio in Telegram', uz: 'Audioni Telegramda tinglash', ru: 'Слушать аудио в Telegram' }) + ' ' + ic('ext') + '</a>';
       if (R.file) h += '<audio id="realau" controls preload="metadata" src="' + R.file + '" style="width:100%"' + (mock ? ' controlslist="nodownload noplaybackrate"' : '') + '></audio>'
         + (mock ? '<p class="small mute" style="margin:4px 0 10px">Press play once and don\'t stop it, like in the exam.</p>'
           : !(R.marks && R.marks.length) ? '<p class="small mute" style="margin:4px 0 10px">Use the bar to go back and listen again.</p>' : '<div class="row small" style="gap:6px;margin:6px 0 10px"><span>Go to:</span>' + R.marks.map(function (m) { return '<button class="chip" data-seek="' + m[1] + '">' + esc(m[0]) + '</button>'; }).join('') + '</div>');
       var k = 0;
       R.sections.forEach(function (sc) {
         h += '<p style="margin:14px 0 6px"><b>' + esc(sc.instr) + '</b></p>' + (sc.title ? '<p style="margin:0 0 6px"><b>' + esc(sc.title) + '</b></p>' : '')
-          + (sc.tg ? '<a class="btn" style="display:block;text-align:center;text-decoration:none;margin:4px 0 6px" href="' + esc(sc.tg) + '" target="_blank" rel="noopener">▶ ' + tx({ en: 'Play the audio in Telegram', uz: 'Audioni Telegramda tinglash', ru: 'Слушать аудио в Telegram' }) + ' ↗</a>' : '')
-          + (sc.paper ? '<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(sc.paper) + '" target="_blank" rel="noopener">📄 ' + tx({ en: 'Open the questions in Telegram', uz: 'Savollarni Telegramda ochish', ru: 'Открыть задания в Telegram' }) + ' ↗</a>' : '')
+          + (sc.tg ? '<a class="btn" style="display:block;text-align:center;text-decoration:none;margin:4px 0 6px" href="' + esc(sc.tg) + '" target="_blank" rel="noopener">' + ic('play') + '' + tx({ en: 'Play the audio in Telegram', uz: 'Audioni Telegramda tinglash', ru: 'Слушать аудио в Telegram' }) + ' ' + ic('ext') + '</a>' : '')
+          + (sc.paper ? '<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(sc.paper) + '" target="_blank" rel="noopener">' + ic('file') + '' + tx({ en: 'Open the questions in Telegram', uz: 'Savollarni Telegramda ochish', ru: 'Открыть задания в Telegram' }) + ' ' + ic('ext') + '</a>' : '')
           + (sc.audio ? '<audio controls preload="metadata" src="' + sc.audio + '" style="width:100%;margin:4px 0 8px"></audio>' : '')
           + (sc.img ? '<img class="strip" src="' + sc.img + '" alt="">' : '') + (sc.imgs ? sc.imgs.map(function (x) { return '<img class="strip" style="max-width:100%" src="' + x + '" alt="">'; }).join('') : '')
           + (sc.example ? '<p class="small mute" style="margin:0 0 4px">' + esc(sc.example) + '</p>' : '');
@@ -355,16 +356,16 @@
   function home() {
     T = null;
     var last = (S.log || []).filter(function (x) { return x.k === 'Mock exam'; }).slice(-1)[0];
-    var h = (window.langChips ? langChips() : '') + '<h1 class="hero">Final Exam Practice ✨</h1><div class="row" style="justify-content:space-between"><span class="mute">' + esc(L.name) + ' · Units 1–20</span><a class="link small" data-go="level">Change level</a></div>';
+    var h = (window.langChips ? langChips() : '') + '<h1 class="hero">Final Exam Practice</h1><div class="row" style="justify-content:space-between"><span class="mute">' + esc(L.name) + ' · Units 1–20</span><a class="link small" data-go="level">Change level</a></div>';
     h += coachCard();
     var nameCard = '<div class="card"><div class="row"><label for="nm"><b>Your name</b></label><input id="nm" value="' + esc(S.name || '') + '" placeholder="Name Surname" style="flex:1;min-width:160px;border:1px solid var(--line);border-radius:10px;padding:9px 12px"></div></div>';
     if (!S.name) h += nameCard;
-    h += '<details class="allp"><summary>' + tx({ en: '📚 All practice', uz: "📚 Barcha mashqlar", ru: '📚 Все задания' }) + '</summary>' + (S.name ? nameCard : '');
+    h += '<details class="allp"><summary>' + ic('grid') + ' ' + tx({ en: 'All practice', uz: "Barcha mashqlar", ru: 'Все задания' }) + '</summary>' + (S.name ? nameCard : '');
     h += datesCard();
     h += '<div class="card"><h2>The exam</h2><div class="small">'
       + '<b>Day 1, in the app (80 min):</b> Listening ' + L.time.listening + ' min (' + count('listening') + ' questions) · Reading ' + L.time.reading + ' min (' + count('reading') + ' questions) · Writing ' + L.time.writing + ' min (' + (L.writingLabel || L.writingWords) + ' words).<br>'
       + '<b>Day 2:</b> Speaking in pairs, 3–5 minutes each.<br><b>Pass mark:</b> ' + L.pass + '%. Each part is 25%.</div>'
-      + '<div style="margin-top:12px"><button class="btn big" data-go="mockintro">Start a mock exam (80 min)</button><button class="btn big ghost" data-go="info" style="margin-top:8px">' + tx({ en: 'ℹ️ Exam info: format, marks, questions', uz: "ℹ️ Imtihon haqida: format, baholash, savollar", ru: 'ℹ️ Об экзамене: формат, оценки, вопросы' }) + '</button></div>'
+      + '<div style="margin-top:12px"><button class="btn big" data-go="mockintro">Start a mock exam (80 min)</button><button class="btn big ghost" data-go="info" style="margin-top:8px">' + ic('info') + ' ' + tx({ en: 'Exam info: format, marks, questions', uz: "Imtihon haqida: format, baholash, savollar", ru: 'Об экзамене: формат, оценки, вопросы' }) + '</button></div>'
       + (last ? '<p class="small mute" style="margin:8px 0 0">Last mock (' + last.d + '): Listening ' + last.l + ', Reading ' + last.rd + (last.w != null ? ', Writing ' + last.w + '%' : '') + (last.fin != null ? ', Speaking ' + last.s + '% · <b>Final ' + last.fin + '%</b>' : '') + '</p>' : '') + '</div>';
     // Practice, grouped by skill: full tests first, then one exam part at a time.
     function tile(attr, b, sp) { return '<button class="tile" ' + attr + '><b>' + b + '</b><span>' + sp + '</span></button>'; }
@@ -375,30 +376,30 @@
         + (ft.length ? '<p class="small mute noi18n" style="margin:0 0 6px">' + tx({ en: 'Full tests', uz: "To'liq testlar", ru: 'Полные тесты' }) + '</p><div class="grid">' + ft.map(function (k) { return tile('data-prac="' + k + '"', tx({ en: 'Test ', uz: 'Test ', ru: 'Тест ' }) + testNo(k, sec), esc(testShort(k))); }).join('') + '</div>' : '')
         + (pt ? '<p class="small mute noi18n" style="margin:12px 0 6px">' + tx({ en: 'One part at a time', uz: "Bir vaqtda bitta qism", ru: 'По одной части' }) + '</p><div class="grid">' + pt + '</div>' : '') + '</div>';
     }
-    h += skill('🎧', 'listening', 'Listening') + skill('📖', 'reading', 'Reading');
+    h += skill(ic('headphones'), 'listening', 'Listening') + skill(ic('book'), 'reading', 'Reading');
     // Writing and speaking: one button per topic or task, so students see everything there is.
     function short(t, n) { t = String(t).replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; }
     function many(go, list, label) { return list.map(function (x, i) { return tile('data-go="' + go + '" data-i="' + i + '"', label + ' ' + (i + 1), esc(short(x.title || x.t, 70))); }).join(''); }
-    h += '<div class="card sk sk-writing"><h2><span class="ico">✍️</span> Writing</h2><p class="small mute" style="margin:0 0 6px">' + (L.writingLabel || L.writingWords) + ' words</p><div class="grid">' + many('writing', L.writing, 'Topic') + '</div></div>';
+    h += '<div class="card sk sk-writing"><h2><span class="ico">' + ic('pen') + '</span> Writing</h2><p class="small mute" style="margin:0 0 6px">' + (L.writingLabel || L.writingWords) + ' words</p><div class="grid">' + many('writing', L.writing, 'Topic') + '</div></div>';
     var SP = L.speaking;
-    h += '<div class="card sk sk-speaking"><h2><span class="ico">🗣️</span> Speaking</h2>'
+    h += '<div class="card sk sk-speaking"><h2><span class="ico">' + ic('mic') + '</span> Speaking</h2>'
       + '<p class="small mute" style="margin:0 0 6px">Speaking 1 · ' + esc(SP.p1name || 'Questions about you') + '</p><div class="grid">' + tile('data-go="sp1"', 'Speaking 1', SP.p1.length + ' questions') + '</div>'
       + '<p class="small mute" style="margin:12px 0 6px">Speaking 2 · ' + esc(SP.p2name || 'Ask and answer') + '</p><div class="grid">' + many('sp2', SP.p2, 'Task') + '</div>'
       + (SP.p3 ? '<p class="small mute" style="margin:12px 0 6px">Speaking 3 · ' + esc(SP.p3name) + '</p><div class="grid">' + (SP.p3type === 'qs' ? tile('data-go="sp3"', 'Speaking 3', SP.p3.length + ' questions') : many('sp3', SP.p3, 'Task')) + '</div>' : '')
       + '</div>';
-    h += '<div class="card sk sk-grammar"><h2><span class="ico">🧩</span> Grammar and vocabulary</h2><div class="grid">' + tile('data-prac="g"', 'Grammar check', 'Units 1–20')
+    h += '<div class="card sk sk-grammar"><h2><span class="ico">' + ic('type') + '</span> Grammar and vocabulary</h2><div class="grid">' + tile('data-prac="g"', 'Grammar check', 'Units 1–20')
       + (L.vocab ? tile('data-prac="v"', 'Vocabulary', 'Words from Units 1–20') : '') + '</div></div>';
-    if (L.units) h += '<div class="card sk sk-units"><h2><span class="ico">🏆</span> Unit tests</h2><p class="small mute" style="margin-top:0">Grammar and words from every unit of your book. Green = passed, red = practise again.</p><div class="ugrid">'
+    if (L.units) h += '<div class="card sk sk-units"><h2><span class="ico">' + ic('trophy') + '</span> Unit tests</h2><p class="small mute" style="margin-top:0">Grammar and words from every unit of your book. Green = passed, red = practise again.</p><div class="ugrid">'
       + L.units.map(function (u) { var r = (S.units || {})[u.u]; return '<button class="ub' + (!r ? '' : r.p >= L.pass ? ' ok' : ' bad') + '" data-unit="' + u.u + '" title="' + esc(u.t) + '"><b>' + u.u + '</b><span>' + (r ? r.p + '%' : '–') + '</span></button>'; }).join('') + '</div></div>';
     h += '<div class="card"><button class="btn big" data-go="ready">Am I ready for the exam?</button><button class="btn big ghost" data-go="weak" style="margin-top:8px">My weak points</button></div>';
     h += '</details>';
-    h += '<div class="card"><button class="btn ghost" data-go="hardrefresh" style="width:100%">' + tx({ en: '🔄 Update the app', uz: "🔄 Ilovani yangilash", ru: '🔄 Обновить приложение' }) + '</button>'
+    h += '<div class="card"><button class="btn ghost" data-go="hardrefresh" style="width:100%">' + ic('refresh') + ' ' + tx({ en: 'Update the app', uz: "Ilovani yangilash", ru: 'Обновить приложение' }) + '</button>'
       + '<p class="small mute" style="margin:6px 0 0">' + tx({ en: 'Tap this when your teacher says the app was updated. Your results stay saved.', uz: "O'qituvchingiz ilova yangilanganini aytsa, shu tugmani bosing. Natijalaringiz saqlanib qoladi.", ru: 'Нажмите, когда учитель скажет, что приложение обновилось. Ваши результаты сохранятся.' }) + '</p></div>';
     if (!hasTTS) h += '<div class="note">This browser can\'t read the listening aloud. Open the link in Chrome or Safari.</div>';
     screen(h);
     if (window.checkUpdate) window.checkUpdate(function (isNew) {
       if (!isNew || !document.body.classList.contains('home')) return;
-      app.insertAdjacentHTML('afterbegin', '<button class="btn big" data-go="hardrefresh" style="width:100%;margin-bottom:10px">' + tx({ en: '🆕 New update available. Tap to update.', uz: "🆕 Yangilanish bor. Yangilash uchun bosing.", ru: '🆕 Есть обновление. Нажмите, чтобы обновить.' }) + '</button>');
+      app.insertAdjacentHTML('afterbegin', '<button class="btn big" data-go="hardrefresh" style="width:100%;margin-bottom:10px">' + ic('bell') + ' ' + tx({ en: 'New update available. Tap to update.', uz: "Yangilanish bor. Yangilash uchun bosing.", ru: 'Есть обновление. Нажмите, чтобы обновить.' }) + '</button>');
     });
     $('#nm').addEventListener('input', function (e) { S.name = e.target.value.trim(); save(); });
     var pin = $('#packin'); if (pin) pin.addEventListener('change', function () { packImport(pin.files); });
@@ -437,7 +438,7 @@
     var times = SC.filter(function (x) { return !g.days || x.days === g.days; }).map(function (x) { return x.time; })
       .filter(function (t, i, a) { return a.indexOf(t) === i; }).sort();
     function opt(v, lab, cur) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + lab + '</option>'; }
-    var h = '<div class="card noi18n" id="dates"><h2>📅 ' + tx({ en: 'My exam dates', uz: 'Imtihon sanalarim', ru: 'Мои даты экзамена' }) + '</h2>'
+    var h = '<div class="card noi18n" id="dates"><h2>' + ic('calendar') + ' ' + tx({ en: 'My exam dates', uz: 'Imtihon sanalarim', ru: 'Мои даты экзамена' }) + '</h2>'
       + '<div class="row small">'
       + '<select data-grp="days" class="gsel">' + opt('', tx({ en: 'My lesson days…', uz: 'Dars kunlarim…', ru: 'Дни занятий…' }), g.days || '')
       + opt('odd', tx({ en: 'Odd days: Mon, Wed, Fri', uz: 'Toq kunlar: Du, Chor, Ju', ru: 'Нечётные: Пн, Ср, Пт' }), g.days)
@@ -449,8 +450,8 @@
     if (m) {
       var n1 = daysLeft(m.final), n2 = daysLeft(m.speaking);
       h += '<div class="small" style="margin-top:10px">' + tx({ en: 'Group', uz: 'Guruh', ru: 'Группа' }) + ' <b>#' + m.group + '</b> · ' + LVN[m.level] + '</div>'
-        + '<div class="rchk"><span>📝</span><div><b>' + tx({ en: 'Day 1: Listening, Reading, Writing', uz: "1-kun: Tinglash, O'qish, Yozish", ru: 'День 1: Аудирование, Чтение, Письмо' }) + '</b><br>' + dayFmt(m.final) + ' · <b>' + leftTxt(n1) + '</b></div></div>'
-        + '<div class="rchk"><span>🗣️</span><div><b>' + tx({ en: 'Day 2: Speaking', uz: '2-kun: Gapirish', ru: 'День 2: Говорение' }) + '</b><br>' + dayFmt(m.speaking) + ' · <b>' + leftTxt(n2) + '</b></div></div>';
+        + '<div class="rchk"><span class="ic">' + ic('file') + '</span><div><b>' + tx({ en: 'Day 1: Listening, Reading, Writing', uz: "1-kun: Tinglash, O'qish, Yozish", ru: 'День 1: Аудирование, Чтение, Письмо' }) + '</b><br>' + dayFmt(m.final) + ' · <b>' + leftTxt(n1) + '</b></div></div>'
+        + '<div class="rchk"><span class="ic">' + ic('mic') + '</span><div><b>' + tx({ en: 'Day 2: Speaking', uz: '2-kun: Gapirish', ru: 'День 2: Говорение' }) + '</b><br>' + dayFmt(m.speaking) + ' · <b>' + leftTxt(n2) + '</b></div></div>';
       if (m.level !== L.id) h += '<div class="note">' + tx({ en: 'This group is ' + LVN[m.level] + ', but the app is set to ' + L.name + '. Check your days and time, or change the level.', uz: 'Bu guruh ' + LVN[m.level] + ', lekin ilovada ' + L.name + ' tanlangan. Kun va vaqtni tekshiring yoki darajani almashtiring.', ru: 'Эта группа — ' + LVN[m.level] + ', а в приложении выбран ' + L.name + '. Проверьте дни и время или смените уровень.' }) + '</div>';
       else if (n1 >= 0) h += '<p class="small mute" style="margin:8px 0 0">' + tx({ en: 'Dates from the school schedule. If your teacher says a different date, trust your teacher.', uz: "Sanalar maktab jadvalidan olingan. O'qituvchingiz boshqa sana aytsa, o'qituvchingizga ishoning.", ru: 'Даты из расписания школы. Если учитель называет другую дату, верьте учителю.' }) + '</p>';
     }
@@ -532,14 +533,14 @@
   function tmOn() { try { return localStorage.getItem('examprep-timer') === '1'; } catch (e) { return false; } }
   function tmSet(v) { try { localStorage.setItem('examprep-timer', v ? '1' : '0'); } catch (e) {} }
   function paceMin(sec, n) { var all = sec === 'writing' ? 1 : count(sec) || n; return Math.max(1, Math.round(n * L.time[sec] / all)); }
-  function tmBtn(min) { T.tmMin = min; return '<button class="btn ghost" data-go="tmr" style="padding:6px 10px" title="Timer"><span id="tm">⏱ ' + min + ' min</span></button>'; }
+  function tmBtn(min) { T.tmMin = min; return '<button class="btn ghost" data-go="tmr" style="padding:6px 10px" title="Timer">' + ic('timer') + '<span id="tm">' + min + ' min</span></button>'; }
   function tmStart() {
     stopTimer(); T.tmUp = false;
-    startTimer(T.tmMin, function () { T.tmUp = true; var el = document.getElementById('tm'); if (el) el.textContent = '⏰ 0:00'; alert(tx({ en: 'Time is up! Finish now, or keep going if you need to.', uz: "Vaqt tugadi! Hozir tugating yoki kerak bo'lsa davom eting.", ru: 'Время вышло! Закончите сейчас или продолжайте, если нужно.' })); });
+    startTimer(T.tmMin, function () { T.tmUp = true; var el = document.getElementById('tm'); if (el) el.textContent = '0:00'; alert(tx({ en: 'Time is up! Finish now, or keep going if you need to.', uz: "Vaqt tugadi! Hozir tugating yoki kerak bo'lsa davom eting.", ru: 'Время вышло! Закончите сейчас или продолжайте, если нужно.' })); });
     var el = document.getElementById('tm'); if (el) el.parentNode.classList.add('tmon');
   }
   function tmToggle() {
-    if (timer) { stopTimer(); tmSet(false); var el = document.getElementById('tm'); if (el) { el.textContent = '⏱ ' + T.tmMin + ' min'; el.parentNode.classList.remove('tmon'); } return; }
+    if (timer) { stopTimer(); tmSet(false); var el = document.getElementById('tm'); if (el) { el.textContent = T.tmMin + ' min'; el.parentNode.classList.remove('tmon'); } return; }
     tmSet(true); tmStart();
   }
   function homeBtn() { return '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>'; }
@@ -591,7 +592,7 @@
     var p = pct(r.r, r.t);
     coachDone(T.ckey, p, r.t - r.r);
     var foot = $('.foot .in');
-    foot.innerHTML = '<div style="flex:1;font-weight:700;align-self:center">' + r.r + ' / ' + r.t + ' · <span style="color:' + (p >= L.pass ? 'var(--ok)' : 'var(--bad)') + '">' + p + '%</span></div><button class="btn ghost" data-go="again" title="Again" style="padding:10px 14px">↻</button>' + nextBtn();
+    foot.innerHTML = '<div style="flex:1;font-weight:700;align-self:center">' + r.r + ' / ' + r.t + ' · <span style="color:' + (p >= L.pass ? 'var(--ok)' : 'var(--bad)') + '">' + p + '%</span></div><button class="btn ghost" data-go="again" title="Again" style="padding:10px 14px">' + ic('again') + '</button>' + nextBtn();
   }
 
   function bar(p, pass) {
@@ -687,13 +688,13 @@
     var h = topBar(mode === 'mock' ? 'Mock · Mark your writing' : 'Writing check', right);
     h += '<div class="card"><h3>' + esc(w.t) + '</h3><div class="script" style="white-space:pre-wrap">' + (esc(t) || '<i>No text</i>') + '</div>'
       + '<p class="small mute" style="margin:6px 0 0">' + n + ' words (task: ' + (L.writingLabel || L.writingWords) + ') · linking words found: ' + (sug.lk && sug.lk.length ? esc(sug.lk.join(', ')) : 'none') + '</p></div>';
-    if (n) h += aiCard('w', '🤖 Get it marked by AI', ['Tap Gemini below. It copies a prompt with the task, the exam marks and your text.', 'Paste it and send.', 'Copy the AI\'s whole answer. Paste it below.'], writingPrompt(sec), true, true);
+    if (n) h += aiCard('w', ic('ai') + ' Get it marked by AI', ['Tap Gemini below. It copies a prompt with the task, the exam marks and your text.', 'Paste it and send.', 'Copy the AI\'s whole answer. Paste it below.'], writingPrompt(sec), true, true);
     h += '<div class="card"><h3>Example answer</h3><div class="script" style="white-space:pre-wrap">' + esc(w.m) + '</div><p class="small mute" style="margin-bottom:0">' + words(w.m) + ' words. Compare it with yours: every point, details, linking words.</p></div>';
     h += '<div class="card"><h3>Mark it like the teacher</h3><p class="small mute" style="margin-top:0">The exam gives 0–5 for each of these 5 things. The app suggests some marks. Use the AI\'s marks, or count your grammar mistakes yourself.</p>'
       + '<div id="wcrit">' + critHtml(WCRIT, sec.marks, sug, 'w') + '</div><p id="wtot" style="margin:10px 0 0">' + totHtml(WCRIT, sec.marks) + '</p>'
       + '</div>';
     if (mode === 'mock') h += '<div class="foot"><div class="in"><button class="btn" data-go="wmarked">See my results</button></div></div>';
-    else if (!mode) h += '<div class="foot"><div class="in"><button class="btn ghost" data-go="wagain" title="Again" style="padding:10px 14px">↻</button><button class="btn" data-go="wsave">' + tx({ en: 'Save · Next ▶', uz: 'Saqlash · Keyingi ▶', ru: 'Сохранить · Дальше ▶' }) + '</button></div></div>';
+    else if (!mode) h += '<div class="foot"><div class="in"><button class="btn ghost" data-go="wagain" title="Again" style="padding:10px 14px">' + ic('again') + '</button><button class="btn" data-go="wsave">' + tx({ en: 'Save · Next', uz: 'Saqlash · Keyingi', ru: 'Сохранить · Дальше' }) + ' ' + ic('next') + '</button></div></div>';
     screen(h);
   }
   function writingPractice(pick) { newTest('practice'); T.ckey = 'write'; T.sections = [{ sec: 'writing', title: 'Writing', w: pick != null ? L.writing[pick] : one(L.writing) }]; T.si = 0; writingScreen(T.sections[0]); }
@@ -809,11 +810,11 @@
   function saveWriting() {
     var ws = T.wsec, wt = markTotal(WCRIT, ws.marks);
     if (!wt.all) return alert('Choose a mark for every line first.');
-    if (ws.saved) return doneScreen('✍️ ' + wt.p + '%');
+    if (ws.saved) return doneScreen(ic('pen') + ' ' + wt.p + '%');
     ws.saved = true; saveCrit(WCRIT, ws.marks, 'Writing: ');
     S.log = (S.log || []).concat([{ k: 'Writing (your mark)', r: wt.s, t: wt.max, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save();
     coachDone(T.ckey || 'write', wt.p);
-    doneScreen('✍️ ' + wt.p + '%');
+    doneScreen(ic('pen') + ' ' + wt.p + '%');
   }
   function saveSpeaking(mock) {
     var st = markTotal(SCRIT, SPM.marks);
@@ -822,7 +823,7 @@
     S.log = (S.log || []).concat([{ k: 'Speaking (your mark)', r: st.s, t: st.max, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save();
     if (mock) { C(); skPush('speaking', st.p); save(); T = MT; MT = null; SQ = null; T.speak = st.p; T.speakMarks = SPM.marks; return mockResults(); }
     coachDone((T && T.ckey) || 'sp:1', st.p);
-    doneScreen('🗣️ ' + st.p + '%');
+    doneScreen(ic('mic') + ' ' + st.p + '%');
   }
   function spMark() {
     var mock = !!SQ;
@@ -833,7 +834,7 @@
     h += '<div class="card small noi18n">' + tx({ en: '<b>How to get a 5:</b> answer in full sentences, give a reason (<i>because…</i>) and an example, use words from the units, and keep talking. In pair tasks, ask your partner: <i>What do you think?</i>',
       uz: "<b>5 olish uchun:</b> to'liq gaplar bilan javob bering, sabab (<i>because…</i>) va misol keltiring, Unitlardagi so'zlardan foydalaning va gapirishda davom eting. Juftlik topshirig'ida sherigingizdan so'rang: <i>What do you think?</i>",
       ru: '<b>Как получить 5:</b> отвечайте полными предложениями, называйте причину (<i>because…</i>) и пример, используйте слова из юнитов и продолжайте говорить. В парных заданиях спрашивайте партнёра: <i>What do you think?</i>' }) + '</div>';
-    h += '<div class="foot"><div class="in">' + (mock ? '<button class="btn" data-go="smarked">See my final result</button>' : '<button class="btn" data-go="ssave">' + tx({ en: 'Save · Next ▶', uz: 'Saqlash · Keyingi ▶', ru: 'Сохранить · Дальше ▶' }) + '</button>') + '</div></div>';
+    h += '<div class="foot"><div class="in">' + (mock ? '<button class="btn" data-go="smarked">See my final result</button>' : '<button class="btn" data-go="ssave">' + tx({ en: 'Save · Next', uz: 'Saqlash · Keyingi', ru: 'Сохранить · Дальше' }) + ' ' + ic('next') + '</button>') + '</div></div>';
     screen(h);
   }
   function spNext() { SQi++; if (SQi < SQ.length) return runSQ(); spMark(); }
@@ -974,13 +975,13 @@
     };
   }
   var SP_STEPS = ['Tap Gemini below. It copies the examiner prompt.', 'Paste it, send it, then turn on <b>voice mode</b>.', 'Do the test out loud.', 'At the end it gives you marks and a line that starts with APP. Paste it in <b>Mark my speaking</b>.'];
-  function spAiQs(n, qs) { return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, 'Ask me these questions, in this order:\n' + qs.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n')), true); }
+  function spAiQs(n, qs) { return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, 'Ask me these questions, in this order:\n' + qs.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n')), true); }
   function spAiTalk(n, task) {
     var b = 'Read me the task: "' + task.say + '"\nMy pictures show: ' + task.scene.map(function (x) { return x[1]; }).join(', ') + '. (I can see them on my screen.)\n'
       + (/together/i.test(task.say) ? 'This is a pair task, so you are also my partner. Talk with me for about ' + fmtSec(task.time) + ': give your own short ideas, ask what I think, and let me speak more than you. Do not decide everything for me.'
         : 'Then let me talk for about ' + fmtSec(task.time) + '. Do not interrupt me.')
       + (task.follow ? '\nAfter that, ask me these questions one by one:\n' + task.follow.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n') : '');
-    return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, b), true);
+    return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, b), true);
   }
   function spAiInfo(set) {
     var a = set.a, b = set.b, ka = Object.keys(a.info), kb = Object.keys(b.info);
@@ -988,7 +989,7 @@
       + 'Step 1: I ask you questions. You know about ' + a.who + ': ' + ka.map(function (k) { return k + ' = ' + a.info[k]; }).join('; ') + '. I will ask about: ' + ka.join(', ') + '. Answer with short answers. If my question has a mistake, still answer, but remember the mistake for the end.\n'
       + 'Step 2: you ask me about ' + b.who + '. I have the information on my screen. Ask these questions one by one:\n' + kb.map(function (k, i) { return (i + 1) + '. ' + set.askB[k]; }).join('\n') + '\n'
       + 'Start with step 1: tell me to ask my first question.';
-    return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(2, body, 'tell me to ask my first question.'), true);
+    return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(2, body, 'tell me to ask my first question.'), true);
   }
 
   // ---------- unit tests ----------
@@ -1029,7 +1030,7 @@
     var h = topBar('Am I ready?', '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>') + coachCard();
     h += '<div class="card" style="text-align:center"><div class="score" style="color:' + v[0] + '">' + v[1] + '</div><p style="margin:4px 0 0">' + v[2] + '</p><p class="small mute" style="margin:6px 0 0">' + nOk + ' of ' + checks.length + ' checks passed</p></div>';
     h += '<div class="card">' + checks.map(function (c) {
-      return '<div class="rchk"><span class="ic">' + (c.ok ? '✅' : '❌') + '</span><div><b>' + c.t + '</b> <span class="small mute">· ' + c.d + '</span>' + (c.ok ? '' : '<div class="small">' + c.need + '</div>') + '</div></div>';
+      return '<div class="rchk"><span class="ic">' + (c.ok ? ic('ok', 'g') : ic('no', 'r')) + '</span><div><b>' + c.t + '</b> <span class="small mute">· ' + c.d + '</span>' + (c.ok ? '' : '<div class="small">' + c.need + '</div>') + '</div></div>';
     }).join('') + '</div>';
     if (last3.length) h += '<div class="card"><h3>Your 4 parts (last ' + last3.length + ' mock' + (last3.length > 1 ? 's' : '') + ')</h3>' + Object.keys(comp).map(function (k) {
       return '<div class="row" style="justify-content:space-between;margin-top:8px"><b>' + k + '</b><span>' + (comp[k] == null ? '<span class="mute">not done</span>' : comp[k] + '%') + '</span></div>' + bar(comp[k] || 0, L.pass);
@@ -1163,15 +1164,15 @@
   }
   function stepInfo(key) {
     var k = key.split(':'), I = { key: key };
-    if (key === 'mock') return { key: key, ic: '🏁', t: tx({ en: 'Mock exam', uz: 'Mock imtihon', ru: 'Пробный экзамен' }), min: L.time.listening + L.time.reading + L.time.writing };
-    if (key === 'fix') return { key: key, ic: '🔁', t: tx({ en: 'Fix your mistakes', uz: "Xatolaringizni tuzating", ru: 'Исправьте ошибки' }), min: Math.max(3, Math.ceil(Math.min(8, (S.mist || []).length) * 0.6)) };
-    if (key === 'write') return { key: key, ic: '✍️', t: tx({ en: 'Writing', uz: 'Yozish', ru: 'Письмо' }), min: L.time.writing };
-    if (k[0] === 'sp') return { key: key, ic: '🗣️', t: tx({ en: 'Speaking', uz: 'Gapirish', ru: 'Говорение' }) + ' ' + k[1], min: 6 };
-    if (k[0] === 'unit') { var u = unitById(+k[1]); return { key: key, ic: '🏆', t: 'Unit ' + k[1] + (u ? ' · ' + u.t : ''), min: 5 }; }
-    if (k[0] === 'drill') { var tg = key.slice(6); return { key: key, ic: '🎯', t: tagName(tg), min: 5 }; }
+    if (key === 'mock') return { key: key, ic: 'flag', t: tx({ en: 'Mock exam', uz: 'Mock imtihon', ru: 'Пробный экзамен' }), min: L.time.listening + L.time.reading + L.time.writing };
+    if (key === 'fix') return { key: key, ic: 'again', t: tx({ en: 'Fix your mistakes', uz: "Xatolaringizni tuzating", ru: 'Исправьте ошибки' }), min: Math.max(3, Math.ceil(Math.min(8, (S.mist || []).length) * 0.6)) };
+    if (key === 'write') return { key: key, ic: 'pen', t: tx({ en: 'Writing', uz: 'Yozish', ru: 'Письмо' }), min: L.time.writing };
+    if (k[0] === 'sp') return { key: key, ic: 'mic', t: tx({ en: 'Speaking', uz: 'Gapirish', ru: 'Говорение' }) + ' ' + k[1], min: 6 };
+    if (k[0] === 'unit') { var u = unitById(+k[1]); return { key: key, ic: 'trophy', t: 'Unit ' + k[1] + (u ? ' · ' + u.t : ''), min: 5 }; }
+    if (k[0] === 'drill') { var tg = key.slice(6); return { key: key, ic: 'target', t: tagName(tg), min: 5 }; }
     if (k[0] === 'part') {
       var pk = key.slice(5), P = part(pk), sec = P.sec, full = /^(tg|pack):/.test(pk);
-      return { key: key, ic: pk === 'g' || pk === 'v' ? '🧩' : sec === 'listening' ? '🎧' : '📖', t: P.name, min: full ? L.time[sec] : Math.max(3, paceMin(sec, nItems(pk))) };
+      return { key: key, ic: pk === 'g' || pk === 'v' ? 'type' : sec === 'listening' ? 'headphones' : 'book', t: P.name, min: full ? L.time[sec] : Math.max(3, paceMin(sec, nItems(pk))) };
     }
     return I;
   }
@@ -1237,26 +1238,26 @@
     var lv = R.nOk === R.checks.length ? ['ok', tx({ en: 'Ready ✓', uz: 'Tayyor ✓', ru: 'Готов ✓' })] : R.nOk >= 3 ? ['mid', tx({ en: 'Almost', uz: 'Deyarli', ru: 'Почти' })] : ['bad', tx({ en: 'Not ready yet', uz: 'Hali tayyor emas', ru: 'Пока не готов' })];
     var ed = examDays();
     return '<div class="card coach noi18n">'
-      + '<div class="row" style="justify-content:space-between"><b>🧭 ' + tx({ en: 'Your coach', uz: 'Murabbiyingiz', ru: 'Ваш тренер' }) + '</b>'
+      + '<div class="row" style="justify-content:space-between"><b>' + ic('compass') + ' ' + tx({ en: 'Your coach', uz: 'Murabbiyingiz', ru: 'Ваш тренер' }) + '</b>'
       + '<a class="pill ' + lv[0] + '" data-go="ready">' + lv[1] + ' · ' + R.nOk + '/' + R.checks.length + '</a></div>'
       + bar(Math.round(R.nOk * 100 / R.checks.length))
-      + '<div class="cnext"><span class="cic">' + st.ic + '</span><div><div class="ct">' + esc(st.t) + '</div><div class="small mute">' + esc(st.why || '') + ' · ' + st.min + ' ' + tx({ en: 'min', uz: 'daq', ru: 'мин' }) + '</div></div></div>'
-      + '<button class="btn big" data-step="' + esc(st.key) + '">▶ ' + tx({ en: 'Start', uz: 'Boshlash', ru: 'Начать' }) + '</button>'
-      + '<div class="hw"><b>🏠 ' + tx({ en: 'Homework today', uz: 'Bugungi uy vazifasi', ru: 'Домашка на сегодня' }) + '</b><span class="dots">'
+      + '<div class="cnext"><span class="cic">' + ic(st.ic) + '</span><div><div class="ct">' + esc(st.t) + '</div><div class="small mute">' + esc(st.why || '') + ' · ' + st.min + ' ' + tx({ en: 'min', uz: 'daq', ru: 'мин' }) + '</div></div></div>'
+      + '<button class="btn big" data-step="' + esc(st.key) + '">' + ic('play') + ' ' + tx({ en: 'Start', uz: 'Boshlash', ru: 'Начать' }) + '</button>'
+      + '<div class="hw"><b>' + ic('home') + ' ' + tx({ en: 'Homework today', uz: 'Bugungi uy vazifasi', ru: 'Домашка на сегодня' }) + '</b><span class="dots">'
       + Array.apply(null, Array(DAILY)).map(function (_, i) { return '<i class="' + (i < n ? 'on' : '') + '"></i>'; }).join('') + '</span>'
       + (n >= DAILY ? '<b style="color:var(--ok)">' + tx({ en: 'Done ✓', uz: 'Bajarildi ✓', ru: 'Готово ✓' }) + '</b>' : '<span>' + n + '/' + DAILY + '</span>') + '</div>'
       + '<div class="row small" style="justify-content:space-between;margin-top:8px"><span>'
       + (ed != null && ed >= 0 ? tx({ en: 'Exam', uz: 'Imtihon', ru: 'Экзамен' }) + ': ' + leftTxt(ed) : '') + '</span>'
       + '<a class="link" data-go="skip" data-k="' + esc(st.key) + '">' + tx({ en: 'Something else', uz: 'Boshqasi', ru: 'Другое' }) + '</a></div></div>';
   }
-  function nextBtn() { return '<button class="btn" data-go="next">' + tx({ en: 'Next ▶', uz: 'Keyingi ▶', ru: 'Дальше ▶' }) + '</button>'; }
+  function nextBtn() { return '<button class="btn" data-go="next">' + tx({ en: 'Next', uz: 'Keyingi', ru: 'Дальше' }) + ' ' + ic('next') + '</button>'; }
   function doneScreen(big) {
     var c = C(), r = c.res, n = c.n || 0, p = r ? r.p : null;
     var msg = p == null ? '' : p >= L.pass ? tx({ en: 'Good job!', uz: 'Barakalla!', ru: 'Отлично!' }) : tx({ en: 'Keep going. You will get it.', uz: "Davom eting. Uddalaysiz.", ru: 'Продолжайте. Получится.' });
     if (n === DAILY) msg += ' ' + tx({ en: 'Homework done ✓ Extra practice helps more.', uz: "Uy vazifasi bajarildi ✓ Qo'shimcha mashq yana yordam beradi.", ru: 'Домашка готова ✓ Дополнительная практика ещё лучше.' });
     else if (n < DAILY) msg += ' ' + tx({ en: 'Homework: ' + (DAILY - n) + ' more today.', uz: 'Uy vazifasi: bugun yana ' + (DAILY - n) + ' ta.', ru: 'Домашка: ещё ' + (DAILY - n) + ' сегодня.' });
-    screen(topBar('🧭 ' + tx({ en: 'Coach', uz: 'Murabbiy', ru: 'Тренер' }), homeBtn())
-      + (big || p != null ? '<div class="card noi18n" style="text-align:center"><div class="score">' + (big || (p >= L.pass ? '✅ ' : '💪 ') + p + '%') + '</div><p style="margin:4px 0 0">' + msg + '</p></div>' : '')
+    screen(topBar(tx({ en: 'Coach', uz: 'Murabbiy', ru: 'Тренер' }), homeBtn())
+      + (big || p != null ? '<div class="card noi18n" style="text-align:center"><div class="score">' + (big || (p >= L.pass ? ic('ok') + ' ' : ic('up') + ' ') + p + '%') + '</div><p style="margin:4px 0 0">' + msg + '</p></div>' : '')
       + coachCard());
   }
   function fixMistakes() {
