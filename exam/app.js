@@ -687,7 +687,7 @@
     var h = topBar(mode === 'mock' ? 'Mock · Mark your writing' : 'Writing check', right);
     h += '<div class="card"><h3>' + esc(w.t) + '</h3><div class="script" style="white-space:pre-wrap">' + (esc(t) || '<i>No text</i>') + '</div>'
       + '<p class="small mute" style="margin:6px 0 0">' + n + ' words (task: ' + (L.writingLabel || L.writingWords) + ') · linking words found: ' + (sug.lk && sug.lk.length ? esc(sug.lk.join(', ')) : 'none') + '</p></div>';
-    if (n) h += aiCard('w', '🤖 Get it marked by AI', ['Choose your AI below. It copies a prompt with the task, the exam marks and your text.', 'Paste it and send.', 'Copy the AI\'s whole answer. Paste it below.'], writingPrompt(sec), true, true);
+    if (n) h += aiCard('w', '🤖 Get it marked by AI', ['Tap Gemini below. It copies a prompt with the task, the exam marks and your text.', 'Paste it and send.', 'Copy the AI\'s whole answer. Paste it below.'], writingPrompt(sec), true, true);
     h += '<div class="card"><h3>Example answer</h3><div class="script" style="white-space:pre-wrap">' + esc(w.m) + '</div><p class="small mute" style="margin-bottom:0">' + words(w.m) + ' words. Compare it with yours: every point, details, linking words.</p></div>';
     h += '<div class="card"><h3>Mark it like the teacher</h3><p class="small mute" style="margin-top:0">The exam gives 0–5 for each of these 5 things. The app suggests some marks. Use the AI\'s marks, or count your grammar mistakes yourself.</p>'
       + '<div id="wcrit">' + critHtml(WCRIT, sec.marks, sug, 'w') + '</div><p id="wtot" style="margin:10px 0 0">' + totHtml(WCRIT, sec.marks) + '</p>'
@@ -844,16 +844,12 @@
     return '<div class="foot"><div class="in">' + newBtn + '<button class="btn" data-go="spmark">Mark my speaking</button></div></div>';
   }
 
-  // ---------- prompts for any AI chat (ChatGPT, Gemini, Claude...) ----------
+  // ---------- prompts for Gemini (the school's AI for marking) ----------
   var CEFR = { beginner: 'A1', elementary: 'A2', 'pre-intermediate': 'B1', intermediate: 'B1+' };
   function lvlName() { return L.name + ' (' + (CEFR[L.id] || '') + ')'; }
   var AIP = {};
   var AIS = [
-    { k: 'chatgpt', n: 'ChatGPT', u: 'https://chatgpt.com/', d: 'chatgpt.com', c: '#10A37F', voice: true },
-    { k: 'gemini', n: 'Gemini', u: 'https://gemini.google.com/app', d: 'gemini.google.com', c: '#4285F4', voice: true },
-    { k: 'claude', n: 'Claude', u: 'https://claude.ai/new', d: 'claude.ai', c: '#D97757', voice: true },
-    { k: 'copilot', n: 'Copilot', u: 'https://copilot.microsoft.com/', d: 'copilot.microsoft.com', c: '#0078D4', voice: true },
-    { k: 'deepseek', n: 'DeepSeek', u: 'https://chat.deepseek.com/', d: 'chat.deepseek.com', c: '#4D6BFE', voice: false }
+    { k: 'gemini', n: 'Gemini', u: 'https://gemini.google.com/app', d: 'gemini.google.com', c: '#4285F4', voice: true }
   ];
   function myAi() { return localStorage.getItem('examprep-ai'); }
   var FBL = { en: 'English', uz: "O'zbekcha", ru: 'Русский' }, AIG = {};
@@ -865,10 +861,10 @@
       + '<ol class="small" style="padding-left:22px;margin:8px 0">' + steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>'
       + '<div class="row small" style="gap:6px;margin:0 0 8px"><span>Feedback in:</span>' + Object.keys(FBL).map(function (l) { return '<button class="chip' + (l === fl ? ' sel' : '') + '" data-fbl="' + id + ':' + l + '">' + FBL[l] + '</button>'; }).join('') + '</div>'
       + '<div class="ais">' + list.map(function (a) {
-        return '<button class="aib' + (a.k === me ? ' sel' : '') + '" data-aiopen="' + id + ':' + a.k + '"><span class="aiic" style="background:' + a.c + '">' + a.n[0]
-          + '<img alt="" src="https://www.google.com/s2/favicons?domain=' + a.d + '&sz=64" onerror="this.remove()"></span>' + a.n + (a.k === me ? '<small>your choice</small>' : '') + '</button>';
+        return '<button class="aib" data-aiopen="' + id + ':' + a.k + '"><span class="aiic" style="background:' + a.c + '">' + a.n[0]
+          + '<img alt="" src="https://www.google.com/s2/favicons?domain=' + a.d + '&sz=64" onerror="this.remove()"></span>' + a.n + '</button>';
       }).join('') + '</div>'
-      + '<p class="small mute" id="aimsg-' + id + '" style="margin:6px 0 0">Tap one: it copies the prompt and opens the AI.' + (voice ? ' DeepSeek has no voice mode, so it isn\'t here.' : '') + '</p>'
+      + '<p class="small mute" id="aimsg-' + id + '" style="margin:6px 0 0">Tap Gemini: it copies the prompt and opens Gemini.</p>'
       + '<details style="margin-top:8px"><summary class="small">See the prompt</summary><textarea readonly class="aip" id="aip-' + id + '" style="min-height:120px;font-size:13px;margin-top:6px">' + esc(AIP[id]) + '</textarea>'
       + '<button class="btn ghost" data-ai="' + id + '" style="margin-top:8px;width:100%">Copy only</button></details>'
       + (paste ? pasteHtml(id) : '') + '</details></div>';
@@ -918,7 +914,7 @@
     var p = v.split(':'), id = p[0], a = AIS.filter(function (x) { return x.k === p[1]; })[0];
     var ok = copyNow(id);
     localStorage.setItem('examprep-ai', a.k);
-    $$('[data-aiopen]').forEach(function (b) { var on = b === el; b.classList.toggle('sel', on); var sm = b.querySelector('small'); if (sm) sm.remove(); if (on) b.insertAdjacentHTML('beforeend', '<small>your choice</small>'); });
+    $$('[data-aiopen]').forEach(function (b) { var on = b === el; b.classList.toggle('sel', on); var sm = b.querySelector('small'); if (sm) sm.remove();  });
     var m = $('#aimsg-' + id); if (m) m.innerHTML = ok ? '<b style="color:var(--ok)">Copied ✓</b> In ' + a.n + ', press and hold the message box, then <b>Paste</b>' + (id === 'sp' ? ', send it and turn on voice mode.' : ' and send.') : 'Open "See the prompt" and copy it yourself.';
     window.open(a.u, '_blank', 'noopener');
   }
@@ -977,7 +973,7 @@
         + 'Start now: say "Hello! Are you ready? Let\'s start." and ' + (start || 'ask the first question.');
     };
   }
-  var SP_STEPS = ['Choose your AI below. It copies the examiner prompt.', 'Paste it, send it, then turn on <b>voice mode</b>.', 'Do the test out loud.', 'At the end it gives you marks and a line that starts with APP. Paste it in <b>Mark my speaking</b>.'];
+  var SP_STEPS = ['Tap Gemini below. It copies the examiner prompt.', 'Paste it, send it, then turn on <b>voice mode</b>.', 'Do the test out loud.', 'At the end it gives you marks and a line that starts with APP. Paste it in <b>Mark my speaking</b>.'];
   function spAiQs(n, qs) { return aiCard('sp', '🎙 Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, 'Ask me these questions, in this order:\n' + qs.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n')), true); }
   function spAiTalk(n, task) {
     var b = 'Read me the task: "' + task.say + '"\nMy pictures show: ' + task.scene.map(function (x) { return x[1]; }).join(', ') + '. (I can see them on my screen.)\n'
