@@ -378,8 +378,14 @@
     if (L.units) h += '<div class="card sk sk-units"><h2><span class="ico">🏆</span> Unit tests</h2><p class="small mute" style="margin-top:0">Grammar and words from every unit of your book. Green = passed, red = practise again.</p><div class="ugrid">'
       + L.units.map(function (u) { var r = (S.units || {})[u.u]; return '<button class="ub' + (!r ? '' : r.p >= L.pass ? ' ok' : ' bad') + '" data-unit="' + u.u + '" title="' + esc(u.t) + '"><b>' + u.u + '</b><span>' + (r ? r.p + '%' : '–') + '</span></button>'; }).join('') + '</div></div>';
     h += '<div class="card"><button class="btn big" data-go="ready">Am I ready for the exam?</button><button class="btn big ghost" data-go="weak" style="margin-top:8px">My weak points</button></div>';
+    h += '<div class="card"><button class="btn ghost" data-go="hardrefresh" style="width:100%">' + tx({ en: '🔄 Update the app', uz: "🔄 Ilovani yangilash", ru: '🔄 Обновить приложение' }) + '</button>'
+      + '<p class="small mute" style="margin:6px 0 0">' + tx({ en: 'Tap this when your teacher says the app was updated. Your results stay saved.', uz: "O'qituvchingiz ilova yangilanganini aytsa, shu tugmani bosing. Natijalaringiz saqlanib qoladi.", ru: 'Нажмите, когда учитель скажет, что приложение обновилось. Ваши результаты сохранятся.' }) + '</p></div>';
     if (!hasTTS) h += '<div class="note">This browser can\'t read the listening aloud. Open the link in Chrome or Safari.</div>';
     screen(h);
+    if (window.checkUpdate) window.checkUpdate(function (isNew) {
+      if (!isNew || !document.body.classList.contains('home')) return;
+      app.insertAdjacentHTML('afterbegin', '<button class="btn big" data-go="hardrefresh" style="width:100%;margin-bottom:10px">' + tx({ en: '🆕 New update available. Tap to update.', uz: "🆕 Yangilanish bor. Yangilash uchun bosing.", ru: '🆕 Есть обновление. Нажмите, чтобы обновить.' }) + '</button>');
+    });
     $('#nm').addEventListener('input', function (e) { S.name = e.target.value.trim(); save(); });
     var pin = $('#packin'); if (pin) pin.addEventListener('change', function () { packImport(pin.files); });
     $$('[data-grp]').forEach(function (sel) { sel.addEventListener('change', function () {
@@ -1101,6 +1107,7 @@
       case 'weak': return weak();
       case 'packdel': if (!confirm('Delete this test pack from this phone?')) return; return packDel(el.getAttribute('data-id'));
       case 'info': return examInfo();
+      case 'hardrefresh': el.disabled = true; el.textContent = tx({ en: 'Updating…', uz: 'Yangilanmoqda…', ru: 'Обновление…' }); return window.hardRefresh && window.hardRefresh();
       case 'ready': return ready();
       case 'spmark': SPM = { marks: {} }; return spMark();
       case 'spnext': return spNext();

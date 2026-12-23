@@ -175,6 +175,34 @@ body.home .tile{background:rgba(255,255,255,.78)}
 <body>
 <div id="app"></div>
 <script>
+// Updates: students tap "Update the app" to fetch fresh copies of every file (results in localStorage stay).
+// The button lights up by itself when the server has files newer than the last update on this phone.
+(function(){
+  function lv() { try { return localStorage.getItem('examprep-level') || ''; } catch (e) { return ''; } }
+  function files() { var l = lv(), f = ['index.html', 'app.js', 'i18n.js', 'info.js', 'tg.js', 'official.js']; if (l) f.push(l + '.js', 'units-' + l + '.js'); return f; }
+  function newest() {
+    return Promise.all(files().map(function (f) {
+      return fetch(f, { method: 'HEAD', cache: 'no-store' }).then(function (r) { return Date.parse(r.headers.get('last-modified') || '') || 0; }).catch(function () { return 0; });
+    })).then(function (t) { return Math.max.apply(null, t); });
+  }
+  function mark(t) { try { if (t) localStorage.setItem('examprep-updated', String(t)); } catch (e) {} }
+  window.hardRefresh = function () {
+    var jobs = files().map(function (f) { return fetch(f, { cache: 'reload' }).catch(function () {}); });
+    if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }).catch(function () {}));
+    if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (r) { r.forEach(function (x) { x.unregister(); }); }).catch(function () {}));
+    jobs.push(newest().then(mark));
+    Promise.all(jobs).then(function () { location.replace(location.pathname + '?r=' + Date.now()); });
+  };
+  // cb(true) when the server has something newer than this phone's last update
+  window.checkUpdate = function (cb) {
+    newest().then(function (t) {
+      var had = 0; try { had = +localStorage.getItem('examprep-updated') || 0; } catch (e) {}
+      if (!had) { mark(t); return cb(false); }
+      cb(t > had);
+    });
+  };
+  if (/[?&]r=/.test(location.search) && history.replaceState) history.replaceState(null, '', location.pathname);
+})();
 (function(){
   var LV = { 'beginner': ['Beginner', 'A1 · Listening 20, Reading 22, Writing 40 words, Speaking 2 parts'],
              'elementary': ['Elementary', 'A2 · Listening 20, Reading 15, Writing 60 words, Speaking 2 parts'],
@@ -186,8 +214,10 @@ body.home .tile{background:rgba(255,255,255,.78)}
   function picker() {
     document.body.classList.add('home');
     app.innerHTML = langChips() + '<h1>Final Exam Practice</h1><p class="mute" style="margin-top:0">Choose your level. The app remembers it on this phone.</p>'
-      + Object.keys(LV).map(function (k) { return '<button class="lvl" data-lv="' + k + '"><b>' + LV[k][0] + '</b><span>' + LV[k][1] + '</span></button>'; }).join('');
+      + Object.keys(LV).map(function (k) { return '<button class="lvl" data-lv="' + k + '"><b>' + LV[k][0] + '</b><span>' + LV[k][1] + '</span></button>'; }).join('')
+      + '<button class="btn ghost" data-hr style="margin-top:14px">🔄 Update the app</button>';
     app.onclick = function (e) {
+      var u = e.target.closest('[data-hr]'); if (u) { u.disabled = true; u.textContent = 'Updating…'; return window.hardRefresh(); }
       var b = e.target.closest('[data-lv]'); if (!b) return;
       try { localStorage.setItem('examprep-level', b.getAttribute('data-lv')); } catch (e2) {}
       location.href = location.pathname;
