@@ -1091,7 +1091,8 @@
   // It reads everything the app knows (mock parts, practice results, weak points, the mistake bank,
   // the AI's weak units, unit tests, the exam date), scores every possible step and offers the best one.
   // When the student is ready it keeps going: weekly mocks and weak points, until the exam.
-  var DAILY = 5;
+  // Daily homework: 4 coach steps a day, chosen for each student. A mock counts as the whole day.
+  var DAILY = 4;
   function C() {
     var c = S.c = S.c || {};
     c.last = c.last || {}; c.recent = c.recent || []; c.skip = c.skip || {}; c.sk = c.sk || {};
@@ -1118,7 +1119,7 @@
     c.last[key] = { t: Date.now(), p: p };
     c.recent = c.recent.concat([key]).slice(-8);
     if (c.day !== today()) { c.day = today(); c.n = 0; }
-    c.n = (c.n || 0) + 1;
+    c.n = key === 'mock' ? Math.max(DAILY, (c.n || 0) + 1) : (c.n || 0) + 1;
     c.since = key === 'mock' ? 0 : (c.since || 0) + 1;
     if (sk === 'mock' && extra) Object.keys(extra).forEach(function (k) { skPush(k, extra[k]); });
     else if (sk !== 'mock' && sk !== 'words') skPush(sk, p);
@@ -1241,15 +1242,19 @@
       + bar(Math.round(R.nOk * 100 / R.checks.length))
       + '<div class="cnext"><span class="cic">' + st.ic + '</span><div><div class="ct">' + esc(st.t) + '</div><div class="small mute">' + esc(st.why || '') + ' · ' + st.min + ' ' + tx({ en: 'min', uz: 'daq', ru: 'мин' }) + '</div></div></div>'
       + '<button class="btn big" data-step="' + esc(st.key) + '">▶ ' + tx({ en: 'Start', uz: 'Boshlash', ru: 'Начать' }) + '</button>'
-      + '<div class="row small" style="justify-content:space-between;margin-top:8px"><span>' + tx({ en: 'Today', uz: 'Bugun', ru: 'Сегодня' }) + ': <b>' + n + '/' + DAILY + '</b>' + (n >= DAILY ? ' 🔥' : '')
-      + (ed != null && ed >= 0 ? ' · ' + tx({ en: 'Exam', uz: 'Imtihon', ru: 'Экзамен' }) + ': ' + leftTxt(ed) : '') + '</span>'
+      + '<div class="hw"><b>🏠 ' + tx({ en: 'Homework today', uz: 'Bugungi uy vazifasi', ru: 'Домашка на сегодня' }) + '</b><span class="dots">'
+      + Array.apply(null, Array(DAILY)).map(function (_, i) { return '<i class="' + (i < n ? 'on' : '') + '"></i>'; }).join('') + '</span>'
+      + (n >= DAILY ? '<b style="color:var(--ok)">' + tx({ en: 'Done ✓', uz: 'Bajarildi ✓', ru: 'Готово ✓' }) + '</b>' : '<span>' + n + '/' + DAILY + '</span>') + '</div>'
+      + '<div class="row small" style="justify-content:space-between;margin-top:8px"><span>'
+      + (ed != null && ed >= 0 ? tx({ en: 'Exam', uz: 'Imtihon', ru: 'Экзамен' }) + ': ' + leftTxt(ed) : '') + '</span>'
       + '<a class="link" data-go="skip" data-k="' + esc(st.key) + '">' + tx({ en: 'Something else', uz: 'Boshqasi', ru: 'Другое' }) + '</a></div></div>';
   }
   function nextBtn() { return '<button class="btn" data-go="next">' + tx({ en: 'Next ▶', uz: 'Keyingi ▶', ru: 'Дальше ▶' }) + '</button>'; }
   function doneScreen(big) {
     var c = C(), r = c.res, n = c.n || 0, p = r ? r.p : null;
     var msg = p == null ? '' : p >= L.pass ? tx({ en: 'Good job!', uz: 'Barakalla!', ru: 'Отлично!' }) : tx({ en: 'Keep going. You will get it.', uz: "Davom eting. Uddalaysiz.", ru: 'Продолжайте. Получится.' });
-    if (n === DAILY) msg += ' ' + tx({ en: 'Daily goal done 🔥 One more?', uz: 'Kunlik maqsad bajarildi 🔥 Yana bittami?', ru: 'Цель дня выполнена 🔥 Ещё одно?' });
+    if (n === DAILY) msg += ' ' + tx({ en: 'Homework done ✓ Extra practice helps more.', uz: "Uy vazifasi bajarildi ✓ Qo'shimcha mashq yana yordam beradi.", ru: 'Домашка готова ✓ Дополнительная практика ещё лучше.' });
+    else if (n < DAILY) msg += ' ' + tx({ en: 'Homework: ' + (DAILY - n) + ' more today.', uz: 'Uy vazifasi: bugun yana ' + (DAILY - n) + ' ta.', ru: 'Домашка: ещё ' + (DAILY - n) + ' сегодня.' });
     screen(topBar('🧭 ' + tx({ en: 'Coach', uz: 'Murabbiy', ru: 'Тренер' }), homeBtn())
       + (big || p != null ? '<div class="card noi18n" style="text-align:center"><div class="score">' + (big || (p >= L.pass ? '✅ ' : '💪 ') + p + '%') + '</div><p style="margin:4px 0 0">' + msg + '</p></div>' : '')
       + coachCard());
