@@ -305,10 +305,20 @@
     var r = 0, t = 0, wrong = {};
     sec.blocks.forEach(function (b) { b.items.forEach(function (it) {
       var ok = isRight(it); t++; if (ok) r++; else wrong[it.tag] = (wrong[it.tag] || 0) + 1;
+      mistNote(b, it, ok);
       var s = S.tags[it.tag] || [0, 0]; s[0] += ok ? 1 : 0; s[1] += 1; S.tags[it.tag] = s;
     }); });
     sec.res = { r: r, t: t, wrong: wrong };
     return sec.res;
+  }
+  // The mistake bank: grammar, word and reply questions answered wrong come back in "Fix your mistakes"
+  // until they are answered right.
+  function mistNote(b, it, ok) {
+    if (['grammar', 'vocab', 'replies'].indexOf(b.type) < 0 || it.kind !== 'mcq' || !it.q) return;
+    var M = S.mist = S.mist || [], i = -1;
+    M.forEach(function (x, j) { if (x.q === it.q) i = j; });
+    if (ok) { if (i >= 0) M.splice(i, 1); return; }
+    if (i < 0) { M.push({ q: it.q, opts: it.opts.slice(), a: it.a, tag: it.tag }); if (M.length > 40) M.shift(); }
   }
   function showMarks(sec) {
     sec.blocks.forEach(function (b) { b.items.forEach(function (it) {
@@ -346,7 +356,10 @@
     T = null;
     var last = (S.log || []).filter(function (x) { return x.k === 'Mock exam'; }).slice(-1)[0];
     var h = (window.langChips ? langChips() : '') + '<h1 class="hero">Final Exam Practice ✨</h1><div class="row" style="justify-content:space-between"><span class="mute">' + esc(L.name) + ' · Units 1–20</span><a class="link small" data-go="level">Change level</a></div>';
-    h += '<div class="card"><div class="row"><label for="nm"><b>Your name</b></label><input id="nm" value="' + esc(S.name || '') + '" placeholder="Name Surname" style="flex:1;min-width:160px;border:1px solid var(--line);border-radius:10px;padding:9px 12px"></div></div>';
+    h += coachCard();
+    var nameCard = '<div class="card"><div class="row"><label for="nm"><b>Your name</b></label><input id="nm" value="' + esc(S.name || '') + '" placeholder="Name Surname" style="flex:1;min-width:160px;border:1px solid var(--line);border-radius:10px;padding:9px 12px"></div></div>';
+    if (!S.name) h += nameCard;
+    h += '<details class="allp"><summary>' + tx({ en: '📚 All practice', uz: "📚 Barcha mashqlar", ru: '📚 Все задания' }) + '</summary>' + (S.name ? nameCard : '');
     h += datesCard();
     h += '<div class="card"><h2>The exam</h2><div class="small">'
       + '<b>Day 1, in the app (80 min):</b> Listening ' + L.time.listening + ' min (' + count('listening') + ' questions) · Reading ' + L.time.reading + ' min (' + count('reading') + ' questions) · Writing ' + L.time.writing + ' min (' + (L.writingLabel || L.writingWords) + ' words).<br>'
@@ -378,6 +391,7 @@
     if (L.units) h += '<div class="card sk sk-units"><h2><span class="ico">🏆</span> Unit tests</h2><p class="small mute" style="margin-top:0">Grammar and words from every unit of your book. Green = passed, red = practise again.</p><div class="ugrid">'
       + L.units.map(function (u) { var r = (S.units || {})[u.u]; return '<button class="ub' + (!r ? '' : r.p >= L.pass ? ' ok' : ' bad') + '" data-unit="' + u.u + '" title="' + esc(u.t) + '"><b>' + u.u + '</b><span>' + (r ? r.p + '%' : '–') + '</span></button>'; }).join('') + '</div></div>';
     h += '<div class="card"><button class="btn big" data-go="ready">Am I ready for the exam?</button><button class="btn big ghost" data-go="weak" style="margin-top:8px">My weak points</button></div>';
+    h += '</details>';
     h += '<div class="card"><button class="btn ghost" data-go="hardrefresh" style="width:100%">' + tx({ en: '🔄 Update the app', uz: "🔄 Ilovani yangilash", ru: '🔄 Обновить приложение' }) + '</button>'
       + '<p class="small mute" style="margin:6px 0 0">' + tx({ en: 'Tap this when your teacher says the app was updated. Your results stay saved.', uz: "O'qituvchingiz ilova yangilanganini aytsa, shu tugmani bosing. Natijalaringiz saqlanib qoladi.", ru: 'Нажмите, когда учитель скажет, что приложение обновилось. Ваши результаты сохранятся.' }) + '</p></div>';
     if (!hasTTS) h += '<div class="note">This browser can\'t read the listening aloud. Open the link in Chrome or Safari.</div>';
@@ -559,6 +573,7 @@
     newTest('practice');
     var b = block(type, opt);
     T.sections = [{ sec: part(type).sec, title: (opt && opt.title) || partName(type), blocks: [b] }];
+    T.ckey = (opt && opt.ckey) || 'part:' + type;
     T.again = function () { practice(type, opt); };
     runSection();
   }
@@ -574,8 +589,9 @@
     S.log = (S.log || []).concat([{ k: sec.title, r: r.r, t: r.t, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save();
     showMarks(sec);
     var p = pct(r.r, r.t);
+    coachDone(T.ckey, p, r.t - r.r);
     var foot = $('.foot .in');
-    foot.innerHTML = '<div style="flex:1;font-weight:700;align-self:center">' + r.r + ' / ' + r.t + ' · <span style="color:' + (p >= L.pass ? 'var(--ok)' : 'var(--bad)') + '">' + p + '%</span></div><button class="btn ghost" data-go="home">Home</button><button class="btn" data-go="again">Try new questions</button>';
+    foot.innerHTML = '<div style="flex:1;font-weight:700;align-self:center">' + r.r + ' / ' + r.t + ' · <span style="color:' + (p >= L.pass ? 'var(--ok)' : 'var(--bad)') + '">' + p + '%</span></div><button class="btn ghost" data-go="again" title="Again" style="padding:10px 14px">↻</button>' + nextBtn();
   }
 
   function bar(p, pass) {
@@ -596,6 +612,7 @@
     var weakT = Object.keys(wrong).sort(function (a, b) { return wrong[b] - wrong[a]; }).slice(0, 5);
     var d = new Date().toLocaleDateString('en-GB');
     T.kind = 'done';
+    if (!T.logged) coachDone('mock', total, { listening: lp, reading: rp, writing: wp });
     if (!T.logged) { T.logged = { k: 'Mock exam', l: Ls.r + '/' + Ls.t, rd: Rs.r + '/' + Rs.t, w: wp, r: Ls.r + Rs.r, t: Ls.t + Rs.t, d: d }; S.log = (S.log || []).concat([T.logged]).slice(-60); }
     T.logged.s = sp; T.logged.fin = sp != null ? total : null; save();
     T.report = (S.name || 'Student') + ' · ' + L.name + ' mock exam · ' + d
@@ -615,6 +632,7 @@
       + (sp != null ? row('Speaking', SCRIT.reduce(function (a, c) { return a + T.speakMarks[c[0]]; }, 0) + ' / 15 · ' + sp + '%', sp)
         : '<div class="row" style="justify-content:space-between;margin-top:10px"><b>Speaking</b><span class="mute">not done yet</span></div><button class="btn big" data-go="spmock" style="margin-top:8px">Day 2: do the speaking test</button>')
       + '<div class="row" style="margin-top:12px"><button class="btn ghost" data-review="0">Listening answers</button><button class="btn ghost" data-review="1">Reading answers</button><button class="btn ghost" data-review="2">My writing</button></div></div>';
+    h += coachCard();
     h += '<div class="card"><h2>Practise these first</h2>' + (weakT.length ? weakT.map(function (t) { return '<div class="wp"><div><b>' + esc(tagName(t)) + '</b><div class="small mute">' + (/^(Writing|Speaking): /.test(t) ? 'low mark' : wrong[t] + ' wrong in this mock') + '</div></div><div></div><button class="btn" data-drill="' + esc(t) + '" style="padding:8px">Practise</button></div>'; }).join('') : '<p>No mistakes. Excellent!</p>') + '</div>';
     h += '<div class="card"><button class="btn big ghost" data-go="copy">Copy my result for the teacher</button></div>';
     screen(h);
@@ -663,29 +681,29 @@
   function writingCheck(sec, mode) {
     // mode: undefined = practice, 'results' = from mock results, 'mock' = right after the mock
     var t = (sec.text || '').trim(), n = words(t), w = sec.w, sug = wSuggest(sec);
-    T.wsec = sec;
+    T.wsec = sec; T.wmode = mode;
     if (!sec.marks) { sec.marks = {}; ['task', 'org', 'voc', 'link'].forEach(function (k) { sec.marks[k] = sug[k]; }); if (!n) sec.marks.gram = 0; }
     var right = mode === 'results' ? '<button class="btn ghost" data-go="results" style="padding:6px 12px">Back</button>' : mode === 'mock' ? '' : '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>';
     var h = topBar(mode === 'mock' ? 'Mock · Mark your writing' : 'Writing check', right);
     h += '<div class="card"><h3>' + esc(w.t) + '</h3><div class="script" style="white-space:pre-wrap">' + (esc(t) || '<i>No text</i>') + '</div>'
       + '<p class="small mute" style="margin:6px 0 0">' + n + ' words (task: ' + (L.writingLabel || L.writingWords) + ') · linking words found: ' + (sug.lk && sug.lk.length ? esc(sug.lk.join(', ')) : 'none') + '</p></div>';
-    if (n) h += aiCard('w', '🤖 Get it marked by AI', ['Choose your AI below. It copies a prompt with the task, the exam marks and your text.', 'Paste it and send.', 'Copy the AI\'s last line (APP W …) and paste it at the bottom of this card. Your marks and weak points fill in.'], writingPrompt(sec), true, true);
+    if (n) h += aiCard('w', '🤖 Get it marked by AI', ['Choose your AI below. It copies a prompt with the task, the exam marks and your text.', 'Paste it and send.', 'Copy the AI\'s whole answer. Paste it below.'], writingPrompt(sec), true, true);
     h += '<div class="card"><h3>Example answer</h3><div class="script" style="white-space:pre-wrap">' + esc(w.m) + '</div><p class="small mute" style="margin-bottom:0">' + words(w.m) + ' words. Compare it with yours: every point, details, linking words.</p></div>';
     h += '<div class="card"><h3>Mark it like the teacher</h3><p class="small mute" style="margin-top:0">The exam gives 0–5 for each of these 5 things. The app suggests some marks. Use the AI\'s marks, or count your grammar mistakes yourself.</p>'
       + '<div id="wcrit">' + critHtml(WCRIT, sec.marks, sug, 'w') + '</div><p id="wtot" style="margin:10px 0 0">' + totHtml(WCRIT, sec.marks) + '</p>'
-      + (mode ? '' : '<button class="btn ghost" data-go="wsave" style="margin-top:10px;width:100%">Save my mark</button>') + '</div>';
+      + '</div>';
     if (mode === 'mock') h += '<div class="foot"><div class="in"><button class="btn" data-go="wmarked">See my results</button></div></div>';
-    else if (!mode) h += '<div class="foot"><div class="in"><button class="btn ghost" data-go="writing">New topic</button><button class="btn" data-go="wagain">Try again</button></div></div>';
+    else if (!mode) h += '<div class="foot"><div class="in"><button class="btn ghost" data-go="wagain" title="Again" style="padding:10px 14px">↻</button><button class="btn" data-go="wsave">' + tx({ en: 'Save · Next ▶', uz: 'Saqlash · Keyingi ▶', ru: 'Сохранить · Дальше ▶' }) + '</button></div></div>';
     screen(h);
   }
-  function writingPractice(pick) { newTest('practice'); T.sections = [{ sec: 'writing', title: 'Writing', w: pick != null ? L.writing[pick] : one(L.writing) }]; T.si = 0; writingScreen(T.sections[0]); }
+  function writingPractice(pick) { newTest('practice'); T.ckey = 'write'; T.sections = [{ sec: 'writing', title: 'Writing', w: pick != null ? L.writing[pick] : one(L.writing) }]; T.si = 0; writingScreen(T.sections[0]); }
 
   // ---------- speaking ----------
   // Speaking is practised with an AI examiner in voice mode. The app shows the task and gives the prompt.
   function spHead(n, name) { return topBar('Speaking ' + n + (name ? ' · ' + name : ''), SQ ? '' : '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>'); }
   function sp1(n) {
     newTest('practice');
-    n = n || 1;
+    n = n || 1; T.ckey = 'sp:' + n;
     var p = L.speaking['p' + n], first = n === 1 ? p.slice(0, 2) : [], qs = first.concat(pick(n === 1 ? p.slice(2) : p, 6));
     var h = spHead(n, L.speaking['p' + n + 'name'] || 'Questions about you');
     h += spAiQs(n, qs);
@@ -697,7 +715,7 @@
 
   // talk task: pictures or a photo, talk for some time, then the examiner's questions
   function talk(n, pick) {
-    newTest('practice');
+    newTest('practice'); T.ckey = 'sp:' + n;
     var list = L.speaking['p' + n], last = T0[n];
     var pool = list.length > 1 ? list.filter(function (x) { return x !== last; }) : list;
     var task = pick != null ? list[pick] : one(pool); T0[n] = task;
@@ -717,7 +735,7 @@
   // information exchange: the student asks the AI about A, then answers about B
   function sp2(pick) {
     if (L.speaking.p2type === 'talk') return talk(2, pick);
-    newTest('practice');
+    newTest('practice'); T.ckey = 'sp:2';
     var set = pick != null ? L.speaking.p2[pick] : one(L.speaking.p2), rows = Object.keys(set.a.info);
     var h = spHead(2, set.title);
     h += spAiInfo(set);
@@ -788,6 +806,24 @@
     save();
   }
   var SPM = { marks: {} }, SQ = null, SQi = 0, MT = null;
+  function saveWriting() {
+    var ws = T.wsec, wt = markTotal(WCRIT, ws.marks);
+    if (!wt.all) return alert('Choose a mark for every line first.');
+    if (ws.saved) return doneScreen('✍️ ' + wt.p + '%');
+    ws.saved = true; saveCrit(WCRIT, ws.marks, 'Writing: ');
+    S.log = (S.log || []).concat([{ k: 'Writing (your mark)', r: wt.s, t: wt.max, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save();
+    coachDone(T.ckey || 'write', wt.p);
+    doneScreen('✍️ ' + wt.p + '%');
+  }
+  function saveSpeaking(mock) {
+    var st = markTotal(SCRIT, SPM.marks);
+    if (!st.all) return alert('Choose a mark for every line first.');
+    saveCrit(SCRIT, SPM.marks, 'Speaking: ');
+    S.log = (S.log || []).concat([{ k: 'Speaking (your mark)', r: st.s, t: st.max, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save();
+    if (mock) { C(); skPush('speaking', st.p); save(); T = MT; MT = null; SQ = null; T.speak = st.p; T.speakMarks = SPM.marks; return mockResults(); }
+    coachDone((T && T.ckey) || 'sp:1', st.p);
+    doneScreen('🗣️ ' + st.p + '%');
+  }
   function spMark() {
     var mock = !!SQ;
     var h = topBar('Mark your speaking', mock ? '' : '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
@@ -797,7 +833,7 @@
     h += '<div class="card small noi18n">' + tx({ en: '<b>How to get a 5:</b> answer in full sentences, give a reason (<i>because…</i>) and an example, use words from the units, and keep talking. In pair tasks, ask your partner: <i>What do you think?</i>',
       uz: "<b>5 olish uchun:</b> to'liq gaplar bilan javob bering, sabab (<i>because…</i>) va misol keltiring, Unitlardagi so'zlardan foydalaning va gapirishda davom eting. Juftlik topshirig'ida sherigingizdan so'rang: <i>What do you think?</i>",
       ru: '<b>Как получить 5:</b> отвечайте полными предложениями, называйте причину (<i>because…</i>) и пример, используйте слова из юнитов и продолжайте говорить. В парных заданиях спрашивайте партнёра: <i>What do you think?</i>' }) + '</div>';
-    h += '<div class="foot"><div class="in">' + (mock ? '<button class="btn" data-go="smarked">See my final result</button>' : '<button class="btn ghost" data-go="home">Home</button><button class="btn" data-go="ssave">Save my mark</button>') + '</div></div>';
+    h += '<div class="foot"><div class="in">' + (mock ? '<button class="btn" data-go="smarked">See my final result</button>' : '<button class="btn" data-go="ssave">' + tx({ en: 'Save · Next ▶', uz: 'Saqlash · Keyingi ▶', ru: 'Сохранить · Дальше ▶' }) + '</button>') + '</div></div>';
     screen(h);
   }
   function spNext() { SQi++; if (SQi < SQ.length) return runSQ(); spMark(); }
@@ -839,8 +875,8 @@
   }
   function pasteHtml(id) {
     var ex = id === 'sp' ? 'APP S 4 3 3 U19G U10V' : 'APP W 4 3 2 3 4 U7G U5V';
-    return '<div class="paste"><b class="small">Got the AI\'s answer? Paste its last line (it starts with APP) to fill in your marks and weak points:</b>'
-      + '<div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="apl-' + id + '" placeholder="' + ex + '" autocomplete="off"><button class="btn" data-apl="' + id + '" style="padding:8px 14px">Use it</button></div><div class="small" id="aplmsg-' + id + '" style="margin-top:4px"></div></div>';
+    return '<div class="paste"><b class="small">' + tx({ en: 'Paste the AI\'s whole answer here:', uz: "AI javobini to'liq shu yerga qo'ying:", ru: 'Вставьте сюда весь ответ ИИ:' }) + '</b>'
+      + '<textarea id="apl-' + id + '" placeholder="… ' + ex + '" autocomplete="off" style="min-height:70px;margin-top:6px"></textarea><button class="btn" data-apl="' + id + '" style="margin-top:6px;width:100%">' + tx({ en: 'Use it', uz: 'Ishlatish', ru: 'Готово' }) + '</button><div class="small" id="aplmsg-' + id + '" style="margin-top:4px"></div></div>';
   }
   function setLang(v) {
     var l = v.split(':')[1];
@@ -852,20 +888,23 @@
   function useAppLine(id) {
     var inp = $('#apl-' + id), msg = $('#aplmsg-' + id), v = (inp && inp.value || '').toUpperCase().replace(/[`*_]/g, ' ');
     var kind = id === 'sp' ? 'S' : 'W', list = kind === 'W' ? WCRIT : SCRIT;
-    var m = new RegExp('APP\\s*' + kind + '\\s*[:\\-]?\\s*([0-5](?:[\\s,;/]+[0-5]){' + (list.length - 1) + '})(.*)').exec(v);
+    // the AI's whole answer can be pasted: the last APP line counts
+    var re = new RegExp('APP[ \\t]*' + kind + '[ \\t]*[:\\-]?[ \\t]*([0-5](?:[ \\t,;/]+[0-5]){' + (list.length - 1) + '})(.*)', 'g'), m = null, mm;
+    while ((mm = re.exec(v))) m = mm;
     if (!m) { if (msg) msg.innerHTML = '<span style="color:var(--bad)">I can\'t read this. Copy the AI\'s last line. It starts with <b>APP ' + kind + '</b> and has ' + list.length + ' marks.</span>'; return; }
     var nums = m[1].split(/[\s,;/]+/).map(Number);
     var tags = (m[2].match(/U\s*\d{1,2}\s*[GV]/g) || []).map(function (c) { c = c.replace(/\s/g, ''); return 'u' + parseInt(c.slice(1), 10) + c.slice(-1).toLowerCase(); })
       .filter(function (t, i, a) { return a.indexOf(t) === i && unitById(+t.slice(1, -1)); }).slice(0, 5);
     var marks = kind === 'W' ? T.wsec.marks : SPM.marks;
     list.forEach(function (c, i) { marks[c[0]] = nums[i]; });
-    if (tags.length) { S.ai = (S.ai || []).concat([{ k: kind === 'W' ? 'Writing' : 'Speaking', d: new Date().toLocaleDateString('en-GB'), tags: tags }]).slice(-10); save(); }
+    if (tags.length) { S.ai = (S.ai || []).concat([{ k: kind === 'W' ? 'Writing' : 'Speaking', d: new Date().toLocaleDateString('en-GB'), tags: tags, t: Date.now() }]).slice(-10); save(); }
     var done = '<span style="color:var(--ok)"><b>Done ✓</b> Marks filled in' + (tags.length ? '. Weak points saved: ' + esc(tags.map(tagName).join('; ')) : '') + '.</span>';
     if (kind === 'W') {
       var c = $('#wcrit'); if (c) c.innerHTML = critHtml(WCRIT, marks, wSuggest(T.wsec), 'w');
       var te = $('#wtot'); if (te) te.innerHTML = totHtml(WCRIT, marks);
-      if (msg) msg.innerHTML = done + ' <span class="mute">Check them below, then save.</span>';
-    } else { spMark(); var m2 = $('#aplmsg-sp'); if (m2) m2.innerHTML = done; }
+      if (!T.wmode) return saveWriting(); // practice: saved at once, then the next step
+      if (msg) msg.innerHTML = done + ' <span class="mute">Check them below.</span>';
+    } else { if (!SQ) return saveSpeaking(false); spMark(); var m2 = $('#aplmsg-sp'); if (m2) m2.innerHTML = done; }
   }
   // copy synchronously (still inside the tap) so opening a new tab afterwards doesn't break it
   function copyNow(id) {
@@ -900,6 +939,7 @@
   function appRule(kind, names) {
     var ex = kind === 'W' ? 'APP W 4 3 2 3 4 U7G U19G U5V' : 'APP S 4 3 3 U19G U10V';
     return 'At the very end, write ONE line for my practice app, exactly like this example, in English letters:\n' + ex + '\n'
+      + 'This line is read by a computer: always write it, put it on its own line, start it with APP, use only numbers and codes, and no bold, stars, quotes or code blocks.\n'
       + 'After "APP ' + kind + '", write my ' + names.length + ' marks (0–5) in this order: ' + names.join(', ') + '. Then write up to 5 codes for my weak points from the course list: U + unit number + G for grammar or V for words. Nothing else on that line.';
   }
   function writingPrompt(sec) {
@@ -962,14 +1002,14 @@
     var key = function (x) { return norm(x.q).slice(0, 18); }, seen = unitItems(n).map(key);
     var items = shuffle(unitItems(n)).concat(pick((L.vocab || []).filter(function (x) { return x.tag === pair && seen.indexOf(key(x)) < 0; }), 2));
     practice('g', { items: items, title: 'Unit ' + n + ' · ' + u.t });
-    T.unit = n; T.again = function () { unitTest(n); };
+    T.unit = n; T.ckey = 'unit:' + n; T.again = function () { unitTest(n); };
     var c = $('.card'); if (c) c.insertAdjacentHTML('beforebegin', '<div class="note small"><b>Grammar:</b> ' + esc(u.g) + '<br><b>Words:</b> ' + esc(u.v) + '</div>');
   }
 
   // ---------- am I ready? ----------
   function frac(s) { var m = /(\d+)\/(\d+)/.exec(s || ''); return m ? pct(+m[1], +m[2]) : null; }
   function avg(a) { a = a.filter(function (x) { return x != null; }); return a.length ? Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length) : null; }
-  function ready() {
+  function readyInfo() {
     var U = L.units || [], R = S.units || {};
     var done = U.filter(function (u) { return R[u.u]; }), low = done.filter(function (u) { return R[u.u].p < L.pass; }), todo = U.filter(function (u) { return !R[u.u]; });
     var mocks = (S.log || []).filter(function (x) { return x.k === 'Mock exam'; }), full = mocks.filter(function (x) { return x.fin != null; }), last3 = mocks.slice(-3);
@@ -984,9 +1024,13 @@
       { ok: weakT.length <= 3, t: 'Weak points', d: weakT.length + ' topic' + (weakT.length === 1 ? '' : 's') + ' below ' + L.pass + '%', need: 'Practise your weak points until 3 or fewer are left.' }
     ];
     var nOk = checks.filter(function (c) { return c.ok; }).length;
+    return { U: U, R: R, low: low, todo: todo, last3: last3, comp: comp, checks: checks, nOk: nOk };
+  }
+  function ready() {
+    var I = readyInfo(), U = I.U, R = I.R, low = I.low, todo = I.todo, last3 = I.last3, comp = I.comp, checks = I.checks, nOk = I.nOk;
     var v = nOk === checks.length ? ['var(--ok)', 'Ready ✓', 'You are ready. Keep doing one mock a week and revise your weak points.']
       : nOk >= 3 ? ['#C27C0E', 'Almost', 'You are close. Fix the red lines below.'] : ['var(--bad)', 'Not yet', 'Not ready yet. Start with the unit tests, then do a full mock.'];
-    var h = topBar('Am I ready?', '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
+    var h = topBar('Am I ready?', '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>') + coachCard();
     h += '<div class="card" style="text-align:center"><div class="score" style="color:' + v[0] + '">' + v[1] + '</div><p style="margin:4px 0 0">' + v[2] + '</p><p class="small mute" style="margin:6px 0 0">' + nOk + ' of ' + checks.length + ' checks passed</p></div>';
     h += '<div class="card">' + checks.map(function (c) {
       return '<div class="rchk"><span class="ic">' + (c.ok ? '✅' : '❌') + '</span><div><b>' + c.t + '</b> <span class="small mute">· ' + c.d + '</span>' + (c.ok ? '' : '<div class="small">' + c.need + '</div>') + '</div></div>';
@@ -1010,7 +1054,7 @@
     var tags = Object.keys(S.tags || {}).filter(function (t) { return S.tags[t][1] > 0; });
     var P = function (t) { return pct(S.tags[t][0], S.tags[t][1]); };
     tags.sort(function (a, b) { return P(a) - P(b); });
-    var h = topBar('My weak points', '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
+    var h = topBar('My weak points', '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>') + coachCard();
     var ai = (S.ai || []).slice(-3).reverse();
     if (!tags.length && !ai.length) h += '<div class="card">No answers yet. Do a unit test, a mock exam or practise a part first.</div>';
     var low = tags.filter(function (t) { return P(t) < L.pass; });
@@ -1043,13 +1087,197 @@
     if (/^Writing: /.test(tag)) return writingPractice();
     if (/^Speaking: /.test(tag)) return sp1(1);
     var items = drillItems(tag);
-    if (!items.length) return PART[tag] ? practice(PART[tag]) : null;
-    practice('g', { items: pick(items, 8), title: 'Practise: ' + tagName(tag) });
+    if (!items.length) return PART[tag] ? practice(PART[tag], { ckey: 'drill:' + tag }) : null;
+    practice('g', { items: pick(items, 8), title: 'Practise: ' + tagName(tag), ckey: 'drill:' + tag });
+  }
+
+  // ---------- the coach: always one next step, never an end ----------
+  // It reads everything the app knows (mock parts, practice results, weak points, the mistake bank,
+  // the AI's weak units, unit tests, the exam date), scores every possible step and offers the best one.
+  // When the student is ready it keeps going: weekly mocks and weak points, until the exam.
+  var DAILY = 5;
+  function C() {
+    var c = S.c = S.c || {};
+    c.last = c.last || {}; c.recent = c.recent || []; c.skip = c.skip || {}; c.sk = c.sk || {};
+    if (!c.seeded) { // first run: learn from the mocks already done
+      c.seeded = 1;
+      (S.log || []).filter(function (x) { return x.k === 'Mock exam'; }).slice(-3).forEach(function (x) {
+        skPush('listening', frac(x.l)); skPush('reading', frac(x.rd)); skPush('writing', x.w); skPush('speaking', x.s);
+      });
+    }
+    return c;
+  }
+  function skPush(sk, p) { if (p == null || isNaN(p)) return; var c = S.c; c.sk[sk] = (c.sk[sk] || []).concat([p]).slice(-4); }
+  function skillOf(key) {
+    if (/^part:/.test(key)) { var k = key.slice(5); return k === 'g' || k === 'v' ? 'words' : part(k).sec; }
+    if (key === 'write') return 'writing';
+    if (/^sp:/.test(key)) return 'speaking';
+    if (key === 'mock') return 'mock';
+    return 'words'; // fix, drill, unit
+  }
+  function today() { return new Date().toDateString(); }
+  function coachDone(key, p, extra) {
+    if (!key) return;
+    var c = C(), sk = skillOf(key);
+    c.last[key] = { t: Date.now(), p: p };
+    c.recent = c.recent.concat([key]).slice(-8);
+    if (c.day !== today()) { c.day = today(); c.n = 0; }
+    c.n = (c.n || 0) + 1;
+    c.since = key === 'mock' ? 0 : (c.since || 0) + 1;
+    if (sk === 'mock' && extra) Object.keys(extra).forEach(function (k) { skPush(k, extra[k]); });
+    else if (sk !== 'mock' && sk !== 'words') skPush(sk, p);
+    c.res = { p: p, key: key };
+    save();
+  }
+  function skEst(sk) { var a = (S.c.sk || {})[sk]; return a && a.length ? avg(a.slice(-3)) : null; }
+  function ago(key) { var x = S.c.last[key]; return x ? (Date.now() - x.t) / 864e5 : null; }
+  function skAgo(sk) {
+    var best = null; Object.keys(S.c.last).forEach(function (k) { if (skillOf(k) === sk || (k === 'mock' && sk !== 'words')) { var d = ago(k); if (best == null || d < best) best = d; } });
+    return best;
+  }
+  function nItems(k) {
+    if (/^(tg|pack):/.test(k)) return testSrc(k).sections.reduce(function (a, x) { return a + x.items.length; }, 0);
+    if (k === 'g') return 10; if (k === 'v') return 12;
+    var P = L.parts[k]; if (!P) return 8; if (P.n) return P.n;
+    var s0 = P.src[0]; return (s0.qs || s0.fields || s0.items || s0.answers || s0.ans || []).length || 6;
+  }
+  function examDays() {
+    var g = myGroup(), m = (window.SCHEDULE || []).filter(function (x) { return x.days === g.days && x.time === g.time; })[0];
+    return m ? daysLeft(m.final) : null;
+  }
+  function spParts() { return [1, 2].concat(L.speaking.p3 ? [3] : []); }
+  // the best item inside one skill: never done first, then the lowest score, then the oldest
+  function bestIn(keys) {
+    return keys.map(function (k) { var x = S.c.last[k]; return { k: k, s: !x ? 1000 : (100 - (x.p || 0)) + ago(k) * 8 }; })
+      .sort(function (a, b) { return b.s - a.s; })[0].k;
+  }
+  function stepFor(sk) {
+    if (sk === 'listening' || sk === 'reading') {
+      // one part at a time first; the full tests once every part was tried and the level is near the line
+      var keys = Object.keys(L.parts).filter(function (k) { return L.parts[k].sec === sk; }), e = skEst(sk);
+      if (keys.every(function (k) { return S.c.last['part:' + k]; }) && (e == null || e >= L.pass - 15)) keys = keys.concat(fullTests(sk));
+      if (!keys.length) keys = fullTests(sk);
+      if (!keys.length) return null;
+      return bestIn(keys.map(function (k) { return 'part:' + k; }));
+    }
+    if (sk === 'writing') return 'write';
+    if (sk === 'speaking') return bestIn(spParts().map(function (n) { return 'sp:' + n; }));
+    return null;
+  }
+  function stepInfo(key) {
+    var k = key.split(':'), I = { key: key };
+    if (key === 'mock') return { key: key, ic: '🏁', t: tx({ en: 'Mock exam', uz: 'Mock imtihon', ru: 'Пробный экзамен' }), min: L.time.listening + L.time.reading + L.time.writing };
+    if (key === 'fix') return { key: key, ic: '🔁', t: tx({ en: 'Fix your mistakes', uz: "Xatolaringizni tuzating", ru: 'Исправьте ошибки' }), min: Math.max(3, Math.ceil(Math.min(8, (S.mist || []).length) * 0.6)) };
+    if (key === 'write') return { key: key, ic: '✍️', t: tx({ en: 'Writing', uz: 'Yozish', ru: 'Письмо' }), min: L.time.writing };
+    if (k[0] === 'sp') return { key: key, ic: '🗣️', t: tx({ en: 'Speaking', uz: 'Gapirish', ru: 'Говорение' }) + ' ' + k[1], min: 6 };
+    if (k[0] === 'unit') { var u = unitById(+k[1]); return { key: key, ic: '🏆', t: 'Unit ' + k[1] + (u ? ' · ' + u.t : ''), min: 5 }; }
+    if (k[0] === 'drill') { var tg = key.slice(6); return { key: key, ic: '🎯', t: tagName(tg), min: 5 }; }
+    if (k[0] === 'part') {
+      var pk = key.slice(5), P = part(pk), sec = P.sec, full = /^(tg|pack):/.test(pk);
+      return { key: key, ic: pk === 'g' || pk === 'v' ? '🧩' : sec === 'listening' ? '🎧' : '📖', t: P.name, min: full ? L.time[sec] : Math.max(3, paceMin(sec, nItems(pk))) };
+    }
+    return I;
+  }
+  function steps() {
+    var c = C(), out = [], pass = L.pass;
+    function add(key, score, why) { if (key) out.push({ key: key, s: score, why: why }); }
+    var mocks = (S.log || []).filter(function (x) { return x.k === 'Mock exam'; });
+    var dMock = ago('mock'); if (dMock == null && mocks.length) dMock = 7; // a mock done before the coach existed
+    var ed = examDays();
+    // 1. the first time: see the level with a mock
+    if (!mocks.length) add('mock', 88, tx({ en: 'First, see your level.', uz: "Avval darajangizni ko'ring.", ru: 'Сначала узнайте свой уровень.' }));
+    else if (dMock >= 4 || c.since >= 12) add('mock', 52 + Math.min(20, dMock * 2) + (c.since >= 12 ? 10 : 0), tx({ en: 'Check your progress.', uz: "Natijangizni tekshiring.", ru: 'Проверьте прогресс.' }));
+    // 2. the mistake bank
+    var nm = (S.mist || []).length;
+    if (nm >= 3) add('fix', 62 + Math.min(25, nm * 2), tx({ en: nm + ' old mistakes.', uz: nm + ' ta eski xato.', ru: nm + ' старых ошибок.' }));
+    else if (nm) add('fix', 35, tx({ en: 'Clear your last mistakes.', uz: "Oxirgi xatolarni tuzating.", ru: 'Исправьте последние ошибки.' }));
+    // 3. what the AI said: weak units, until the unit test is passed after it
+    var aiU = {};
+    (S.ai || []).slice(-3).forEach(function (e) { (e.tags || []).forEach(function (t) { var n = +t.slice(1, -1), x = c.last['unit:' + n];
+      if (unitById(n) && !(x && x.t > (e.t || 0) && x.p >= pass)) aiU[n] = 1; }); });
+    Object.keys(aiU).slice(0, 2).forEach(function (n, i) { add('unit:' + n, 76 - i * 4, tx({ en: 'The AI said: revise this.', uz: "AI aytdi: buni takrorlang.", ru: 'ИИ сказал: повторите это.' })); });
+    // 4. weak points from all the answers
+    Object.keys(S.tags || {}).filter(function (t) { var v = S.tags[t]; return !/^(Writing|Speaking): /.test(t) && v[1] >= 3 && pct(v[0], v[1]) < pass && (drillItems(t).length || PART[t]); })
+      .sort(function (a, b) { return pct(S.tags[a][0], S.tags[a][1]) - pct(S.tags[b][0], S.tags[b][1]); }).slice(0, 3)
+      .forEach(function (t, i) { add('drill:' + t, Math.min(72, 62 + (pass - pct(S.tags[t][0], S.tags[t][1])) / 5) - i * 4, tx({ en: 'A weak point.', uz: 'Zaif joy.', ru: 'Слабое место.' })); });
+    // 5. the four skills: the weakest, the ones never tried, the ones not done for days
+    ['listening', 'reading', 'writing', 'speaking'].forEach(function (sk) {
+      var e = skEst(sk), d = skAgo(sk), key = stepFor(sk), sc, why;
+      if (!key) return;
+      if (e == null) { sc = 60; why = tx({ en: 'Not tried yet.', uz: "Hali sinab ko'rilmagan.", ru: 'Ещё не пробовали.' }); }
+      else if (e < pass) { sc = 58 + Math.min(12, (pass - e) / 3); why = tx({ en: 'Below the pass mark: ' + e + '%.', uz: "O'tish balidan past: " + e + '%.', ru: 'Ниже проходного: ' + e + '%.' }); }
+      else if (e < pass + 10) { sc = 42; why = tx({ en: 'Close to the line: ' + e + '%.', uz: 'Chegaraga yaqin: ' + e + '%.', ru: 'Близко к границе: ' + e + '%.' }); }
+      else { sc = 24; why = tx({ en: 'Keep it strong.', uz: "Kuchli saqlang.", ru: 'Держите уровень.' }); }
+      // balance: a skill missing from the last steps moves up
+      if (c.recent.length >= 4 && !c.recent.some(function (r) { return skillOf(r) === sk || r === 'mock'; })) sc += 14;
+      if (d != null && d >= 2) { sc += Math.min(18, d * 3); if (e != null && e >= pass) why = tx({ en: 'Not done for ' + Math.floor(d) + ' days.', uz: Math.floor(d) + ' kundan beri qilinmagan.', ru: 'Не делали ' + Math.floor(d) + ' дн.' }); }
+      add(key, sc, why);
+    });
+    // 6. unit tests: failed ones, then the ones not done
+    var U = L.units || [], R = S.units || {};
+    U.filter(function (u) { return R[u.u] && R[u.u].p < pass; }).slice(0, 2).forEach(function (u) { add('unit:' + u.u, 50, tx({ en: 'Below ' + pass + '% last time.', uz: "O'tgan safar " + pass + '% dan past.', ru: 'В прошлый раз ниже ' + pass + '%.' })); });
+    var todo = U.filter(function (u) { return !R[u.u]; });
+    if (todo.length) add('unit:' + todo[0].u, 40 + Math.min(10, todo.length), tx({ en: 'Not done yet.', uz: 'Hali qilinmagan.', ru: 'Ещё не сделано.' }));
+    // 7. always something
+    add('part:g', 18, tx({ en: 'Quick grammar.', uz: 'Tezkor grammatika.', ru: 'Быстрая грамматика.' }));
+    if (L.vocab) add('part:v', 16, tx({ en: 'Quick words.', uz: "Tezkor so'zlar.", ru: 'Быстрые слова.' }));
+    // the exam is close: short steps, no new full mock the day before
+    if (ed != null && ed >= 0 && ed <= 1) out.forEach(function (x) { if (x.key === 'mock') x.s -= 60; if (x.key === 'fix' || /^drill:/.test(x.key)) x.s += 15; });
+    // variety: don't repeat the last step, change the skill, respect "something else"
+    var last = c.recent[c.recent.length - 1], lastSk = last && skillOf(last);
+    out.forEach(function (x) {
+      if (x.key === last) x.s -= 60; else if (c.recent.slice(-3).indexOf(x.key) > -1) x.s -= 20;
+      if (lastSk && lastSk !== 'mock' && skillOf(x.key) === lastSk) x.s -= 15;
+      var prev = c.recent[c.recent.length - 2]; if (prev && skillOf(prev) === lastSk && skillOf(x.key) === lastSk) x.s -= 15;
+      if (c.skip[x.key] && Date.now() - c.skip[x.key] < 3 * 36e5) x.s -= 100;
+    });
+    var seen = {};
+    return out.sort(function (a, b) { return b.s - a.s; }).filter(function (x) { if (seen[x.key]) return false; seen[x.key] = 1; return true; });
+  }
+  function nextStep() { var s = steps()[0]; var i = stepInfo(s.key); i.why = s.why; return i; }
+  function coachCard() {
+    var c = C(), R = readyInfo(), st = nextStep(), n = c.day === today() ? c.n || 0 : 0;
+    var lv = R.nOk === R.checks.length ? ['ok', tx({ en: 'Ready ✓', uz: 'Tayyor ✓', ru: 'Готов ✓' })] : R.nOk >= 3 ? ['mid', tx({ en: 'Almost', uz: 'Deyarli', ru: 'Почти' })] : ['bad', tx({ en: 'Not ready yet', uz: 'Hali tayyor emas', ru: 'Пока не готов' })];
+    var ed = examDays();
+    return '<div class="card coach noi18n">'
+      + '<div class="row" style="justify-content:space-between"><b>🧭 ' + tx({ en: 'Your coach', uz: 'Murabbiyingiz', ru: 'Ваш тренер' }) + '</b>'
+      + '<a class="pill ' + lv[0] + '" data-go="ready">' + lv[1] + ' · ' + R.nOk + '/' + R.checks.length + '</a></div>'
+      + bar(Math.round(R.nOk * 100 / R.checks.length))
+      + '<div class="cnext"><span class="cic">' + st.ic + '</span><div><div class="ct">' + esc(st.t) + '</div><div class="small mute">' + esc(st.why || '') + ' · ' + st.min + ' ' + tx({ en: 'min', uz: 'daq', ru: 'мин' }) + '</div></div></div>'
+      + '<button class="btn big" data-step="' + esc(st.key) + '">▶ ' + tx({ en: 'Start', uz: 'Boshlash', ru: 'Начать' }) + '</button>'
+      + '<div class="row small" style="justify-content:space-between;margin-top:8px"><span>' + tx({ en: 'Today', uz: 'Bugun', ru: 'Сегодня' }) + ': <b>' + n + '/' + DAILY + '</b>' + (n >= DAILY ? ' 🔥' : '')
+      + (ed != null && ed >= 0 ? ' · ' + tx({ en: 'Exam', uz: 'Imtihon', ru: 'Экзамен' }) + ': ' + leftTxt(ed) : '') + '</span>'
+      + '<a class="link" data-go="skip" data-k="' + esc(st.key) + '">' + tx({ en: 'Something else', uz: 'Boshqasi', ru: 'Другое' }) + '</a></div></div>';
+  }
+  function nextBtn() { return '<button class="btn" data-go="next">' + tx({ en: 'Next ▶', uz: 'Keyingi ▶', ru: 'Дальше ▶' }) + '</button>'; }
+  function doneScreen(big) {
+    var c = C(), r = c.res, n = c.n || 0, p = r ? r.p : null;
+    var msg = p == null ? '' : p >= L.pass ? tx({ en: 'Good job!', uz: 'Barakalla!', ru: 'Отлично!' }) : tx({ en: 'Keep going. You will get it.', uz: "Davom eting. Uddalaysiz.", ru: 'Продолжайте. Получится.' });
+    if (n === DAILY) msg += ' ' + tx({ en: 'Daily goal done 🔥 One more?', uz: 'Kunlik maqsad bajarildi 🔥 Yana bittami?', ru: 'Цель дня выполнена 🔥 Ещё одно?' });
+    screen(topBar('🧭 ' + tx({ en: 'Coach', uz: 'Murabbiy', ru: 'Тренер' }), homeBtn())
+      + (big || p != null ? '<div class="card noi18n" style="text-align:center"><div class="score">' + (big || (p >= L.pass ? '✅ ' : '💪 ') + p + '%') + '</div><p style="margin:4px 0 0">' + msg + '</p></div>' : '')
+      + coachCard());
+  }
+  function fixMistakes() {
+    var M = S.mist || [];
+    if (!M.length) return startStep(steps().filter(function (x) { return x.key !== 'fix'; })[0].key);
+    practice('g', { items: pick(M, 8).map(function (x) { return { q: x.q, opts: x.opts, a: x.a, tag: x.tag }; }), title: tx({ en: 'Fix your mistakes', uz: "Xatolaringizni tuzating", ru: 'Исправьте ошибки' }), ckey: 'fix' });
+  }
+  function startStep(key) {
+    var k = key.split(':');
+    if (key === 'mock') return mockIntro();
+    if (key === 'fix') return fixMistakes();
+    if (key === 'write') return writingPractice();
+    if (k[0] === 'sp') { var n = +k[1]; return n === 1 ? sp1(1) : n === 2 ? sp2() : L.speaking.p3type === 'qs' ? sp1(3) : talk(3); }
+    if (k[0] === 'unit') return unitTest(+k[1]);
+    if (k[0] === 'drill') return drill(key.slice(6));
+    if (k[0] === 'part') return practice(key.slice(5));
+    home();
   }
 
   // ---------- events ----------
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-mk],[data-ai],[data-aiopen],[data-unit],[data-fbl],[data-apl],[data-seek]');
+    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-mk],[data-ai],[data-aiopen],[data-unit],[data-fbl],[data-apl],[data-seek],[data-step]');
     if (!el || el.disabled) return;
     var go = el.getAttribute('data-go');
     if (el.hasAttribute('data-pick')) {
@@ -1068,6 +1296,7 @@
       speak(a.lines, function () { a.on = false; refreshPlay(aid); });
       return;
     }
+    if (el.hasAttribute('data-step')) return startStep(el.getAttribute('data-step'));
     if (el.hasAttribute('data-prac')) return practice(el.getAttribute('data-prac'));
     if (el.hasAttribute('data-review')) return review(+el.getAttribute('data-review'));
     if (el.hasAttribute('data-drill')) return drill(el.getAttribute('data-drill'));
@@ -1096,6 +1325,8 @@
       case 'check': return checkPractice();
       case 'tmr': return tmToggle();
       case 'again': return T.again();
+      case 'next': return doneScreen();
+      case 'skip': C().skip[el.getAttribute('data-k')] = Date.now(); save(); var cc = $('.coach'); if (cc) cc.outerHTML = coachCard(); return;
       case 'results': return mockResults();
       case 'copy': return copyReport();
       case 'writing': return writingPractice(el.hasAttribute('data-i') ? +el.getAttribute('data-i') : null);
@@ -1113,22 +1344,12 @@
       case 'spnext': return spNext();
       case 'spmock': return spMock();
       case 'wsave':
-        var ws = T.wsec, wt = markTotal(WCRIT, ws.marks);
-        if (!wt.all) return alert('Choose a mark for every line first.');
-        if (ws.saved) return alert('Already saved.');
-        ws.saved = true; saveCrit(WCRIT, ws.marks, 'Writing: ');
-        S.log = (S.log || []).concat([{ k: 'Writing (your mark)', r: wt.s, t: wt.max, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save();
-        el.textContent = 'Saved ✓ ' + wt.p + '%'; el.disabled = true; return;
+        return saveWriting();
       case 'wmarked':
         var wm = T.wsec; if (!markTotal(WCRIT, wm.marks).all) return alert('Choose a mark for every line first.');
         wm.marked = true; saveCrit(WCRIT, wm.marks, 'Writing: '); return mockResults();
       case 'ssave': case 'smarked':
-        var st = markTotal(SCRIT, SPM.marks);
-        if (!st.all) return alert('Choose a mark for every line first.');
-        saveCrit(SCRIT, SPM.marks, 'Speaking: ');
-        S.log = (S.log || []).concat([{ k: 'Speaking (your mark)', r: st.s, t: st.max, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save();
-        if (go === 'smarked') { T = MT; MT = null; SQ = null; T.speak = st.p; T.speakMarks = SPM.marks; return mockResults(); }
-        return home();
+        return saveSpeaking(go === 'smarked');
       case 'level': try { localStorage.removeItem('examprep-level'); } catch (e) {} location.href = location.pathname; return;
       case 'reset': if (confirm('Clear all your results on this phone?')) { S.tags = {}; S.log = []; S.units = {}; S.ai = []; save(); weak(); } return;
     }

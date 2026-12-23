@@ -166,6 +166,17 @@ body.home .tile{background:rgba(255,255,255,.78)}
 .confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{top:105vh;transform:rotate(720deg) translateX(40px)}}
 @media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}.tile,.btn,.lvl{transition:none}}
+.coach{border:2px solid var(--blue,#2563EB)}
+.coach .cnext{display:flex;gap:12px;align-items:center;margin:14px 0 12px}
+.coach .cic{font-size:34px;line-height:1}
+.coach .ct{font-size:19px;font-weight:800;line-height:1.2}
+.coach a.pill{text-decoration:none;cursor:pointer}
+.pill.mid{background:#FEF3C7;color:#B45309}
+details.allp{margin:12px 0}
+details.allp>summary{cursor:pointer;font-weight:700;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);list-style:none}
+details.allp>summary::-webkit-details-marker{display:none}
+details.allp>summary::after{content:' ▾';float:right}
+details.allp[open]>summary::after{content:' ▴'}
 </style>
 <script src="i18n.js"></script>
 <script src="info.js"></script>
