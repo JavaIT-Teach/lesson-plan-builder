@@ -226,6 +226,9 @@ app shows it on the Plan and After class screens (editable, with a Copy button).
 - **❓ CHECK YOURSELF:** 3–4 CCQs about the grammar and vocabulary, with answers in brackets.
 - **📝 REMEMBER THE TASKS:** 2 ICQs about the main exercises, with answers in brackets.
 - **No homework section.** Students already get homework.
+  **Exception: Exam prep lessons** have no workbook, so they end with `🏠 HOMEWORK` (2–3 short tasks:
+  unused Review exercises, a voice message for speaking, practice in the exam app) in every language block,
+  and the same homework, with keys, goes in the last row's `self` note.
 - If a section was moved to the next lesson, add `⏭ Next lesson: <topic>`.
 - **Beginner and Elementary only:** after the English, a line `━━━━━━━━━━━━━━`, then a full block
   `🇺🇿 O'ZBEKCHA` and then a full block `🇷🇺 РУССКИЙ`. Each block repeats the grammar rules, the ⚠️ mistake,
