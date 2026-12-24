@@ -688,7 +688,7 @@
     var h = topBar(mode === 'mock' ? 'Mock · Mark your writing' : 'Writing check', right);
     h += '<div class="card"><h3>' + esc(w.t) + '</h3><div class="script" style="white-space:pre-wrap">' + (esc(t) || '<i>No text</i>') + '</div>'
       + '<p class="small mute" style="margin:6px 0 0">' + n + ' words (task: ' + (L.writingLabel || L.writingWords) + ') · linking words found: ' + (sug.lk && sug.lk.length ? esc(sug.lk.join(', ')) : 'none') + '</p></div>';
-    if (n) h += aiCard('w', ic('ai') + ' Get it marked by AI', ['Tap Gemini below. It copies a prompt with the task, the exam marks and your text.', 'Paste it and send.', 'Copy the AI\'s whole answer. Paste it below.'], writingPrompt(sec), true, true);
+    if (n) h += aiCard('w', ic('ai') + ' Get it marked by AI', ['Tap Gemini below. It copies a prompt with the task, the exam marks and your text.', 'Paste it and send.'].concat(lowLevel() ? ['Gemini asks: Uzbek or Russian? Answer it.'] : []).concat(['Read your feedback. Then copy the AI\'s whole answer and paste it below.']), writingPrompt(sec), true, true);
     h += '<div class="card"><h3>Example answer</h3><div class="script" style="white-space:pre-wrap">' + esc(w.m) + '</div><p class="small mute" style="margin-bottom:0">' + words(w.m) + ' words. Compare it with yours: every point, details, linking words.</p></div>';
     h += '<div class="card"><h3>Mark it like the teacher</h3><p class="small mute" style="margin-top:0">The exam gives 0–5 for each of these 5 things. The app suggests some marks. Use the AI\'s marks, or count your grammar mistakes yourself.</p>'
       + '<div id="wcrit">' + critHtml(WCRIT, sec.marks, sug, 'w') + '</div><p id="wtot" style="margin:10px 0 0">' + totHtml(WCRIT, sec.marks) + '</p>'
@@ -753,17 +753,27 @@
 
   // ---------- marking writing and speaking with the exam criteria (0-5 each) ----------
   var WCRIT = [
-    ['task', 'Task', 'All the points, with some details. The right length.'],
-    ['org', 'Organisation', 'A clear start, middle and end. Ideas in a good order. Capitals and full stops.'],
-    ['gram', 'Grammar', 'Mistakes in grammar and word forms. 0–2 mistakes = 5 · 3 = 4 · 4–5 = 3 · 6–7 = 2 · 8 or more = 1.'],
-    ['voc', 'Vocabulary', 'Different words that fit the topic. Not the same words again and again.'],
-    ['link', 'Linking words', 'Ideas joined with linking words, used correctly.']
+    ['task', 'Task', 'All the points, with details, on topic, the right length. 1–2 gaps = 5 · 3–5 = 3 · 6 or more = 1.'],
+    ['org', 'Organisation', 'A clear start, middle and end; ideas in a good order. 1–2 problems = 5 · 3–5 = 3 · 6 or more = 1.'],
+    ['gram', 'Grammar', 'Grammar mistakes. 1–2 = 5 · 3–5 = 3 · 6 or more = 1. A 5 also needs some correct longer sentences.'],
+    ['voc', 'Vocabulary', 'Topic words, not the same words again and again. 1–2 wrong words = 5 · 3–5 = 3 · 6 or more = 1.'],
+    ['link', 'Linking words', 'Ideas joined with linking words, used correctly. 1–2 mistakes = 5 · 3–5 = 3 · 6 or more = 1.']
   ];
   var SCRIT = [
-    ['sgram', 'Grammar', '5: only 1–2 mistakes, tries longer sentences · 3: 3–5 mistakes, simple sentences · 1: 6 or more mistakes.'],
-    ['svoc', 'Vocabulary and pronunciation', '5: the right words, easy to understand · 3: some wrong words, mostly clear · 1: very few words, hard to understand.'],
-    ['scom', 'Communication', '5: full answers, keeps talking, needs no help · 3: answers, but needs some help · 1: very short answers, needs a lot of help.']
+    ['sgram', 'Grammar', ''],
+    ['svoc', 'Vocabulary and pronunciation', ''],
+    ['scom', 'Communication', '']
   ];
+  // the centre's speaking bands: 1-2 mistakes = 5, 3-5 = 3, 6 or more = 1 (Elementary: 6-10 = 1); what a 5 needs depends on the level
+  var SBANDS = {
+    beginner: ['correct simple sentences', 'enough words for the task, clear pronunciation', 'understands the questions and answers them; does not need them again'],
+    elementary: ['good control of simple sentences', 'everyday words, easy to understand', 'keeps a simple conversation going with very little help'],
+    b1: ['simple sentences correct, and tries some longer, harder ones (if, which, have done)', 'enough words to give and share opinions; clear stress and sounds', 'starts turns, not only answers; asks the partner and agrees on an answer with little help']
+  };
+  function setSpeakCrit() {
+    var b = SBANDS[L.id] || SBANDS.b1, one = L.id === 'elementary' ? '6–10' : '6 or more';
+    SCRIT.forEach(function (c, i) { c[2] = '5 = ' + b[i] + ', 1–2 mistakes · 3 = 3–5 mistakes · 1 = ' + one + ' mistakes.'; });
+  }
   function linkers() {
     return (L.writingLink || 'and, but, because, so, then').split(/,\s*/).concat(['and', 'but', 'because', 'so', 'then', 'also', 'when', 'however', 'although', 'first', 'finally'])
       .filter(function (x, i, a) { return a.indexOf(x) === i; });
@@ -853,14 +863,12 @@
     { k: 'gemini', n: 'Gemini', u: 'https://gemini.google.com/app', d: 'gemini.google.com', c: '#4285F4', voice: true }
   ];
   function myAi() { return localStorage.getItem('examprep-ai'); }
-  var FBL = { en: 'English', uz: "O'zbekcha", ru: 'Русский' }, AIG = {};
-  function fbLang() { var v = localStorage.getItem('examprep-fb'); if (FBL[v]) return v; if (window.UI_LANG && window.UI_LANG !== 'en') return window.UI_LANG; return /^(beginner|elementary)$/.test(L.id) ? 'uz' : 'en'; }
+  function lowLevel() { return /^(beginner|elementary)$/.test(L.id); }
   function aiCard(id, title, steps, gen, open, paste) {
-    AIG[id] = gen; AIP[id] = gen(fbLang());
-    var voice = id === 'sp', list = AIS.filter(function (a) { return !voice || a.voice; }), me = myAi(), fl = fbLang();
+    AIP[id] = gen();
+    var voice = id === 'sp', list = AIS.filter(function (a) { return !voice || a.voice; });
     return '<div class="card"><details' + (open ? ' open' : '') + '><summary><b>' + title + '</b></summary>'
       + '<ol class="small" style="padding-left:22px;margin:8px 0">' + steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>'
-      + '<div class="row small" style="gap:6px;margin:0 0 8px"><span>Feedback in:</span>' + Object.keys(FBL).map(function (l) { return '<button class="chip' + (l === fl ? ' sel' : '') + '" data-fbl="' + id + ':' + l + '">' + FBL[l] + '</button>'; }).join('') + '</div>'
       + '<div class="ais">' + list.map(function (a) {
         return '<button class="aib" data-aiopen="' + id + ':' + a.k + '"><span class="aiic" style="background:' + a.c + '">' + a.n[0]
           + '<img alt="" src="https://www.google.com/s2/favicons?domain=' + a.d + '&sz=64" onerror="this.remove()"></span>' + a.n + '</button>';
@@ -874,12 +882,6 @@
     var ex = id === 'sp' ? 'APP S 4 3 3 U19G U10V' : 'APP W 4 3 2 3 4 U7G U5V';
     return '<div class="paste"><b class="small">' + tx({ en: 'Paste the AI\'s whole answer here:', uz: "AI javobini to'liq shu yerga qo'ying:", ru: 'Вставьте сюда весь ответ ИИ:' }) + '</b>'
       + '<textarea id="apl-' + id + '" placeholder="… ' + ex + '" autocomplete="off" style="min-height:70px;margin-top:6px"></textarea><button class="btn" data-apl="' + id + '" style="margin-top:6px;width:100%">' + tx({ en: 'Use it', uz: 'Ishlatish', ru: 'Готово' }) + '</button><div class="small" id="aplmsg-' + id + '" style="margin-top:4px"></div></div>';
-  }
-  function setLang(v) {
-    var l = v.split(':')[1];
-    try { localStorage.setItem('examprep-fb', l); } catch (e) { }
-    Object.keys(AIG).forEach(function (k) { if ($('#aip-' + k)) { AIP[k] = AIG[k](l); $('#aip-' + k).value = AIP[k]; } });
-    $$('[data-fbl]').forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-fbl').split(':')[1] === l); });
   }
   // the AI's last line, e.g. "APP W 4 3 2 3 4 U7G U5V": marks in criteria order, then weak units
   function useAppLine(id) {
@@ -920,68 +922,71 @@
     window.open(a.u, '_blank', 'noopener');
   }
   function critLines(list) { return list.map(function (c, i) { return (i + 1) + '. ' + c[1] + ': ' + c[2]; }).join('\n'); }
-  function langRule(l, voice) {
-    if (l === 'en') return 'Write your feedback in simple English for ' + aName() + ' student: short sentences and easy words.';
-    var nm = l === 'uz' ? 'Uzbek (Latin script)' : 'Russian';
-    return (voice ? 'Do the whole test in English. After the test, give ALL your feedback in ' : 'Write ALL your feedback in ') + nm + ', headings too. '
-      + 'I am ' + aName() + ' student, so use short, simple sentences. Keep my English words, my mistakes and your corrections in English, and explain each one in ' + nm + ' with one easy English example.';
-  }
   function aName() { return (/^[AEIOU]/.test(L.name) ? 'an ' : 'a ') + L.name; }
-  function courseList() {
-    return (L.units || []).map(function (u) { return 'Unit ' + u.u + ' (' + u.t + '): grammar: ' + u.g + '; words: ' + u.v; }).join('\n');
+  // beginners and elementary choose Uzbek or Russian in the chat; the others get simple English
+  function langAsk(when) {
+    if (!lowLevel()) return 'Language: write all your feedback in simple English for ' + aName() + ' student: short sentences, easy words.';
+    return 'Language: ' + when + ', ask me only this and wait for my answer:\n'
+      + '"Feedback in Uzbek or Russian? / Izoh o\'zbekchami yoki ruschami? / Отзыв на узбекском или русском?"\n'
+      + 'Then write ALL your feedback in the language I choose (Uzbek in Latin script), headings too. Keep my English words, my mistakes and the corrections in English. Use very short, easy sentences: I am ' + aName() + ' student.';
   }
-  function weakRule() {
-    return 'My weak points: a short list of the grammar topics and word topics I must revise, the most important first. Use the topic names and unit numbers from my course list below.';
+  function feedbackRule(kind, max) {
+    var n = kind === 'W' ? 5 : 3, ex = kind === 'W' ? 'Linking words 2/5' : 'Communication 2/5';
+    return 'My feedback must be SHORT and easy to read on a phone: about 120 words, no table, no long paragraphs, no list of every mistake. Use exactly these 5 headings:\n'
+      + '1. Mark: total out of ' + max + ' and the percentage. The pass mark is ' + L.pass + '%: write "Pass" or "Not yet".\n'
+      + '2. Good: one thing I did well, one sentence.\n'
+      + '3. Work on: the 2 or 3 things that will raise my mark the most, the most important first. For each one: the mark it costs me (e.g. "' + ex + '"), what to do in one short sentence, and one example: my words → the correct words.\n'
+      + '4. Revise: 1–3 topics from my course list, as "Unit 7: past simple".\n'
+      + '5. Next time: one sentence I can remember before my next ' + (kind === 'W' ? 'writing' : 'speaking') + '.\n'
+      + 'Do not give the ' + n + ' marks one by one in the feedback: the app shows them.';
   }
   function appRule(kind, names) {
     var ex = kind === 'W' ? 'APP W 4 3 2 3 4 U7G U19G U5V' : 'APP S 4 3 3 U19G U10V';
-    return 'At the very end, write ONE line for my practice app, exactly like this example, in English letters:\n' + ex + '\n'
-      + 'This line is read by a computer: always write it, put it on its own line, start it with APP, use only numbers and codes, and no bold, stars, quotes or code blocks.\n'
-      + 'After "APP ' + kind + '", write my ' + names.length + ' marks (0–5) in this order: ' + names.join(', ') + '. Then write up to 5 codes for my weak points from the course list: U + unit number + G for grammar or V for words. Nothing else on that line.';
+    return 'After the feedback, write a line with only "---". Under it, write ONE line for my practice app, exactly like this example, in English letters:\n' + ex + '\n'
+      + 'A computer reads this line: always write it, as the very last line, start it with APP, only numbers and codes, no bold, stars, quotes or code blocks, and never translate it.\n'
+      + 'After "APP ' + kind + '", write my ' + names.length + ' marks (0–5) in this order: ' + names.join(', ') + '. Then up to 5 codes for the course topics I must revise: U + unit number + G for grammar or V for words. Nothing else on that line.';
+  }
+  function courseList() {
+    return (L.units || []).map(function (u) { return 'Unit ' + u.u + ' (' + u.t + '): grammar: ' + u.g + '; words: ' + u.v; }).join('\n');
   }
   function writingPrompt(sec) {
     var w = sec.w;
-    return function (l) {
+    return function () {
       var t = (sec.text || '').trim();
-      return 'You are an English examiner. Mark my writing for the ' + lvlName() + ' level final exam. Be fair and strict, like a real examiner.\n\n'
+      return 'You are an English examiner. Mark my writing for the ' + lvlName() + ' level final exam. Be fair and strict, like the real exam.\n\n'
         + 'The task: ' + w.t + ' Write ' + (L.writingLabel || L.writingWords) + ' words. Say:\n' + w.b.map(function (x) { return '- ' + x; }).join('\n') + '\n\n'
-        + 'Give a mark from 0 to 5 for each of these 5 things:\n' + critLines(WCRIT) + '\n\n'
-        + 'Language: ' + langRule(l) + '\n\n'
-        + 'Answer in this order:\n'
-        + '1. A table: each of the 5 things, the mark, and one short reason.\n'
-        + '2. The total out of 25 and the percentage. The pass mark is ' + L.pass + '%.\n'
-        + '3. All my mistakes: my words → the correct words → a short, simple rule.\n'
-        + '4. ' + weakRule() + '\n'
-        + '5. Three things to do better next time.\n'
-        + '6. My text with the mistakes corrected. Keep my ideas and my level. Do not make it much harder.\n\n'
+        + 'Mark each of these from 0 to 5 (4 and 2 are in between):\n' + critLines(WCRIT) + '\n\n'
+        + langAsk('Before you write any feedback') + '\n\n'
+        + feedbackRule('W', 25) + '\n\n'
         + appRule('W', WCRIT.map(function (c) { return c[1]; })) + '\n\n'
+        + 'If I ask for more later (all my mistakes, my text corrected), help me, and end that answer with the same APP line.\n\n'
         + 'My course list (Units 1–20):\n' + courseList() + '\n\n'
-        + 'My text (' + words(t) + ' words):\n"""\n' + (t || '(empty)') + '\n"""';
+        + 'My text (' + words(t) + ' words):\n\"\"\"\n' + (t || '(empty)') + '\n\"\"\"';
     };
   }
   function speakPrompt(n, body, start) {
-    return function (l) {
+    return function () {
       return 'You are my English speaking examiner for the ' + lvlName() + ' level final exam. We are using voice mode. Speak slowly and clearly, in simple English for my level.\n\n'
         + 'This is Speaking Part ' + n + '. ' + body + '\n\n'
         + 'Rules:\n- Ask one question at a time, then wait for my answer.\n- Do not correct me or give marks during the test.\n'
         + '- If I don\'t understand, say it again once, then say it in easier words.\n- If my answer is very short, ask "Why?" or "Can you tell me more?" one time.\n\n'
-        + 'When the test is finished, mark me from 0 to 5 for each of these:\n' + critLines(SCRIT) + '\n\n'
-        + 'Language: ' + langRule(l, true) + '\n\n'
-        + 'After the test, tell me: 1) my 3 marks with one short reason each, 2) the total out of 15 and the percentage (the pass mark is ' + L.pass + '%), 3) my main mistakes (what I said → the correct way, 5 at most), 4) ' + weakRule() + ' 5) 3 tips for next time. '
-        + 'You hear me through speech recognition, so do not take off marks for small sounds you are not sure about. Also write the feedback as text so I can read it.\n\n'
+        + 'When the test is finished, mark me from 0 to 5 for each of these (4 and 2 are in between):\n' + critLines(SCRIT) + '\n'
+        + 'You hear me through speech recognition: do not take off marks for small sounds you are not sure about.\n\n'
+        + langAsk('When the test is finished, before any feedback') + '\n\n'
+        + feedbackRule('S', 15) + ' Say the feedback and also write it as text.\n\n'
         + appRule('S', SCRIT.map(function (c) { return c[1]; })) + '\n\n'
         + 'My course list (Units 1–20):\n' + courseList() + '\n\n'
         + 'Start now: say "Hello! Are you ready? Let\'s start." and ' + (start || 'ask the first question.');
     };
   }
-  var SP_STEPS = ['Tap Gemini below. It copies the examiner prompt.', 'Paste it, send it, then turn on <b>voice mode</b>.', 'Do the test out loud.', 'At the end it gives you marks and a line that starts with APP. Paste it in <b>Mark my speaking</b>.'];
-  function spAiQs(n, qs) { return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, 'Ask me these questions, in this order:\n' + qs.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n')), true); }
+  function spSteps() { return ['Tap Gemini below. It copies the examiner prompt.', 'Paste it, send it, then turn on <b>voice mode</b>.', 'Do the test out loud.'].concat(lowLevel() ? ['At the end Gemini asks: Uzbek or Russian? Answer it.'] : []).concat(['Read your feedback. Then copy the whole answer and paste it in <b>Mark my speaking</b>.']); }
+  function spAiQs(n, qs) { return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', spSteps(), speakPrompt(n, 'Ask me these questions, in this order:\n' + qs.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n')), true); }
   function spAiTalk(n, task) {
     var b = 'Read me the task: "' + task.say + '"\nMy pictures show: ' + task.scene.map(function (x) { return x[1]; }).join(', ') + '. (I can see them on my screen.)\n'
       + (/together/i.test(task.say) ? 'This is a pair task, so you are also my partner. Talk with me for about ' + fmtSec(task.time) + ': give your own short ideas, ask what I think, and let me speak more than you. Do not decide everything for me.'
         : 'Then let me talk for about ' + fmtSec(task.time) + '. Do not interrupt me.')
       + (task.follow ? '\nAfter that, ask me these questions one by one:\n' + task.follow.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n') : '');
-    return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(n, b), true);
+    return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', spSteps(), speakPrompt(n, b), true);
   }
   function spAiInfo(set) {
     var a = set.a, b = set.b, ka = Object.keys(a.info), kb = Object.keys(b.info);
@@ -989,7 +994,7 @@
       + 'Step 1: I ask you questions. You know about ' + a.who + ': ' + ka.map(function (k) { return k + ' = ' + a.info[k]; }).join('; ') + '. I will ask about: ' + ka.join(', ') + '. Answer with short answers. If my question has a mistake, still answer, but remember the mistake for the end.\n'
       + 'Step 2: you ask me about ' + b.who + '. I have the information on my screen. Ask these questions one by one:\n' + kb.map(function (k, i) { return (i + 1) + '. ' + set.askB[k]; }).join('\n') + '\n'
       + 'Start with step 1: tell me to ask my first question.';
-    return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', SP_STEPS, speakPrompt(2, body, 'tell me to ask my first question.'), true);
+    return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', spSteps(), speakPrompt(2, body, 'tell me to ask my first question.'), true);
   }
 
   // ---------- unit tests ----------
@@ -1279,7 +1284,7 @@
 
   // ---------- events ----------
   app.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-mk],[data-ai],[data-aiopen],[data-unit],[data-fbl],[data-apl],[data-seek],[data-step]');
+    var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-mk],[data-ai],[data-aiopen],[data-unit],[data-apl],[data-seek],[data-step]');
     if (!el || el.disabled) return;
     var go = el.getAttribute('data-go');
     if (el.hasAttribute('data-pick')) {
@@ -1304,7 +1309,6 @@
     if (el.hasAttribute('data-drill')) return drill(el.getAttribute('data-drill'));
     if (el.hasAttribute('data-seek')) { var au = $('#realau'); if (au) { au.currentTime = +el.getAttribute('data-seek'); au.play(); } return; }
     if (el.hasAttribute('data-unit')) return unitTest(+el.getAttribute('data-unit'));
-    if (el.hasAttribute('data-fbl')) return setLang(el.getAttribute('data-fbl'));
     if (el.hasAttribute('data-apl')) return useAppLine(el.getAttribute('data-apl'));
     if (el.hasAttribute('data-aiopen')) return aiOpen(el.getAttribute('data-aiopen'), el);
     if (el.hasAttribute('data-ai')) return aiCopy(el.getAttribute('data-ai'), el);
@@ -1434,6 +1438,7 @@
   window.startApp = function () {
     if (L) return;
     L = window.LEVEL;
+    setSpeakCrit();
     // add the official Cambridge sample tasks (official.js) to this level's writing topics and speaking banks
     var OF = (window.OFFICIAL || {})[L.id] || {};
     if (OF.writing) L.writing = L.writing.concat(OF.writing);
