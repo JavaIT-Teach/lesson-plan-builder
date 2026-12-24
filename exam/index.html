@@ -118,10 +118,10 @@ h1,.hero{font-size:30px;font-weight:800;background:var(--g1);-webkit-background-
 .lvl:hover{transform:translateY(-2px)}
 .lvl{position:relative;overflow:hidden;padding-left:76px}
 .lvl::before{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.5)}
-.lvl:nth-of-type(1)::before{content:"🌱";background:linear-gradient(135deg,#34D399,#06B6D4)}
-.lvl:nth-of-type(2)::before{content:"🚀";background:linear-gradient(135deg,#FBBF24,#F59E0B)}
-.lvl:nth-of-type(3)::before{content:"⚡";background:linear-gradient(135deg,#FB923C,#EA580C)}
-.lvl:nth-of-type(4)::before{content:"🏆";background:linear-gradient(135deg,#F97316,#EF4444)}
+.lvl:nth-of-type(1)::before{content:"A1";background:linear-gradient(135deg,#34D399,#06B6D4)}
+.lvl:nth-of-type(2)::before{content:"A2";background:linear-gradient(135deg,#FBBF24,#F59E0B)}
+.lvl:nth-of-type(3)::before{content:"B1";background:linear-gradient(135deg,#FB923C,#EA580C)}
+.lvl:nth-of-type(4)::before{content:"B1+";background:linear-gradient(135deg,#F97316,#EF4444)}
 .lvl b{font-size:20px}
 .top{background:rgba(255,255,255,.85);color:var(--ink);border-bottom:3px solid transparent;border-image:var(--g1) 1;box-shadow:0 4px 16px rgba(124,45,18,.08)}
 .foot{background:rgba(255,255,255,.6);border-top:1px solid rgba(255,255,255,.8)}
@@ -166,7 +166,33 @@ body.home .tile{background:rgba(255,255,255,.78)}
 .confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{top:105vh;transform:rotate(720deg) translateX(40px)}}
 @media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}.tile,.btn,.lvl{transition:none}}
+.coach{border:2px solid var(--blue,#2563EB)}
+.coach .cnext{display:flex;gap:12px;align-items:center;margin:14px 0 12px}
+.coach .cic{font-size:34px;line-height:1}
+.coach .ct{font-size:19px;font-weight:800;line-height:1.2}
+.coach a.pill{text-decoration:none;cursor:pointer}
+.pill.mid{background:#FEF3C7;color:#B45309}
+details.allp{margin:12px 0}
+details.allp>summary{cursor:pointer;font-weight:700;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);list-style:none}
+details.allp>summary::-webkit-details-marker{display:none}
+details.allp>summary::after{content:' ▾';float:right}
+details.allp[open]>summary::after{content:' ▴'}
+.coach .hw{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.04);font-size:14px}
+.coach .hw .dots{display:flex;gap:5px;flex:1}
+.coach .hw .dots i{width:14px;height:14px;border-radius:50%;background:#E5E7EB}
+.coach .hw .dots i.on{background:var(--ok)}
+.i{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex-shrink:0}
+.i.fill{fill:currentColor;stroke:none}
+.i.g{color:var(--ok)}.i.r{color:var(--bad)}
+.rchk .ic .i{width:20px;height:20px}
+.sk .ico .i{color:#fff;width:20px;height:20px}
+.score .i{stroke:#EA580C;width:.75em;height:.75em;vertical-align:-.05em}
+.coach .cic{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#F97316,#EF4444);box-shadow:0 4px 12px rgba(239,68,68,.25);font-size:inherit}
+.coach .cic .i{color:#fff;width:24px;height:24px}
+.lvl::before{color:#fff;font-weight:800;font-size:15px!important;letter-spacing:.02em}
+.btn .i{margin:0 2px}
 </style>
+<script src="icons.js"></script>
 <script src="i18n.js"></script>
 <script src="info.js"></script>
 <script src="tg.js"></script>
@@ -175,6 +201,34 @@ body.home .tile{background:rgba(255,255,255,.78)}
 <body>
 <div id="app"></div>
 <script>
+// Updates: students tap "Update the app" to fetch fresh copies of every file (results in localStorage stay).
+// The button lights up by itself when the server has files newer than the last update on this phone.
+(function(){
+  function lv() { try { return localStorage.getItem('examprep-level') || ''; } catch (e) { return ''; } }
+  function files() { var l = lv(), f = ['index.html', 'app.js', 'icons.js', 'i18n.js', 'info.js', 'tg.js', 'official.js']; if (l) f.push(l + '.js', 'units-' + l + '.js'); return f; }
+  function newest() {
+    return Promise.all(files().map(function (f) {
+      return fetch(f, { method: 'HEAD', cache: 'no-store' }).then(function (r) { return Date.parse(r.headers.get('last-modified') || '') || 0; }).catch(function () { return 0; });
+    })).then(function (t) { return Math.max.apply(null, t); });
+  }
+  function mark(t) { try { if (t) localStorage.setItem('examprep-updated', String(t)); } catch (e) {} }
+  window.hardRefresh = function () {
+    var jobs = files().map(function (f) { return fetch(f, { cache: 'reload' }).catch(function () {}); });
+    if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }).catch(function () {}));
+    if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (r) { r.forEach(function (x) { x.unregister(); }); }).catch(function () {}));
+    jobs.push(newest().then(mark));
+    Promise.all(jobs).then(function () { location.replace(location.pathname + '?r=' + Date.now()); });
+  };
+  // cb(true) when the server has something newer than this phone's last update
+  window.checkUpdate = function (cb) {
+    newest().then(function (t) {
+      var had = 0; try { had = +localStorage.getItem('examprep-updated') || 0; } catch (e) {}
+      if (!had) { mark(t); return cb(false); }
+      cb(t > had);
+    });
+  };
+  if (/[?&]r=/.test(location.search) && history.replaceState) history.replaceState(null, '', location.pathname);
+})();
 (function(){
   var LV = { 'beginner': ['Beginner', 'A1 · Listening 20, Reading 22, Writing 40 words, Speaking 2 parts'],
              'elementary': ['Elementary', 'A2 · Listening 20, Reading 15, Writing 60 words, Speaking 2 parts'],
@@ -186,8 +240,10 @@ body.home .tile{background:rgba(255,255,255,.78)}
   function picker() {
     document.body.classList.add('home');
     app.innerHTML = langChips() + '<h1>Final Exam Practice</h1><p class="mute" style="margin-top:0">Choose your level. The app remembers it on this phone.</p>'
-      + Object.keys(LV).map(function (k) { return '<button class="lvl" data-lv="' + k + '"><b>' + LV[k][0] + '</b><span>' + LV[k][1] + '</span></button>'; }).join('');
+      + Object.keys(LV).map(function (k) { return '<button class="lvl" data-lv="' + k + '"><b>' + LV[k][0] + '</b><span>' + LV[k][1] + '</span></button>'; }).join('')
+      + '<button class="btn ghost" data-hr style="margin-top:14px">' + ic('refresh') + ' Update the app</button>';
     app.onclick = function (e) {
+      var u = e.target.closest('[data-hr]'); if (u) { u.disabled = true; u.textContent = 'Updating…'; return window.hardRefresh(); }
       var b = e.target.closest('[data-lv]'); if (!b) return;
       try { localStorage.setItem('examprep-level', b.getAttribute('data-lv')); } catch (e2) {}
       location.href = location.pathname;

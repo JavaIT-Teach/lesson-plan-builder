@@ -43,11 +43,11 @@
   p(/^Final (\d+)%$/, 'Yakuniy $1%', 'Итог $1%');
   a('Practise one part', 'Bitta qismni mashq qilish', 'Тренировать одну часть');
   a('Grammar check', 'Grammatika', 'Грамматика');
-  a('🎧 Listening', '🎧 Tinglash (Listening)', '🎧 Аудирование (Listening)');
-  a('📖 Reading', "📖 O'qish (Reading)", '📖 Чтение (Reading)');
-  a('✍️ Writing', '✍️ Yozish (Writing)', '✍️ Письмо (Writing)');
-  a('🗣️ Speaking', '🗣️ Gapirish (Speaking)', '🗣️ Говорение (Speaking)');
-  a('🧩 Grammar and vocabulary', "🧩 Grammatika va so'zlar", '🧩 Грамматика и лексика');
+  a('Listening', 'Tinglash (Listening)', 'Аудирование (Listening)');
+  a('Reading', "O'qish (Reading)", 'Чтение (Reading)');
+  a('Writing', 'Yozish (Writing)', 'Письмо (Writing)');
+  a('Speaking', 'Gapirish (Speaking)', 'Говорение (Speaking)');
+  a('Grammar and vocabulary', "Grammatika va so'zlar", 'Грамматика и лексика');
   a('real audio', 'haqiqiy audio', 'настоящее аудио');
   p(/^: (\d+) minutes, (\d+) questions, with $/, ': $1 daqiqa, $2 ta savol, ', ': $1 минут, $2 вопросов, ');
   a('real exam audio', 'haqiqiy imtihon audiosi bilan', 'с настоящим аудио экзамена');
@@ -57,7 +57,7 @@
   p(/^(\d+) questions$/, '$1 ta savol', '$1 вопросов');
   p(/^([\d–]+) words$/, "$1 so'z", '$1 слов');
   p(/^Speaking (\d) · (.*)$/, function (m) { return 'Gapirish ' + m[1] + ' · ' + m[2]; }, function (m) { return 'Говорение ' + m[1] + ' · ' + m[2]; });
-  p(/^⏱ (\d+) min$/, '⏱ $1 daq', '⏱ $1 мин');
+  p(/^(\d+) min$/, '$1 daq', '$1 мин');
   a('with the question paper', 'savollar varag\'i bilan', 'с листом заданий');
   p(/^Part (\d)$/, '$1-qism', 'Часть $1');
   p(/^(Listening|Reading) test (\d+)$/, function (m) { return (m[1] === 'Listening' ? 'Tinglash' : "O'qish") + ' testi ' + m[2]; }, function (m) { return (m[1] === 'Listening' ? 'Аудирование' : 'Чтение') + ', тест ' + m[2]; });
@@ -108,9 +108,9 @@
   a('Use it', 'Qo\'llash', 'Применить');
   p(/^(\d+) \/ (\d+) right$/, "$1 / $2 to'g'ri", '$1 / $2 верно');
   p(/^(\d+) \/ (\d+) points$/, '$1 / $2 ball', '$1 / $2 балла');
-  p(/^▶ Play \((\d) left\)$/, '▶ Tinglash ($1 marta qoldi)', '▶ Слушать (осталось $1)');
-  a('▶ Play', '▶ Tinglash', '▶ Слушать');
-  a('■ Stop', "■ To'xtatish", '■ Стоп');
+  p(/^Play \((\d) left\)$/, 'Tinglash ($1 marta qoldi)', 'Слушать (осталось $1)');
+  a('Play', 'Tinglash', 'Слушать');
+  a('Stop', "To'xtatish", 'Стоп');
   a('No plays left', 'Tinglash tugadi', 'Прослушиваний не осталось');
   a('Audio script', 'Audio matni', 'Текст аудио');
   p(/^No answer\. $/, 'Javob yo\'q. ', 'Нет ответа. ');
@@ -192,7 +192,7 @@
   p(/^Speaking (\d) · (\d+) of (\d+)$/, 'Gapirish $1 · $2/$3', 'Говорение $1 · $2 из $3');
   p(/^Speaking (\d) · (.+)$/, 'Gapirish $1 · $2', 'Говорение $1 · $2');
   a('The examiner asks you. Listen and answer out loud.', "Imtihon oluvchi so'raydi. Tinglang va ovoz chiqarib javob bering.", 'Экзаменатор спрашивает. Слушайте и отвечайте вслух.');
-  a('▶ Ask me', "▶ Savol bering", '▶ Задать вопрос');
+  a('Ask me', "Savol bering", 'Задать вопрос');
   p(/^Answer in (\d+) seconds$/, '$1 soniyada javob bering', 'Ответьте за $1 секунд');
   a('Answer now...', 'Endi javob bering...', 'Отвечайте...');
   a('Time! Next question.', 'Vaqt tugadi! Keyingi savol.', 'Время! Следующий вопрос.');
@@ -201,7 +201,7 @@
   a('Next question', 'Keyingi savol', 'Следующий вопрос');
   a('Next part', 'Keyingi qism', 'Следующая часть');
   a('Finish speaking', 'Gapirishni tugatish', 'Завершить говорение');
-  a('▶ Listen to the examiner', "▶ Imtihon oluvchini tinglash", '▶ Послушать экзаменатора');
+  a('Listen to the examiner', "Imtihon oluvchini tinglash", 'Послушать экзаменатора');
   a('Start talking', 'Gapirishni boshlash', 'Начать говорить');
   p(/^Talk for about (\d+) (minute|minutes|seconds)$/, function (m) { return 'Taxminan ' + m[1] + (m[2] === 'seconds' ? ' soniya' : ' daqiqa') + ' gapiring'; }, function (m) { return 'Говорите около ' + m[1] + (m[2] === 'seconds' ? ' секунд' : (m[1] === '1' ? ' минуты' : ' минут')); });
   p(/^Talking\.\.\. (\d+) s$/, 'Gapiryapsiz... $1 s', 'Говорите... $1 с');
@@ -209,7 +209,7 @@
   a('If you stop, talk about:', "To'xtab qolsangiz, bular haqida gapiring:", 'Если остановились, расскажите о:');
   a('Useful phrases', 'Foydali iboralar', 'Полезные фразы');
   a('Then the examiner asks:', "Keyin imtihon oluvchi so'raydi:", 'Затем экзаменатор спрашивает:');
-  p(/^▶ Question (\d+)$/, '▶ $1-savol', '▶ Вопрос $1');
+  p(/^Question (\d+)$/, '$1-savol', 'Вопрос $1');
   a('show', "ko'rsatish", 'показать');
   p(/^Answer each one in 2–3 sentences\. Give a reason:$/, 'Har biriga 2–3 gap bilan javob bering. Sabab ayting:', 'Отвечайте на каждый 2–3 предложениями. Объясните причину:');
   a('New task', 'Yangi topshiriq', 'Новое задание');
@@ -229,11 +229,11 @@
   a('Not quite. Look at the word order. Try again.', "Unchalik emas. So'z tartibiga qarang. Qayta urinib ko'ring.", 'Не совсем. Посмотрите на порядок слов. Попробуйте ещё.');
   a('Good! You asked all the questions.', "Yaxshi! Barcha savollarni berdingiz.", 'Отлично! Вы задали все вопросы.');
   p(/^First try right: (\d+) \/ (\d+)$/, "Birinchi urinishda to'g'ri: $1 / $2", 'С первой попытки: $1 / $2');
-  a('▶ Listen to the question', '▶ Savolni tinglash', '▶ Послушать вопрос');
+  a('Listen to the question', 'Savolni tinglash', 'Послушать вопрос');
   a('In the exam, give short answers:', 'Imtihonda qisqa javob bering:', 'На экзамене отвечайте коротко:');
   a('Then ask your partner the same questions.', "Keyin sherigingizga ham shu savollarni bering.", 'Затем задайте партнёру те же вопросы.');
-  a('● Record my answer', '● Javobimni yozib olish', '● Записать мой ответ');
-  a('● Record again', '● Qayta yozib olish', '● Записать снова');
+  a('Record my answer', 'Javobimni yozib olish', 'Записать мой ответ');
+  a('Record again', 'Qayta yozib olish', 'Записать снова');
   a('Recording…', 'Yozilmoqda…', 'Идёт запись…');
   p(/^You spoke for (\d+) seconds\. Listen to yourself\.$/, "Siz $1 soniya gapirdingiz. O'zingizni tinglang.", 'Вы говорили $1 секунд. Послушайте себя.');
   a('The microphone is blocked. You can still practise out loud.', "Mikrofon bloklangan. Baribir ovoz chiqarib mashq qilishingiz mumkin.", 'Микрофон заблокирован. Можно всё равно тренироваться вслух.');
@@ -243,8 +243,8 @@
   a('Leave the speaking test?', 'Gapirish testidan chiqasizmi?', 'Выйти из теста по говорению?');
 
   // ---- AI
-  a('🤖 Get it marked by AI', "🤖 AI'ga baholatish", '🤖 Проверка через ИИ');
-  a('🎙 Practise with an AI examiner (voice)', '🎙 AI imtihon oluvchi bilan mashq (ovozli)', '🎙 Тренировка с ИИ-экзаменатором (голос)');
+  a('Get it marked by AI', "AI'ga baholatish", 'Проверка через ИИ');
+  a('Practise with an AI examiner (voice)', 'AI imtihon oluvchi bilan mashq (ovozli)', 'Тренировка с ИИ-экзаменатором (голос)');
   a('Tap Gemini below. It copies a prompt with the task, the exam marks and your text.', "Pastdagi Gemini'ni bosing. U topshiriq, imtihon mezonlari va matningiz bilan promptni nusxalaydi.", 'Нажмите Gemini ниже. Будет скопирован запрос с заданием, критериями и вашим текстом.');
   a('Paste it and send.', "Uni joylashtiring va yuboring.", 'Вставьте и отправьте.');
   a("Copy the AI's last line (APP W …) and paste it at the bottom of this card. Your marks and weak points fill in.", "AI javobining oxirgi qatorini (APP W …) nusxalab, shu kartaning pastiga joylashtiring. Baholar va zaif tomonlar o'zi to'ldiriladi.", 'Скопируйте последнюю строку ответа ИИ (APP W …) и вставьте внизу этой карточки. Оценки и слабые места заполнятся сами.');
@@ -319,7 +319,7 @@
   a('Speaking (your mark)', "Gapirish (o'z bahoingiz)", 'Говорение (ваша оценка)');
   p(/^Unit (\d+) · (.+)$/, 'Unit $1 · $2', 'Unit $1 · $2');
   a('Real exam audio', 'Haqiqiy imtihon audiosi', 'Настоящее аудио экзамена');
-  a('🎧 Real exam audio', '🎧 Haqiqiy imtihon audiosi', '🎧 Настоящее аудио экзамена');
+  a('Real exam audio', 'Haqiqiy imtihon audiosi', 'Настоящее аудио экзамена');
   a('Real recorded audio, like the exam. It plays straight through and every recording is said twice.', "Imtihondagidek haqiqiy yozuv. U to'xtovsiz o'ynaydi va har bir yozuv ikki marta aytiladi.", 'Настоящая запись, как на экзамене. Она идёт без остановки, каждая запись звучит дважды.');
   a("Press play once and don't stop it, like in the exam.", "Bir marta boshlang va to'xtatmang, imtihondagidek.", 'Нажмите play один раз и не останавливайте, как на экзамене.');
   p(/^Sample test, (\d+) questions$/, 'Namuna test, $1 ta savol', 'Пример теста, $1 вопросов');

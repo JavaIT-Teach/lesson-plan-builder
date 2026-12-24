@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam prep calendar</title>
+<meta name="claude:search" content="A teaching calendar of exam preparation lessons and final exams for nine English groups across four levels. Each class day shows coloured chips per group with the prep lesson number, the written final exam and the speaking exam. Filter by level; a week grid like a school planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6670,#9aa5b0);--line:light-dark(#e3e6ea,#262c33);--cell:light-dark(#fff,#151a20);--off:light-dark(#f3f4f6,#1a1f25);--y:#ffd84a;
+--beg:light-dark(#2f6fde,#6b9bff);--ele:light-dark(#0e8a7d,#3fc2b2);--pre:light-dark(#c2410c,#ff8a4c);--int:light-dark(#8a2be2,#b98cff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800}
+h2{font-size:22px;margin:32px 0 12px;font-weight:800}
+p{margin:0;color:var(--mut);max-width:70ch}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+.key{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.stat{background:var(--y);color:#101418;border-radius:10px;padding:10px 16px;font-weight:700}
+.stat b{font-size:30px;line-height:1;display:block}
+.f{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 8px}
+.f button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--cell);color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:8px}
+.f button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
+.f button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.hd{font-size:13px;font-weight:700;color:var(--mut);padding:0 4px}
+.day{background:var(--cell);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:110px;display:flex;flex-direction:column;gap:4px}
+.day.off{background:var(--off)}
+.day.today{outline:2px solid var(--ink)}
+.dn{font-size:13px;font-weight:700;color:var(--mut);display:flex;justify-content:space-between;gap:4px}
+.dn i{font-style:normal;font-weight:500}
+.c{font-size:13px;line-height:1.3;padding:4px 6px;border-radius:6px;border-left:4px solid var(--k);background:color-mix(in srgb,var(--k) 12%,transparent)}
+.c b{display:block}
+.c.fe{background:var(--k);color:#fff;border-left-color:var(--k)}
+:root[data-theme=dark] .c.fe{color:#101418}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .c.fe{color:#101418}}
+.c.sp{background:transparent;border:2px solid var(--k);border-left-width:4px}
+.wk{font-size:13px;color:var(--mut);margin:14px 0 6px;font-weight:700}
+.note{margin-top:24px;font-size:14px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.hd{display:none}.day{min-height:0}.day.empty{display:none}.dn i{display:inline}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Exam prep calendar</h1>
+      <p>Every Exam prep lesson, Final exam and Speaking exam per group, from the roadmap in the Lesson Plan Builder (21 Dec 2026).</p>
+    </div>
+    <div class="key" id="stats"></div>
+  </div>
+  <div class="f" id="flt" role="group" aria-label="Filter by level"></div>
+  <div id="cal"></div>
+  <p class="note">Solid chip: Final exam (written). Outlined chip: Speaking exam. Grey days: no classes. Beginner 30+ has 4 prep lessons; the other Beginner groups have 3.</p>
+</div></div>
+<script>
+{
+const L={beg:'Beginner',ele:'Elementary',pre:'Pre-Intermediate',int:'Intermediate'};
+const G={
+ 'b30-odd':['beg','Beginner 30+ 18:30'],
+ 'b-odd':['beg','Beginner 15:30 odd'],
+ 'b-even':['beg','Beginner 14:00 even'],
+ 'b-odd2':['beg','Beginner 14:00 odd'],
+ 'e-odd2':['ele','Elementary 10:30 odd'],
+ 'e-odd':['ele','Elementary 17:00 odd'],
+ 'e-even':['ele','Elementary 15:30 even'],
+ 'p-even':['pre','Pre-Int 17:00 even'],
+ 'i-even':['int','Intermediate 18:30 even']};
+const E=[
+ ['b30-odd','2026-12-25','Prep 1'],['b30-odd','2026-12-28','Prep 2'],['b30-odd','2027-01-04','Prep 3'],['b30-odd','2027-01-06','Prep 4'],['b30-odd','2027-01-08','Final exam'],['b30-odd','2027-01-11','Speaking exam'],
+ ['b-odd','2026-12-28','Prep 1'],['b-odd','2027-01-04','Prep 2'],['b-odd','2027-01-06','Prep 3'],['b-odd','2027-01-08','Final exam'],['b-odd','2027-01-11','Speaking exam'],
+ ['b-even','2026-12-26','Prep 1'],['b-even','2027-01-05','Prep 2'],['b-even','2027-01-07','Prep 3'],['b-even','2027-01-09','Final exam'],['b-even','2027-01-12','Speaking exam'],
+ ['e-odd','2026-12-28','Prep 1'],['e-odd','2027-01-04','Prep 2'],['e-odd','2027-01-06','Prep 3'],['e-odd','2027-01-08','Final exam'],['e-odd','2027-01-11','Speaking exam'],
+ ['e-even','2026-12-26','Prep 1'],['e-even','2027-01-05','Prep 2'],['e-even','2027-01-07','Prep 3'],['e-even','2027-01-09','Final exam'],['e-even','2027-01-12','Speaking exam'],
+ ['e-odd2','2027-01-08','Prep 1'],['e-odd2','2027-01-11','Prep 2'],['e-odd2','2027-01-13','Prep 3'],['e-odd2','2027-01-15','Final exam'],['e-odd2','2027-01-18','Speaking exam'],
+ ['p-even','2027-01-05','Prep 1'],['p-even','2027-01-07','Prep 2'],['p-even','2027-01-09','Final exam'],['p-even','2027-01-12','Speaking exam'],
+ ['i-even','2027-01-05','Prep 1'],['i-even','2027-01-07','Prep 2'],['i-even','2027-01-09','Final exam'],['i-even','2027-01-12','Speaking exam'],
+ ['b-odd2','2027-03-01','Prep 1'],['b-odd2','2027-03-03','Prep 2'],['b-odd2','2027-03-05','Prep 3'],['b-odd2','2027-03-08','Final exam'],['b-odd2','2027-03-10','Speaking exam']];
+const OFF=new Set(['2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02']);
+const BLOCKS=[['December – January','2026-12-21','2027-01-23'],['March (Beginner 14:00 odd)','2027-03-01','2027-03-13']];
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const ks=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const tk=ks(new Date());
+let on=new Set(Object.keys(L));
+try{const s=JSON.parse(localStorage.getItem('epc-lv'));if(Array.isArray(s)&&s.length)on=new Set(s)}catch(e){}
+const flt=document.getElementById('flt'),cal=document.getElementById('cal');
+function drawF(){flt.innerHTML=Object.entries(L).map(([k,n])=>`<button id="f-${k}" data-k="${k}" aria-pressed="${on.has(k)}"><span class="dot" style="background:var(--${k})"></span>${n}</button>`).join('')}
+function chip(e){const[g,,t]=e,[lv,n]=G[g];const cls=t==='Final exam'?' fe':t==='Speaking exam'?' sp':'';return `<div class="c${cls}" style="--k:var(--${lv})"><b>${t}</b>${n}</div>`}
+function draw(){
+ const ev=E.filter(e=>on.has(G[e[0]][0]));
+ const prep=ev.filter(e=>e[2].startsWith('Prep')).length,ex=new Set(ev.filter(e=>e[2]==='Final exam').map(e=>e[0])).size;
+ document.getElementById('stats').innerHTML=`<div class="stat"><b>${prep}</b>prep lessons</div><div class="stat" style="background:var(--off);color:var(--ink)"><b>${ex}</b>groups sitting the exam</div>`;
+ cal.innerHTML=BLOCKS.map(([t,a,b])=>{
+  let d=pd(a),end=pd(b),h=`<h2>${t}</h2><div class="grid">${DN.map(x=>`<div class="hd">${x}</div>`).join('')}`;
+  while(d<=end){if(d.getDay()!==0){const k=ks(d),list=ev.filter(e=>e[1]===k),off=OFF.has(k);
+   h+=`<div class="day${off?' off':''}${list.length||off?'':' empty'}${k===tk?' today':''}"><div class="dn"><span>${d.getDate()} ${MN[d.getMonth()]}</span><i>${DN[d.getDay()-1]}${off?' · no classes':''}</i></div>${list.map(chip).join('')}</div>`}
+   d.setDate(d.getDate()+1)}
+  return h+'</div>'}).join('');
+}
+flt.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+ if(on.size===4)on=new Set([k]);else if(on.has(k)){on.delete(k);if(!on.size)on=new Set(Object.keys(L))}else on.add(k);
+ try{localStorage.setItem('epc-lv',JSON.stringify([...on]))}catch(e){}drawF();draw()});
+addEventListener('claude:export',e=>e.detail.setRows('#cal',E.map(x=>({Date:x[1],Group:G[x[0]][1],Level:L[G[x[0]][0]],Lesson:x[2]}))));
+drawF();draw();
+}
+</script>
+</body>
+</html>
