@@ -55,6 +55,13 @@ It uses **this lesson's language**: the target grammar and the words the student
   version travels inside the QR code, so keep the model and the bank tight: `lpb.py` warns above 2400 characters. When the
   code would be too dense (usually Pre-Intermediate and up), the phone leaves the model out and says "Read it on the board".
 
+## App QR (`qr`)
+
+One big QR code for a link, with up to 4 short steps beside it and the link written out under "Or type". Used as the first
+button of every Exam prep lesson: it opens the exam app at the group's level
+(`https://javait-teach.github.io/lesson-plan-builder/exam/?level=beginner`). Settings: `url` (required), `title`,
+`task`, `steps` (1–4 short lines). Give it `sec` "Step 1" and no `num`, so the button reads **Step 1 · App QR**.
+
 ## The speaking card (every lesson, required)
 
 Every lesson also gets one `speaking` artifact for the lesson's **main speaking activity** (usually the last

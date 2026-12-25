@@ -387,9 +387,9 @@ def check_world(w, n):
 # ---------- lesson artifacts (artifacts/*.html in the app): reusable pages, one button each in the builder ----------
 # template: required fields. See reference/artifacts.md for the full formats.
 ARTS = {'warmer': ['rounds'], 'energizer': ['rounds'], 'writing': ['frame', 'bank'], 'speaking': ['phrases'], 'formula': ['forms'], 'clock': ['items'], 'drag': ['items', 'answers'],
-        'match': ['left', 'right', 'answers'], 'sort': ['groups'], 'timeline': ['items'], 'scene': ['spots'], 'pictures': ['items']}
+        'match': ['left', 'right', 'answers'], 'sort': ['groups'], 'timeline': ['items'], 'scene': ['spots'], 'pictures': ['items'], 'qr': ['url']}
 ART_NAMES = {'warmer': 'Warmer game', 'energizer': 'Energizer', 'writing': 'Writing', 'speaking': 'Speaking', 'formula': 'Formula', 'clock': 'Clock', 'drag': 'Drag into gaps', 'match': 'Match',
-             'sort': 'Sort', 'timeline': 'Timeline', 'scene': 'Picture', 'pictures': 'Word pictures'}
+             'sort': 'Sort', 'timeline': 'Timeline', 'scene': 'Picture', 'pictures': 'Word pictures', 'qr': 'App QR'}
 ROLES = {'subj', 'aux', 'verb', 'neg', 'q', 'rest', 'mark'}
 
 
