@@ -125,7 +125,7 @@
   // Every level file declares its parts: { key: { sec, type, name, short, instr, src, n, q, keep } }.
   // Full practice tests of one skill, in order: the school's sample, then the extra tests (tg.js), then imported packs.
   function fullTests(sec) {
-    var out = [];
+    var out = sec === 'listening' && L.real ? ['real'] : [];
     tgt().forEach(function (t, i) { if ((t.sec || 'listening') === sec) out.push('tg:' + i); });
     PACKT.forEach(function (t, i) { if ((t.sec || 'listening') === sec) out.push('pack:' + i); });
     return out;
@@ -395,7 +395,6 @@
     h += '</details>';
     h += '<div class="card"><button class="btn ghost" data-go="hardrefresh" style="width:100%">' + ic('refresh') + ' ' + tx({ en: 'Update the app', uz: "Ilovani yangilash", ru: 'Обновить приложение' }) + '</button>'
       + '<p class="small mute" style="margin:6px 0 0">' + tx({ en: 'Tap this when your teacher says the app was updated. Your results stay saved.', uz: "O'qituvchingiz ilova yangilanganini aytsa, shu tugmani bosing. Natijalaringiz saqlanib qoladi.", ru: 'Нажмите, когда учитель скажет, что приложение обновилось. Ваши результаты сохранятся.' }) + '</p></div>';
-    if (!hasTTS) h += '<div class="note">This browser can\'t read the listening aloud. Open the link in Chrome or Safari.</div>';
     screen(h);
     if (window.checkUpdate) window.checkUpdate(function (isNew) {
       if (!isNew || !document.body.classList.contains('home')) return;
@@ -568,6 +567,7 @@
   }
 
   function count(sec) {
+    if (sec === 'listening' && L.real) return L.real[0].sections.reduce(function (n, x) { return n + x.items.length; }, 0);
     return L.mock[sec].reduce(function (n, k) { var P = L.parts[k]; if (P.n) return n + P.n; var s0 = P.src[0]; return n + (s0.qs || s0.fields || s0.items || s0.answers || s0.ans).length; }, 0);
   }
   function practice(type, opt) {
@@ -1176,7 +1176,7 @@
     if (k[0] === 'unit') { var u = unitById(+k[1]); return { key: key, ic: 'trophy', t: 'Unit ' + k[1] + (u ? ' · ' + u.t : ''), min: 5 }; }
     if (k[0] === 'drill') { var tg = key.slice(6); return { key: key, ic: 'target', t: tagName(tg), min: 5 }; }
     if (k[0] === 'part') {
-      var pk = key.slice(5), P = part(pk), sec = P.sec, full = /^(tg|pack):/.test(pk);
+      var pk = key.slice(5), P = part(pk), sec = P.sec, full = pk === 'real' || /^(tg|pack):/.test(pk);
       return { key: key, ic: pk === 'g' || pk === 'v' ? 'type' : sec === 'listening' ? 'headphones' : 'book', t: P.name, min: full ? L.time[sec] : Math.max(3, paceMin(sec, nItems(pk))) };
     }
     return I;
@@ -1460,7 +1460,9 @@
     var OF = (window.OFFICIAL || {})[L.id] || {};
     if (OF.writing) L.writing = L.writing.concat(OF.writing);
     ['p1', 'p2', 'p3'].forEach(function (k) { if (OF[k] && L.speaking[k]) L.speaking[k] = L.speaking[k].concat(OF[k].filter(function (x) { return L.speaking[k].indexOf(x) < 0; })); });
-    PART = L.drillPart || {};
+    // listening only with real recorded audio: the parts read by the phone's voice are left out
+    Object.keys(L.parts).forEach(function (k) { if (L.parts[k].sec === 'listening') delete L.parts[k]; });
+    PART = {}; Object.keys(L.drillPart || {}).forEach(function (t) { if (L.parts[L.drillPart[t]]) PART[t] = L.drillPart[t]; });
     document.title = 'Final Exam Practice · ' + L.name;
     KEY = 'examprep-' + L.id;
     S = load(); S.tags = S.tags || {}; S.log = S.log || [];
