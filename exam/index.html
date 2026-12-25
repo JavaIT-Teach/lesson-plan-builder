@@ -189,6 +189,20 @@ details.allp[open]>summary::after{content:' ▴'}
 .score .i{stroke:#EA580C;width:.75em;height:.75em;vertical-align:-.05em}
 .coach .cic{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#F97316,#EF4444);box-shadow:0 4px 12px rgba(239,68,68,.25);font-size:inherit}
 .coach .cic .i{color:#fff;width:24px;height:24px}
+.coach .deck{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -2px 0;padding:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.coach .deck::-webkit-scrollbar{display:none}
+.coach .slide{flex:0 0 86%;scroll-snap-align:start;box-sizing:border-box;border:1px solid var(--line,#E5E7EB);border-radius:16px;padding:12px;background:var(--card,#fff)}
+.coach .slide.best{border:2px solid #F97316}
+.coach .slide .cnext{margin:8px 0 12px}
+.coach .slide .btn{width:100%}
+.coach .stag{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute,#6B7280)}
+.coach .slide.best .stag{color:#EA580C}
+.coach .dnav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
+.coach .dbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line,#E5E7EB);background:var(--card,#fff);display:grid;place-items:center;cursor:pointer;color:inherit;padding:0}
+.coach .dbtn.prev .i{transform:scaleX(-1)}
+.coach .ddots{display:flex;gap:6px}
+.coach .ddots i{width:8px;height:8px;border-radius:50%;background:#D1D5DB;transition:width .2s}
+.coach .ddots i.on{width:20px;border-radius:4px;background:#F97316}
 .lvl::before{color:#fff;font-weight:800;font-size:15px!important;letter-spacing:.02em}
 .btn .i{margin:0 2px}
 </style>
