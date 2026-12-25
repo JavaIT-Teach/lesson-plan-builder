@@ -12,7 +12,7 @@ const WORLD_V = '5';
 // bump when anything in artifacts/ changes, so artifact buttons never open a cached old copy
 const ART_V = '6';
 // lesson artifacts (artifacts/*.html): the button names the book place and the type, e.g. "p.42 · Grammar · Ex 6 · Clock"
-const ART_NAMES = { warmer: 'Warmer game', energizer: 'Energizer', writing: 'Writing', speaking: 'Speaking', formula: 'Formula', clock: 'Clock', drag: 'Drag into gaps', match: 'Match', sort: 'Sort', timeline: 'Timeline', scene: 'Picture', pictures: 'Word pictures' };
+const ART_NAMES = { warmer: 'Warmer game', energizer: 'Energizer', writing: 'Writing', speaking: 'Speaking', formula: 'Formula', clock: 'Clock', drag: 'Drag into gaps', match: 'Match', sort: 'Sort', timeline: 'Timeline', scene: 'Picture', pictures: 'Word pictures', qr: 'App QR' };
 function artLabel(a) {
   const n = String(a.num || '').trim(), sec = String(a.sec || '').split('·')[0].trim();
   const parts = [a.page && 'p.' + a.page, sec, n && (/^\d/.test(n) ? 'Ex ' + n : n)].filter(Boolean);
