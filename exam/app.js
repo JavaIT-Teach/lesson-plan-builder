@@ -1226,34 +1226,50 @@
     if (L.vocab) add('part:v', 16, tx({ en: 'Quick words.', uz: "Tezkor so'zlar.", ru: 'Быстрые слова.' }));
     // the exam is close: short steps, no new full mock the day before
     if (ed != null && ed >= 0 && ed <= 1) out.forEach(function (x) { if (x.key === 'mock') x.s -= 60; if (x.key === 'fix' || /^drill:/.test(x.key)) x.s += 15; });
-    // variety: don't repeat the last step, change the skill, respect "something else"
+    // variety: don't repeat the last step, change the skill
     var last = c.recent[c.recent.length - 1], lastSk = last && skillOf(last);
     out.forEach(function (x) {
       if (x.key === last) x.s -= 60; else if (c.recent.slice(-3).indexOf(x.key) > -1) x.s -= 20;
       if (lastSk && lastSk !== 'mock' && skillOf(x.key) === lastSk) x.s -= 15;
       var prev = c.recent[c.recent.length - 2]; if (prev && skillOf(prev) === lastSk && skillOf(x.key) === lastSk) x.s -= 15;
-      if (c.skip[x.key] && Date.now() - c.skip[x.key] < 3 * 36e5) x.s -= 100;
     });
     var seen = {};
     return out.sort(function (a, b) { return b.s - a.s; }).filter(function (x) { if (seen[x.key]) return false; seen[x.key] = 1; return true; });
   }
   function nextStep() { var s = steps()[0]; var i = stepInfo(s.key); i.why = s.why; return i; }
+  // the coach's choices as swipeable cards: the best next step first, then the other good ones
+  function stepSlides() { return steps().slice(0, 6).map(function (s) { var i = stepInfo(s.key); i.why = s.why; return i; }); }
+  function deckHtml() {
+    var sl = stepSlides();
+    return '<div class="deck">' + sl.map(function (st, i) {
+      return '<div class="slide' + (i ? '' : ' best') + '"><span class="stag">' + (i ? (i + 1) + ' / ' + sl.length : tx({ en: 'Best next', uz: 'Eng yaxshisi', ru: 'Лучший шаг' })) + '</span>'
+        + '<div class="cnext"><span class="cic">' + ic(st.ic) + '</span><div><div class="ct">' + esc(st.t) + '</div><div class="small mute">' + esc(st.why || '') + ' · ' + st.min + ' ' + tx({ en: 'min', uz: 'daq', ru: 'мин' }) + '</div></div></div>'
+        + '<button class="btn big" data-step="' + esc(st.key) + '">' + ic('play') + ' ' + tx({ en: 'Start', uz: 'Boshlash', ru: 'Начать' }) + '</button></div>';
+    }).join('') + '</div>'
+      + '<div class="dnav"><button class="dbtn prev" data-go="dprev" aria-label="Back">' + ic('next') + '</button><span class="ddots">'
+      + sl.map(function (_, i) { return '<i class="' + (i ? '' : 'on') + '"></i>'; }).join('') + '</span>'
+      + '<button class="dbtn" data-go="dnext" aria-label="Next">' + ic('next') + '</button></div>';
+  }
+  function deckDots(d) {
+    var w = d.firstChild ? d.firstChild.offsetWidth + 10 : 1, max = d.scrollWidth - d.clientWidth, dots = d.parentNode.querySelectorAll('.ddots i');
+    var k = d.scrollLeft >= max - 2 ? dots.length - 1 : Math.round(d.scrollLeft / w);
+    Array.prototype.forEach.call(dots, function (x, i) { x.classList.toggle('on', i === k); });
+  }
   function coachCard() {
-    var c = C(), R = readyInfo(), st = nextStep(), n = c.day === today() ? c.n || 0 : 0;
+    var c = C(), R = readyInfo(), n = c.day === today() ? c.n || 0 : 0;
     var lv = R.nOk === R.checks.length ? ['ok', tx({ en: 'Ready ✓', uz: 'Tayyor ✓', ru: 'Готов ✓' })] : R.nOk >= 3 ? ['mid', tx({ en: 'Almost', uz: 'Deyarli', ru: 'Почти' })] : ['bad', tx({ en: 'Not ready yet', uz: 'Hali tayyor emas', ru: 'Пока не готов' })];
     var ed = examDays();
     return '<div class="card coach noi18n">'
       + '<div class="row" style="justify-content:space-between"><b>' + ic('compass') + ' ' + tx({ en: 'Your coach', uz: 'Murabbiyingiz', ru: 'Ваш тренер' }) + '</b>'
       + '<a class="pill ' + lv[0] + '" data-go="ready">' + lv[1] + ' · ' + R.nOk + '/' + R.checks.length + '</a></div>'
       + bar(Math.round(R.nOk * 100 / R.checks.length))
-      + '<div class="cnext"><span class="cic">' + ic(st.ic) + '</span><div><div class="ct">' + esc(st.t) + '</div><div class="small mute">' + esc(st.why || '') + ' · ' + st.min + ' ' + tx({ en: 'min', uz: 'daq', ru: 'мин' }) + '</div></div></div>'
-      + '<button class="btn big" data-step="' + esc(st.key) + '">' + ic('play') + ' ' + tx({ en: 'Start', uz: 'Boshlash', ru: 'Начать' }) + '</button>'
+      + deckHtml()
       + '<div class="hw"><b>' + ic('home') + ' ' + tx({ en: 'Homework today', uz: 'Bugungi uy vazifasi', ru: 'Домашка на сегодня' }) + '</b><span class="dots">'
       + Array.apply(null, Array(DAILY)).map(function (_, i) { return '<i class="' + (i < n ? 'on' : '') + '"></i>'; }).join('') + '</span>'
       + (n >= DAILY ? '<b style="color:var(--ok)">' + tx({ en: 'Done ✓', uz: 'Bajarildi ✓', ru: 'Готово ✓' }) + '</b>' : '<span>' + n + '/' + DAILY + '</span>') + '</div>'
       + '<div class="row small" style="justify-content:space-between;margin-top:8px"><span>'
       + (ed != null && ed >= 0 ? tx({ en: 'Exam', uz: 'Imtihon', ru: 'Экзамен' }) + ': ' + leftTxt(ed) : '') + '</span>'
-      + '<a class="link" data-go="skip" data-k="' + esc(st.key) + '">' + tx({ en: 'Something else', uz: 'Boshqasi', ru: 'Другое' }) + '</a></div></div>';
+      + '<span class="mute">' + tx({ en: 'Swipe for more', uz: "Ko'proq uchun suring", ru: 'Листайте для выбора' }) + '</span></div></div>';
   }
   function nextBtn() { return '<button class="btn" data-go="next">' + tx({ en: 'Next', uz: 'Keyingi', ru: 'Дальше' }) + ' ' + ic('next') + '</button>'; }
   function doneScreen(big) {
@@ -1283,6 +1299,7 @@
   }
 
   // ---------- events ----------
+  app.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('deck')) deckDots(e.target); }, true);
   app.addEventListener('click', function (e) {
     var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-mk],[data-ai],[data-aiopen],[data-unit],[data-apl],[data-seek],[data-step]');
     if (!el || el.disabled) return;
@@ -1332,7 +1349,7 @@
       case 'tmr': return tmToggle();
       case 'again': return T.again();
       case 'next': return doneScreen();
-      case 'skip': C().skip[el.getAttribute('data-k')] = Date.now(); save(); var cc = $('.coach'); if (cc) cc.outerHTML = coachCard(); return;
+      case 'dprev': case 'dnext': var dk = el.closest('.coach').querySelector('.deck'); dk.scrollBy({ left: (go === 'dnext' ? 1 : -1) * (dk.firstChild.offsetWidth + 10), behavior: 'smooth' }); return;
       case 'results': return mockResults();
       case 'copy': return copyReport();
       case 'writing': return writingPractice(el.hasAttribute('data-i') ? +el.getAttribute('data-i') : null);
