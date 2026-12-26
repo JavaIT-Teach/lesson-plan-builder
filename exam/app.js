@@ -302,6 +302,8 @@
     if (it.kind === 'gap') return it.show || it.accept[0];
     if (it.kind === 'let') return it.a;
   }
+  // the score only, without saving anything (for checking again after fixing answers)
+  function tally(sec) { var r = 0, t = 0; sec.blocks.forEach(function (b) { b.items.forEach(function (it) { t++; if (isRight(it)) r++; }); }); return { r: r, t: t }; }
   function grade(sec) {
     var r = 0, t = 0, wrong = {};
     sec.blocks.forEach(function (b) { b.items.forEach(function (it) {
@@ -321,9 +323,30 @@
     if (ok) { if (i >= 0) M.splice(i, 1); return; }
     if (i < 0) { M.push({ q: it.q, opts: it.opts.slice(), a: it.a, tag: it.tag }); if (M.length > 40) M.shift(); }
   }
+  // soft: practice after Check: mark each answer right or wrong, show no answers, leave the wrong ones open to fix
+  function clearMarks(id) {
+    $$('[data-pick="' + id + '"]').forEach(function (el) { el.classList.remove('ok', 'bad'); });
+    var el = $('[data-gap="' + id + '"]') || $('[data-let="' + id + '"]'); if (el) el.classList.remove('ok', 'bad');
+    var fb = $('[data-fb="' + id + '"]'); if (fb) fb.innerHTML = '';
+  }
+  function softMarks(sec) {
+    sec.blocks.forEach(function (b) { b.items.forEach(function (it) {
+      var ok = isRight(it), v = T.ans[it.id]; clearMarks(it.id);
+      if (it.kind === 'mcq' || it.kind === 'pic' || it.kind === 'tf') {
+        $$('[data-pick="' + it.id + '"]').forEach(function (el) {
+          if (el.getAttribute('data-v') === String(v)) el.classList.add(ok ? 'ok' : 'bad');
+          el.disabled = ok;
+        });
+      } else {
+        var el = $(it.kind === 'gap' ? '[data-gap="' + it.id + '"]' : '[data-let="' + it.id + '"]');
+        if (el) { if (v != null && v !== '') el.classList.add(ok ? 'ok' : 'bad'); el.disabled = ok; }
+      }
+      if (!ok) { var fb = $('[data-fb="' + it.id + '"]'); if (fb) fb.innerHTML = '<span style="color:var(--bad)">' + (v == null || v === '' ? tx({ en: 'No answer.', uz: "Javob yo'q.", ru: 'Нет ответа.' }) : tx({ en: 'Not right. Try again.', uz: "Noto'g'ri. Yana urinib ko'ring.", ru: 'Неверно. Попробуйте ещё.' })) + '</span>'; }
+    }); });
+  }
   function showMarks(sec) {
     sec.blocks.forEach(function (b) { b.items.forEach(function (it) {
-      var ok = isRight(it), v = T.ans[it.id];
+      var ok = isRight(it), v = T.ans[it.id]; clearMarks(it.id);
       if (it.kind === 'mcq' || it.kind === 'pic' || it.kind === 'tf') {
         $$('[data-pick="' + it.id + '"]').forEach(function (el) {
           var mine = el.getAttribute('data-v') === String(v);
@@ -591,12 +614,27 @@
     if (r.t && pct(r.r, r.t) >= L.pass) setTimeout(confetti, 150);
     if (T.unit) { S.units = S.units || {}; var uo = S.units[T.unit] || { n: 0, best: 0 }, up = pct(r.r, r.t); S.units[T.unit] = { p: up, best: Math.max(uo.best || 0, up), n: (uo.n || 0) + 1, d: new Date().toLocaleDateString('en-GB') }; }
     S.log = (S.log || []).concat([{ k: sec.title, r: r.r, t: r.t, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save();
-    showMarks(sec);
     var p = pct(r.r, r.t);
     coachDone(T.ckey, p, r.t - r.r);
-    var foot = $('.foot .in');
-    foot.innerHTML = '<div style="flex:1;font-weight:700;align-self:center">' + r.r + ' / ' + r.t + ' · <span style="color:' + (p >= L.pass ? 'var(--ok)' : 'var(--bad)') + '">' + p + '%</span></div><button class="btn ghost" data-go="again" title="Again" style="padding:10px 14px">' + ic('again') + '</button>' + nextBtn();
+    T.first = r;
+    if (r.r === r.t) { T.revealed = true; showMarks(sec); } else softMarks(sec);
+    practiceFoot(r);
   }
+  // after Check: fix the wrong answers and check again (the first score is the one saved), or see the answers
+  function practiceFoot(now) {
+    var f = T.first, p = pct(f.r, f.t), foot = $('.foot .in');
+    var score = '<div style="flex:1;align-self:center;line-height:1.25"><b>' + f.r + ' / ' + f.t + ' · <span style="color:' + (p >= L.pass ? 'var(--ok)' : 'var(--bad)') + '">' + p + '%</span></b>'
+      + (now !== f ? '<div class="small">' + tx({ en: 'Now', uz: 'Hozir', ru: 'Сейчас' }) + ': ' + now.r + ' / ' + now.t + '</div>' : '')
+      + (!T.revealed ? '<a class="link small" data-go="reveal">' + tx({ en: 'Show answers', uz: "Javoblarni ko'rsatish", ru: 'Показать ответы' }) + '</a>' : '') + '</div>';
+    foot.innerHTML = score + (!T.revealed && now.r < now.t ? '<button class="btn ghost" data-go="recheck">' + tx({ en: 'Check again', uz: 'Yana tekshirish', ru: 'Проверить снова' }) + '</button>' : '')
+      + '<button class="btn ghost" data-go="again" title="Again" style="padding:10px 14px">' + ic('again') + '</button>' + nextBtn();
+  }
+  function recheck() {
+    var sec = T.sections[0], r = tally(sec);
+    if (r.r === r.t) { T.revealed = true; showMarks(sec); setTimeout(confetti, 150); } else softMarks(sec);
+    practiceFoot(r);
+  }
+  function reveal() { var sec = T.sections[0]; T.revealed = true; showMarks(sec); practiceFoot(tally(sec)); }
 
   function bar(p, pass) {
     var c = p >= 80 ? '' : p >= (pass || 65) ? ' mid' : ' low';
@@ -1308,8 +1346,9 @@
     if (!el || el.disabled) return;
     var go = el.getAttribute('data-go');
     if (el.hasAttribute('data-pick')) {
-      if (T.checked || T.kind === 'review') return;
+      if (T.kind === 'review' || (T.checked && (T.kind !== 'practice' || T.revealed))) return;
       var id = el.getAttribute('data-pick');
+      if (T.checked) clearMarks(id);
       T.ans[id] = el.getAttribute('data-v');
       $$('[data-pick="' + id + '"]').forEach(function (o) { o.classList.toggle('sel', o === el); });
       return;
@@ -1349,6 +1388,8 @@
       case 'mockreal': return mockStart(true);
       case 'finish': return finishSection(false);
       case 'check': return checkPractice();
+      case 'recheck': return recheck();
+      case 'reveal': return reveal();
       case 'tmr': return tmToggle();
       case 'again': return T.again();
       case 'next': return doneScreen();
@@ -1382,11 +1423,11 @@
   });
   app.addEventListener('input', function (e) {
     var g = e.target.getAttribute && e.target.getAttribute('data-gap');
-    if (g && T) T.ans[g] = e.target.value;
+    if (g && T) { T.ans[g] = e.target.value; if (T.checked) clearMarks(g); }
   });
   app.addEventListener('change', function (e) {
     var l = e.target.getAttribute && e.target.getAttribute('data-let');
-    if (l && T) T.ans[l] = e.target.value;
+    if (l && T) { T.ans[l] = e.target.value; if (T.checked) clearMarks(l); }
   });
   window.addEventListener('beforeunload', function (e) { if (T && T.kind === 'mock') { e.preventDefault(); e.returnValue = ''; } });
 
