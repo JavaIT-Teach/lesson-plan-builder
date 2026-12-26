@@ -353,6 +353,7 @@
   function screen(html) { $$('audio').forEach(function (a) { a.pause(); }); stopAudio(); stopTimer(); app.innerHTML = html; document.body.classList.toggle('home', html.indexOf('class="hero"') > -1); window.scrollTo(0, 0); }
   function topBar(title, right) { return '<div class="top"><span class="t">' + esc(title) + '</span>' + (right || '') + '</div>'; }
 
+  function allpOpen() { try { return localStorage.getItem('examprep-allp') === '1'; } catch (e) { return false; } }
   function home() {
     T = null;
     var last = (S.log || []).filter(function (x) { return x.k === 'Mock exam'; }).slice(-1)[0];
@@ -360,7 +361,7 @@
     h += coachCard();
     var nameCard = '<div class="card"><div class="row"><label for="nm"><b>Your name</b></label><input id="nm" value="' + esc(S.name || '') + '" placeholder="Name Surname" style="flex:1;min-width:160px;border:1px solid var(--line);border-radius:10px;padding:9px 12px"></div></div>';
     if (!S.name) h += nameCard;
-    h += '<details class="allp"><summary>' + ic('grid') + ' ' + tx({ en: 'All practice', uz: "Barcha mashqlar", ru: 'Все задания' }) + '</summary>' + (S.name ? nameCard : '');
+    h += '<details class="allp"' + (allpOpen() ? ' open' : '') + '><summary>' + ic('grid') + ' ' + tx({ en: 'All practice', uz: "Barcha mashqlar", ru: 'Все задания' }) + '</summary>' + (S.name ? nameCard : '');
     h += datesCard();
     h += '<div class="card"><h2>The exam</h2><div class="small">'
       + '<b>Day 1, in the app (80 min):</b> Listening ' + L.time.listening + ' min (' + count('listening') + ' questions) · Reading ' + L.time.reading + ' min (' + count('reading') + ' questions) · Writing ' + L.time.writing + ' min (' + (L.writingLabel || L.writingWords) + ' words).<br>'
@@ -400,12 +401,14 @@
       if (!isNew || !document.body.classList.contains('home')) return;
       app.insertAdjacentHTML('afterbegin', '<button class="btn big" data-go="hardrefresh" style="width:100%;margin-bottom:10px">' + ic('bell') + ' ' + tx({ en: 'New update available. Tap to update.', uz: "Yangilanish bor. Yangilash uchun bosing.", ru: 'Есть обновление. Нажмите, чтобы обновить.' }) + '</button>');
     });
+    // "All practice" stays open or closed as the student left it, also when the page redraws
+    var ap = $('details.allp'); if (ap) ap.addEventListener('toggle', function () { try { localStorage.setItem('examprep-allp', ap.open ? '1' : ''); } catch (e) { } });
     $('#nm').addEventListener('input', function (e) { S.name = e.target.value.trim(); save(); });
     var pin = $('#packin'); if (pin) pin.addEventListener('change', function () { packImport(pin.files); });
     $$('[data-grp]').forEach(function (sel) { sel.addEventListener('change', function () {
       var g = myGroup(); g[sel.getAttribute('data-grp')] = sel.value;
       try { localStorage.setItem('examprep-group', JSON.stringify(g)); } catch (e) {}
-      home();
+      var y = window.scrollY; home(); window.scrollTo(0, y);
     }); });
   }
 
