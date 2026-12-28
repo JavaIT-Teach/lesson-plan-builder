@@ -59,6 +59,7 @@
   p(/^Speaking (\d) · (.*)$/, function (m) { return 'Gapirish ' + m[1] + ' · ' + m[2]; }, function (m) { return 'Говорение ' + m[1] + ' · ' + m[2]; });
   p(/^(\d+) min$/, '$1 daq', '$1 мин');
   a('with the question paper', 'savollar varag\'i bilan', 'с листом заданий');
+  a('full test', "to'liq test", 'полный тест');
   p(/^Part (\d)$/, '$1-qism', 'Часть $1');
   p(/^(Listening|Reading) test (\d+)$/, function (m) { return (m[1] === 'Listening' ? 'Tinglash' : "O'qish") + ' testi ' + m[2]; }, function (m) { return (m[1] === 'Listening' ? 'Аудирование' : 'Чтение') + ', тест ' + m[2]; });
   p(/^real audio, (\d+) questions$/, 'haqiqiy audio, $1 ta savol', 'настоящее аудио, $1 вопросов');

@@ -133,12 +133,12 @@
   function testNo(key, sec) { return fullTests(sec).indexOf(key) + 1; }
   function testSrc(key) { return key === 'real' ? L.real[0] : /^tg:/.test(key) ? tgt()[+key.slice(3)] : PACKT[+key.slice(5)]; }
   function testShort(key) { var t = testSrc(key), sec = key === 'real' ? 'listening' : t.sec || 'listening', n = t.sections.reduce(function (a, x) { return a + x.items.length; }, 0);
-    return (sec === 'listening' ? 'real audio, ' : t.paper ? 'question paper, ' : '') + n + ' questions'; }
+    return (sec === 'listening' ? 'real audio, ' : '') + n + ' questions'; }
   function part(key) {
     if (key === 'g') return { sec: 'reading', type: 'grammar', name: 'Grammar check', short: 'Units 1–20', instr: 'Choose the correct answer.' };
     if (key === 'real') return { sec: 'listening', type: 'real', name: 'Listening test ' + (testNo('real', 'listening') || 1), short: 'real audio', instr: 'Real recorded audio, like the exam. It plays straight through and every recording is said twice.' };
-    if (/^tg:/.test(key)) { var tt = tgt()[+key.slice(3)]; var ts = tt.sec || 'listening'; return { sec: ts, type: 'real', name: (ts === 'reading' ? 'Reading' : 'Listening') + ' test ' + testNo(key, ts), short: ts === 'reading' ? 'with the question paper' : 'real audio', instr: '' }; }
-    if (/^pack:/.test(key)) { var pk = PACKT[+key.slice(5)], ps = pk.sec || 'listening'; return { sec: ps, type: 'real', name: (ps === 'reading' ? 'Reading' : 'Listening') + ' test ' + testNo(key, ps), short: ps === 'reading' ? 'with the question paper' : 'real audio', instr: '' }; }
+    if (/^tg:/.test(key)) { var tt = tgt()[+key.slice(3)]; var ts = tt.sec || 'listening'; return { sec: ts, type: 'real', name: (ts === 'reading' ? 'Reading' : 'Listening') + ' test ' + testNo(key, ts), short: ts === 'reading' ? 'full test' : 'real audio', instr: '' }; }
+    if (/^pack:/.test(key)) { var pk = PACKT[+key.slice(5)], ps = pk.sec || 'listening'; return { sec: ps, type: 'real', name: (ps === 'reading' ? 'Reading' : 'Listening') + ' test ' + testNo(key, ps), short: ps === 'reading' ? 'full test' : 'real audio', instr: '' }; }
     if (key === 'v') return { sec: 'reading', type: 'vocab', name: 'Vocabulary', short: 'Words from Units 1–20', instr: 'Choose the correct answer.' };
     return L.parts[key];
   }
@@ -252,14 +252,20 @@
     }
     if (b.type === 'real') {
       var R = b.real, mock = T.kind === 'mock';
-      if (R.paper) h += '<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(R.paper) + '" target="_blank" rel="noopener">' + ic('file') + '' + tx({ en: 'Open the question paper', uz: 'Savollar varag\'ini ochish', ru: 'Открыть задания' }) + (R.paperNote ? ' (' + esc(R.paperNote) + ')' : '') + ' ' + ic('ext') + '</a>';
+      var PG = (window.PAPER_PAGES || {})[R.paper], shown = {};
+      if (R.paper && !PG) h += '<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(R.paper) + '" target="_blank" rel="noopener">' + ic('file') + '' + tx({ en: 'Open the question paper', uz: 'Savollar varag\'ini ochish', ru: 'Открыть задания' }) + (R.paperNote ? ' (' + esc(R.paperNote) + ')' : '') + ' ' + ic('ext') + '</a>';
       if (R.tgAudio) h += '<a class="btn" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(R.tgAudio) + '" target="_blank" rel="noopener">' + ic('play') + '' + tx({ en: 'Play the audio in Telegram', uz: 'Audioni Telegramda tinglash', ru: 'Слушать аудио в Telegram' }) + ' ' + ic('ext') + '</a>';
       if (R.file) h += '<audio id="realau" controls preload="metadata" src="' + R.file + '" style="width:100%"' + (mock ? ' controlslist="nodownload noplaybackrate"' : '') + '></audio>'
         + (mock ? '<p class="small mute" style="margin:4px 0 10px">Press play once and don\'t stop it, like in the exam.</p>'
           : !(R.marks && R.marks.length) ? '<p class="small mute" style="margin:4px 0 10px">Use the bar to go back and listen again.</p>' : '<div class="row small" style="gap:6px;margin:6px 0 10px"><span>Go to:</span>' + R.marks.map(function (m) { return '<button class="chip" data-seek="' + m[1] + '">' + esc(m[0]) + '</button>'; }).join('') + '</div>');
       var k = 0;
       R.sections.forEach(function (sc) {
-        h += '<p style="margin:14px 0 6px"><b>' + esc(sc.instr) + '</b></p>' + (sc.title ? '<p style="margin:0 0 6px"><b>' + esc(sc.title) + '</b></p>' : '')
+        var pn = (sc.instr.match(/^Parts? (\d+)/) || [])[1], pp = PG && pn && !shown[pn] && (sc.items.length || sc.key) ? PG.parts[pn] || [] : [];
+        if (pn) shown[pn] = 1;
+        h += '<p style="margin:14px 0 6px"><b>' + esc(sc.instr) + '</b></p>'
+          + (pp.length ? pp.map(function (n) { return '<div class="ppg"><img loading="lazy" data-zoom src="' + PG.dir + n + '.jpg" alt="Question paper, page ' + n + '"></div>'; }).join('')
+            + '<p class="ppn noi18n">' + tx({ en: 'Tap a page to zoom in. Answer below.', uz: "Kattalashtirish uchun sahifani bosing. Javoblar pastda.", ru: 'Нажмите на страницу, чтобы увеличить. Ответы ниже.' }) + '</p>' : '')
+          + (sc.title ? '<p style="margin:0 0 6px"><b>' + esc(sc.title) + '</b></p>' : '')
           + (sc.tg ? '<a class="btn" style="display:block;text-align:center;text-decoration:none;margin:4px 0 6px" href="' + esc(sc.tg) + '" target="_blank" rel="noopener">' + ic('play') + '' + tx({ en: 'Play the audio in Telegram', uz: 'Audioni Telegramda tinglash', ru: 'Слушать аудио в Telegram' }) + ' ' + ic('ext') + '</a>' : '')
           + (sc.paper ? '<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin:0 0 8px" href="' + esc(sc.paper) + '" target="_blank" rel="noopener">' + ic('file') + '' + tx({ en: 'Open the questions in Telegram', uz: 'Savollarni Telegramda ochish', ru: 'Открыть задания в Telegram' }) + ' ' + ic('ext') + '</a>' : '')
           + (sc.audio ? '<audio controls preload="metadata" src="' + sc.audio + '" style="width:100%;margin:4px 0 8px"></audio>' : '')
@@ -1381,6 +1387,7 @@
 
   // ---------- events ----------
   app.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('deck')) deckDots(e.target); }, true);
+  app.addEventListener('click', function (e) { var z = e.target.closest && e.target.closest('img[data-zoom]'); if (z) z.classList.toggle('zoom'); });
   app.addEventListener('click', function (e) {
     var el = e.target.closest('[data-go],[data-pick],[data-play],[data-prac],[data-review],[data-drill],[data-mk],[data-ai],[data-aiopen],[data-unit],[data-apl],[data-seek],[data-step]');
     if (!el || el.disabled) return;
