@@ -407,6 +407,7 @@
     h += '<div class="card sk sk-writing"><h2><span class="ico">' + ic('pen') + '</span> Writing</h2><p class="small mute" style="margin:0 0 6px">' + (L.writingLabel || L.writingWords) + ' words</p><div class="grid">' + many('writing', L.writing, 'Topic') + '</div></div>';
     var SP = L.speaking;
     h += '<div class="card sk sk-speaking"><h2><span class="ico">' + ic('mic') + '</span> Speaking</h2>'
+      + '<div class="grid" style="margin-bottom:12px">' + tile('data-go="spfull"', tx({ en: 'Full speaking test', uz: "To'liq gapirish testi", ru: 'Полный тест' }), tx({ en: 'All ' + spParts().length + ' parts with the AI examiner', uz: 'AI bilan barcha ' + spParts().length + ' qism', ru: 'Все ' + spParts().length + ' части с ИИ' })) + '</div>'
       + '<p class="small mute" style="margin:0 0 6px">Speaking 1 · ' + esc(SP.p1name || 'Questions about you') + '</p><div class="grid">' + tile('data-go="sp1"', 'Speaking 1', SP.p1.length + ' questions') + '</div>'
       + '<p class="small mute" style="margin:12px 0 6px">Speaking 2 · ' + esc(SP.p2name || 'Ask and answer') + '</p><div class="grid">' + many('sp2', SP.p2, 'Task') + '</div>'
       + (SP.p3 ? '<p class="small mute" style="margin:12px 0 6px">Speaking 3 · ' + esc(SP.p3name) + '</p><div class="grid">' + (SP.p3type === 'qs' ? tile('data-go="sp3"', 'Speaking 3', SP.p3.length + ' questions') : many('sp3', SP.p3, 'Task')) + '</div>' : '')
@@ -755,6 +756,41 @@
     screen(h);
   }
 
+  // the full speaking test: every part in one AI session, with each part's pictures or cards on the screen
+  function infoCards(set) {
+    var rows = Object.keys(set.a.info);
+    return '<div class="card"><h3>Step 1: You ask.</h3><p class="small mute" style="margin-top:0">The AI knows about <b>' + esc(set.a.who) + '</b>. Ask it the questions and remember the answers.</p>'
+      + '<div class="big-emoji">' + set.a.pic + '</div>' + infoTable(set.a, function () { return '?'; }, rows) + '</div>'
+      + '<div class="card"><h3>Step 2: You answer.</h3><p class="small mute" style="margin-top:0">The AI asks you about <b>' + esc(set.b.who) + '</b>. Answer from this card.</p>'
+      + '<div class="big-emoji">' + set.b.pic + '</div>' + infoTable(set.b, null, Object.keys(set.b.info)) + '</div>';
+  }
+  function talkCard(task) {
+    return '<div class="card"><h3>' + esc(task.title) + '</h3><p style="margin:0 0 8px">' + esc(task.say) + '</p>'
+      + '<div class="scene">' + task.scene.map(function (x) { return '<div>' + x[0] + '<small>' + esc(x[1]) + '</small></div>'; }).join('') + '</div>'
+      + (task.phrases ? '<div class="small" style="margin-top:8px">' + task.phrases.map(function (x) { return '<span class="phr">' + esc(x) + '</span>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  function qsCard(qs) { return '<div class="card"><ol class="small" style="margin:0;padding-left:20px">' + qs.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ol></div>'; }
+  function spFull() {
+    newTest('practice'); T.ckey = 'sp:1'; T.full = true;
+    var SP = L.speaking, p1 = SP.p1, q1 = p1.slice(0, 2).concat(pick(p1.slice(2), 4));
+    var parts = [{ n: 1, name: SP.p1name || 'Questions about you', body: bodyQs(q1), html: '<details class="card"><summary><b>' + tx({ en: 'The questions', uz: 'Savollar', ru: 'Вопросы' }) + '</b></summary>' + qsCard(q1).replace(/^<div class="card">|<\/div>$/g, '') + '</details>' }];
+    if (SP.p2type === 'talk') { var t2 = one(SP.p2); parts.push({ n: 2, name: SP.p2name || t2.title, body: bodyTalk(t2), html: talkCard(t2) }); }
+    else { var s2 = one(SP.p2); parts.push({ n: 2, name: SP.p2name || s2.title, body: bodyInfo(s2, true), html: infoCards(s2) }); }
+    if (SP.p3) {
+      if (SP.p3type === 'qs') { var q3 = pick(SP.p3, 5); parts.push({ n: 3, name: SP.p3name, body: bodyQs(q3), html: qsCard(q3) }); }
+      else { var t3 = one(SP.p3); parts.push({ n: 3, name: SP.p3name || t3.title, body: bodyTalk(t3), html: talkCard(t3) }); }
+    }
+    var body = 'This is the full speaking test: ' + parts.length + ' parts, like the real exam. Do the parts in this order. Before each part, say its name, for example "Part 2".\n\n'
+      + parts.map(function (x) { return 'PART ' + x.n + (x.name ? ' (' + x.name + ')' : '') + '. ' + x.body; }).join('\n\n')
+      + '\n\nGive the marks and the feedback only once, after the last part, for the whole test.';
+    var h = topBar(tx({ en: 'Speaking test', uz: 'Gapirish testi', ru: 'Тест по говорению' }) + ' · ' + parts.length + ' ' + tx({ en: 'parts', uz: 'qism', ru: 'части' }), '<button class="btn ghost" data-go="home" style="padding:6px 12px">Home</button>');
+    h += aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', spSteps(), speakPrompt(0, body, 'start Part 1: ask the first question.'), true);
+    h += '<p class="small mute noi18n" style="margin:4px 4px 10px">' + tx({ en: 'Keep this screen open: each part\'s pictures and cards are below.', uz: "Shu ekranni ochiq qoldiring: har bir qismning rasmlari va kartalari pastda.", ru: 'Не закрывайте этот экран: картинки и карточки каждой части ниже.' }) + '</p>';
+    parts.forEach(function (x) { h += '<h3 style="margin:14px 4px 6px">' + tx({ en: 'Part', uz: 'Qism', ru: 'Часть' }) + ' ' + x.n + (x.name ? ' · ' + esc(x.name) : '') + '</h3>' + x.html; });
+    h += spFoot('<button class="btn ghost" data-go="spfull">' + tx({ en: 'New test', uz: 'Yangi test', ru: 'Новый тест' }) + '</button>');
+    screen(h);
+  }
+
   // talk task: pictures or a photo, talk for some time, then the examiner's questions
   function talk(n, pick) {
     newTest('practice'); T.ckey = 'sp:' + n;
@@ -874,6 +910,7 @@
     S.log = (S.log || []).concat([{ k: 'Speaking (your mark)', r: st.s, t: st.max, d: new Date().toLocaleDateString('en-GB') }]).slice(-60); save();
     if (mock) { C(); skPush('speaking', st.p); save(); T = MT; MT = null; SQ = null; T.speak = st.p; T.speakMarks = SPM.marks; return mockResults(); }
     coachDone((T && T.ckey) || 'sp:1', st.p);
+    if (T && T.full) spParts().forEach(function (n) { C().last['sp:' + n] = { t: Date.now(), p: st.p }; }), save();
     doneScreen(ic('mic') + ' ' + st.p + '%');
   }
   function spMark() {
@@ -1008,7 +1045,7 @@
   function speakPrompt(n, body, start) {
     return function () {
       return 'You are my English speaking examiner for the ' + lvlName() + ' level final exam. We are using voice mode. Speak slowly and clearly, in simple English for my level.\n\n'
-        + 'This is Speaking Part ' + n + '. ' + body + '\n\n'
+        + (n ? 'This is Speaking Part ' + n + '. ' : '') + body + '\n\n'
         + 'Rules:\n- Ask one question at a time, then wait for my answer.\n- Do not correct me or give marks during the test.\n'
         + '- If I don\'t understand, say it again once, then say it in easier words.\n- If my answer is very short, ask "Why?" or "Can you tell me more?" one time.\n\n'
         + 'When the test is finished, mark me from 0 to 5 for each of these (4 and 2 are in between):\n' + critLines(SCRIT) + '\n'
@@ -1021,22 +1058,24 @@
     };
   }
   function spSteps() { return ['Tap Gemini below. It copies the examiner prompt.', 'Paste it, send it, then turn on <b>voice mode</b>.', 'Do the test out loud.'].concat(lowLevel() ? ['At the end Gemini asks: Uzbek or Russian? Answer it.'] : []).concat(['Read your feedback. Then copy the whole answer and paste it in <b>Mark my speaking</b>.']); }
-  function spAiQs(n, qs) { return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', spSteps(), speakPrompt(n, 'Ask me these questions, in this order:\n' + qs.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n')), true); }
-  function spAiTalk(n, task) {
-    var b = 'Read me the task: "' + task.say + '"\nMy pictures show: ' + task.scene.map(function (x) { return x[1]; }).join(', ') + '. (I can see them on my screen.)\n'
+  function bodyQs(qs) { return 'Ask me these questions, in this order:\n' + qs.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n'); }
+  function spAiQs(n, qs) { return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', spSteps(), speakPrompt(n, bodyQs(qs)), true); }
+  function bodyTalk(task) {
+    return 'Read me the task: "' + task.say + '"\nMy pictures show: ' + task.scene.map(function (x) { return x[1]; }).join(', ') + '. (I can see them on my screen.)\n'
       + (/together/i.test(task.say) ? 'This is a pair task, so you are also my partner. Talk with me for about ' + fmtSec(task.time) + ': give your own short ideas, ask what I think, and let me speak more than you. Do not decide everything for me.'
         : 'Then let me talk for about ' + fmtSec(task.time) + '. Do not interrupt me.')
       + (task.follow ? '\nAfter that, ask me these questions one by one:\n' + task.follow.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n') : '');
-    return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', spSteps(), speakPrompt(n, b), true);
   }
-  function spAiInfo(set) {
+  function spAiTalk(n, task) { return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', spSteps(), speakPrompt(n, bodyTalk(task)), true); }
+  function bodyInfo(set, full) {
     var a = set.a, b = set.b, ka = Object.keys(a.info), kb = Object.keys(b.info);
     var body = 'It is a question-and-answer task: ' + set.title + '.\n'
       + 'Step 1: I ask you questions. You know about ' + a.who + ': ' + ka.map(function (k) { return k + ' = ' + a.info[k]; }).join('; ') + '. I will ask about: ' + ka.join(', ') + '. Answer with short answers. If my question has a mistake, still answer, but remember the mistake for the end.\n'
       + 'Step 2: you ask me about ' + b.who + '. I have the information on my screen. Ask these questions one by one:\n' + kb.map(function (k, i) { return (i + 1) + '. ' + set.askB[k]; }).join('\n') + '\n'
-      + 'Start with step 1: tell me to ask my first question.';
-    return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', spSteps(), speakPrompt(2, body, 'tell me to ask my first question.'), true);
+      + (full ? 'Start this part by telling me to ask my first question.' : 'Start with step 1: tell me to ask my first question.');
+    return body;
   }
+  function spAiInfo(set) { return aiCard('sp', ic('mic') + ' Practise with an AI examiner (voice)', spSteps(), speakPrompt(2, bodyInfo(set), 'tell me to ask my first question.'), true); }
 
   // ---------- unit tests ----------
   function unitTest(n) {
@@ -1213,6 +1252,7 @@
     if (key === 'mock') return { key: key, ic: 'flag', t: tx({ en: 'Mock exam', uz: 'Mock imtihon', ru: 'Пробный экзамен' }), min: L.time.listening + L.time.reading + L.time.writing };
     if (key === 'fix') return { key: key, ic: 'again', t: tx({ en: 'Fix your mistakes', uz: "Xatolaringizni tuzating", ru: 'Исправьте ошибки' }), min: Math.max(3, Math.ceil(Math.min(8, (S.mist || []).length) * 0.6)) };
     if (key === 'write') return { key: key, ic: 'pen', t: tx({ en: 'Writing', uz: 'Yozish', ru: 'Письмо' }), min: L.time.writing };
+    if (key === 'sp:1') return { key: key, ic: 'mic', t: tx({ en: 'Speaking test', uz: 'Gapirish testi', ru: 'Тест по говорению' }) + ' · ' + spParts().length + ' ' + tx({ en: 'parts', uz: 'qism', ru: 'части' }), min: 4 + spParts().length * 3 };
     if (k[0] === 'sp') return { key: key, ic: 'mic', t: tx({ en: 'Speaking', uz: 'Gapirish', ru: 'Говорение' }) + ' ' + k[1], min: 6 };
     if (k[0] === 'unit') { var u = unitById(+k[1]); return { key: key, ic: 'trophy', t: 'Unit ' + k[1] + (u ? ' · ' + u.t : ''), min: 5 }; }
     if (k[0] === 'drill') { var tg = key.slice(6); return { key: key, ic: 'target', t: tagName(tg), min: 5 }; }
@@ -1332,7 +1372,7 @@
     if (key === 'mock') return mockIntro();
     if (key === 'fix') return fixMistakes();
     if (key === 'write') return writingPractice();
-    if (k[0] === 'sp') { var n = +k[1]; return n === 1 ? sp1(1) : n === 2 ? sp2() : L.speaking.p3type === 'qs' ? sp1(3) : talk(3); }
+    if (k[0] === 'sp') { var n = +k[1]; return n === 1 ? spFull() : n === 2 ? sp2() : L.speaking.p3type === 'qs' ? sp1(3) : talk(3); }
     if (k[0] === 'unit') return unitTest(+k[1]);
     if (k[0] === 'drill') return drill(key.slice(6));
     if (k[0] === 'part') return practice(key.slice(5));
@@ -1400,6 +1440,7 @@
       case 'wdone': return wDone(false);
       case 'wagain': var w = T.sections[0]; w.text = ''; w.ticks = []; w.marks = null; w.saved = false; return writingScreen(w);
       case 'sp1': return sp1(1);
+      case 'spfull': return spFull();
       case 'sp2': return sp2(el.hasAttribute('data-i') ? +el.getAttribute('data-i') : null);
       case 'sp3': return L.speaking.p3type === 'qs' ? sp1(3) : talk(3, el.hasAttribute('data-i') ? +el.getAttribute('data-i') : null);
       case 'weak': return weak();
