@@ -235,18 +235,18 @@
       h += '<p class="small"><b>Example:</b> ' + esc(b.example[0]) + ' = ' + b.example[1] + '</p>';
     }
     if (b.title && b.type !== 'story-box') h += '<p style="margin:4px 0 8px"><b>' + esc(b.title) + '</b></p>';
-    if (b.text) h += '<div class="text">' + b.text.map(function (p) { return '<p>' + (p[0] ? '<b>' + esc(p[0]) + ':</b> ' : '') + esc(p[1]) + '</p>'; }).join('') + '</div><hr style="border:0;border-top:1px solid var(--line)">';
+    if (b.text) h += '<div class="pass">' + '<div class="pbar noi18n"><span>' + ic('book') + ' ' + tx({ en: 'Text', uz: 'Matn', ru: 'Текст' }) + '</span><button class="pbtn" data-go="psize">' + tx({ en: 'Bigger', uz: 'Kattaroq', ru: 'Больше' }) + '</button></div>' + '<div class="pin"><div class="text">' + b.text.map(function (p) { return '<p>' + (p[0] ? '<b>' + esc(p[0]) + ':</b> ' : '') + esc(p[1]) + '</p>'; }).join('') + '</div></div></div>';
     if (b.type === 'cloze-mcq') {
       var cz = esc(b.cloze);
       b.items.forEach(function (it, i) { cz = cz.replace('(' + (i + 1) + ')', '<b>(' + (start + i) + ') ……</b>'); });
-      h += '<div class="text"><p>' + cz + '</p></div><hr style="border:0;border-top:1px solid var(--line)">';
+      h += '<div class="pass">' + '<div class="pbar noi18n"><span>' + ic('book') + ' ' + tx({ en: 'Text', uz: 'Matn', ru: 'Текст' }) + '</span><button class="pbtn" data-go="psize">' + tx({ en: 'Bigger', uz: 'Kattaroq', ru: 'Больше' }) + '</button></div>' + '<div class="pin"><div class="text"><p>' + cz + '</p></div></div></div>';
     }
     if (b.type === 'gapped') {
       var gt = b.gtext.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
       b.items.forEach(function (it, i) {
         gt = gt.replace('(' + (i + 1) + ')', '<b>(' + (start + i) + ')</b> <select class="let" data-let="' + it.id + '"><option value="">?</option>' + it.choices.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select><span class="fix" data-fix="' + it.id + '"></span>');
       });
-      h += '<div class="text">' + gt + '</div><hr style="border:0;border-top:1px solid var(--line)"><div class="text">' + b.sents.map(function (x, i) { return '<p><b>' + LET(i) + '</b> ' + esc(x) + '</p>'; }).join('') + '</div>';
+      h += '<div class="pass">' + '<div class="pbar noi18n"><span>' + ic('book') + ' ' + tx({ en: 'Text', uz: 'Matn', ru: 'Текст' }) + '</span><button class="pbtn" data-go="psize">' + tx({ en: 'Bigger', uz: 'Kattaroq', ru: 'Больше' }) + '</button></div>' + '<div class="pin"><div class="text">' + b.sents.map(function (x, i) { return '<p><b>' + LET(i) + '</b> ' + esc(x) + '</p>'; }).join('') + '</div></div></div><div class="text">' + gt + '</div>';
       if (b.audio) h += scriptHtml(b.audio);
       return h + '</div>';
     }
@@ -262,8 +262,8 @@
       R.sections.forEach(function (sc) {
         var pn = (sc.instr.match(/^Parts? (\d+)/) || [])[1], pp = PG && pn && !shown[pn] && (sc.items.length || sc.key) ? PG.parts[pn] || [] : [];
         if (pn) shown[pn] = 1;
-        h += '<p style="margin:14px 0 6px"><b>' + esc(sc.instr) + '</b></p>'
-          + (pp.length ? pp.map(function (n) { return '<div class="ppg"><img loading="lazy" data-zoom src="' + PG.dir + n + '.jpg" alt="Question paper, page ' + n + '"></div>'; }).join('')
+        h += (pp.length ? '<div class="rpart">' : '') + '<p style="margin:14px 0 6px"><b>' + esc(sc.instr) + '</b></p>'
+          + (pp.length ? '<div class="pass">' + '<div class="pbar noi18n"><span>' + ic('book') + ' ' + tx({ en: 'Text', uz: 'Matn', ru: 'Текст' }) + '</span><button class="pbtn" data-go="psize">' + tx({ en: 'Bigger', uz: 'Kattaroq', ru: 'Больше' }) + '</button></div>' + '<div class="pin">' + pp.map(function (n) { return '<div class="ppg"><img loading="lazy" data-zoom src="' + PG.dir + n + '.jpg" alt="Question paper, page ' + n + '"></div>'; }).join('') + '</div></div>'
             + '<p class="ppn noi18n">' + tx({ en: 'Tap a page to zoom in. Answer below.', uz: "Kattalashtirish uchun sahifani bosing. Javoblar pastda.", ru: 'Нажмите на страницу, чтобы увеличить. Ответы ниже.' }) + '</p>' : '')
           + (sc.title ? '<p style="margin:0 0 6px"><b>' + esc(sc.title) + '</b></p>' : '')
           + (sc.tg ? '<a class="btn" style="display:block;text-align:center;text-decoration:none;margin:4px 0 6px" href="' + esc(sc.tg) + '" target="_blank" rel="noopener">' + ic('play') + '' + tx({ en: 'Play the audio in Telegram', uz: 'Audioni Telegramda tinglash', ru: 'Слушать аудио в Telegram' }) + ' ' + ic('ext') + '</a>' : '')
@@ -272,12 +272,13 @@
           + (sc.img ? '<img class="strip" src="' + sc.img + '" alt="">' : '') + (sc.imgs ? sc.imgs.map(function (x) { return '<img class="strip" style="max-width:100%" src="' + x + '" alt="">'; }).join('') : '')
           + (sc.example ? '<p class="small mute" style="margin:0 0 4px">' + esc(sc.example) + '</p>' : '');
         sc.items.forEach(function () { h += itemHtml(b.items[k], start + k); k++; });
+        if (pp.length) h += '</div>';
         if (sc.key || sc.keyImg) h += '<details class="card" style="margin:8px 0"><summary><b>Answers (check yourself)</b></summary>' + (sc.key ? '<p class="small">' + esc(sc.key) + '</p>' : '') + (sc.keyImg ? '<img class="strip" style="max-width:100%" src="' + sc.keyImg + '" alt="">' : '') + '</details>';
       });
       return h + '</div>';
     }
     if (b.type === 'story-box') {
-      h += '<div class="big-emoji" style="font-size:30px;letter-spacing:6px">' + esc(b.pics) + '</div><div class="box">' + b.box.map(esc).join(', ') + '</div>';
+      h += '<div class="pass">' + '<div class="pbar noi18n"><span>' + ic('book') + ' ' + tx({ en: 'Text', uz: 'Matn', ru: 'Текст' }) + '</span><button class="pbtn" data-go="psize">' + tx({ en: 'Bigger', uz: 'Kattaroq', ru: 'Больше' }) + '</button></div>' + '<div class="pin"><div class="big-emoji" style="font-size:30px;letter-spacing:6px">' + esc(b.pics) + '</div><div class="box">' + b.box.map(esc).join(', ') + '</div></div></div>';
       h += '<p><b>' + esc(b.title) + '</b></p><div class="text"><p style="line-height:2.3">';
       var story = esc(b.story);
       b.items.forEach(function (it, i) {
@@ -379,7 +380,7 @@
   }
 
   // ---------- screens ----------
-  function screen(html) { $$('audio').forEach(function (a) { a.pause(); }); stopAudio(); stopTimer(); app.innerHTML = html; document.body.classList.toggle('home', html.indexOf('class="hero"') > -1); window.scrollTo(0, 0); }
+  function screen(html) { $$('audio').forEach(function (a) { a.pause(); }); stopAudio(); stopTimer(); app.innerHTML = html; document.body.classList.toggle('home', html.indexOf('class="hero"') > -1); window.scrollTo(0, 0); var tb = $('.top'); document.documentElement.style.setProperty('--topH', (tb ? tb.offsetHeight : 0) + 'px'); }
   function topBar(title, right) { return '<div class="top"><span class="t">' + esc(title) + '</span>' + (right || '') + '</div>'; }
 
   function allpOpen() { try { return localStorage.getItem('examprep-allp') === '1'; } catch (e) { return false; } }
@@ -1434,6 +1435,9 @@
       case 'mockstart': return mockStart();
       case 'mockreal': return mockStart(true);
       case 'finish': return finishSection(false);
+      case 'psize': var ps = el.closest('.pass'), st = ps.classList.contains('big') ? 'min' : ps.classList.contains('min') ? '' : 'big';
+        ps.classList.remove('big', 'min'); if (st) ps.classList.add(st);
+        el.textContent = st === 'big' ? tx({ en: 'Hide', uz: 'Yashirish', ru: 'Скрыть' }) : st === 'min' ? tx({ en: 'Show', uz: "Ko'rsatish", ru: 'Показать' }) : tx({ en: 'Bigger', uz: 'Kattaroq', ru: 'Больше' }); return;
       case 'check': return checkPractice();
       case 'recheck': return recheck();
       case 'reveal': return reveal();

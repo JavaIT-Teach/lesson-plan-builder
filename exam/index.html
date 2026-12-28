@@ -210,6 +210,16 @@ details.allp[open]>summary::after{content:' ▴'}
 .ppg img.zoom{width:200%;max-width:none;cursor:zoom-out}
 .ppg+.ppg{margin-top:-4px}
 .ppn{font-size:12px;color:var(--mute,#6B7280);margin:2px 0 8px}
+/* reading: the text stays at the top in its own scroll box while the questions scroll under it */
+.pass{position:sticky;top:var(--topH,64px);z-index:4;margin:0 0 12px;background:#fff;border:1px solid var(--line,#E5E7EB);border-radius:14px;box-shadow:0 10px 18px -12px rgba(0,0,0,.35);overflow:hidden}
+.pass .pbar{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 12px;background:#FFF7ED;font-size:13px;font-weight:700;color:#9A3412}
+.pass .pbtn{border:0;background:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:inherit}
+.pass .pin{max-height:40vh;overflow:auto;padding:4px 12px;-webkit-overflow-scrolling:touch}
+.pass.big .pin{max-height:70vh}
+.pass.min .pin{display:none}
+.pass .ppg{margin:6px 0;border:0}
+.rpart{position:relative}
+@media (min-width:900px){.pass .pin{max-height:55vh}}
 </style>
 <script src="icons.js"></script>
 <script src="i18n.js"></script>
